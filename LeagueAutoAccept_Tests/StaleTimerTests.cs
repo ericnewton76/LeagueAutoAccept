@@ -6,7 +6,7 @@ namespace LeagueAutoAccept_Tests
     public class StaleTimerTests
     {
         [Fact]
-        public void KeepsCountingWhileTheValueIsFrozen()
+        public void When_the_value_stays_the_same_Then_the_time_keeps_counting()
         {
             var timer = new StaleTimer();
 
@@ -16,7 +16,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void StartsAgainWhenTheValueChanges()
+        public void When_the_value_changes_Then_the_time_starts_again()
         {
             var timer = new StaleTimer();
             timer.MillisecondsSinceChange("25000 left", 1000);

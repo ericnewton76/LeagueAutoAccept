@@ -22,7 +22,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Draws_every_line_in_place(bool ansi)
+        public void When_a_frame_is_rendered_Then_every_line_is_drawn_in_place(bool ansi)
         {
             var (grid, renderer) = Create(10, 4, ansi);
 
@@ -32,7 +32,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Writes_only_the_lines_that_changed()
+        public void When_one_line_changes_Then_only_that_line_is_written()
         {
             var (grid, renderer) = Create(10, 4);
             renderer.Render(Lines("one", "two", "three"));
@@ -46,7 +46,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Removes_lines_that_are_gone()
+        public void When_a_frame_has_fewer_lines_Then_the_old_lines_are_removed()
         {
             var (grid, renderer) = Create(10, 4);
             renderer.Render(Lines("one", "two", "three"));
@@ -57,7 +57,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Redraws_everything_after_a_resize()
+        public void When_the_window_is_resized_Then_everything_is_redrawn()
         {
             var (grid, renderer) = Create(10, 4);
             renderer.Render(Lines("one", "two"));
@@ -69,7 +69,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Redraws_everything_after_invalidate()
+        public void When_the_renderer_is_invalidated_Then_everything_is_redrawn()
         {
             var (grid, renderer) = Create(10, 4);
             renderer.Render(Lines("one", "two"));
@@ -82,7 +82,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Crops_to_the_window_without_writing_the_last_cell()
+        public void When_a_frame_is_larger_than_the_window_Then_it_is_cropped_without_writing_the_last_cell()
         {
             var (grid, renderer) = Create(5, 2);
 
@@ -92,7 +92,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Shows_square_brackets_as_typed()
+        public void When_text_has_square_brackets_Then_they_are_shown_as_typed()
         {
             var (grid, renderer) = Create(20, 2);
 
@@ -104,7 +104,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Places_the_caret_or_hides_it(bool ansi)
+        public void When_a_caret_position_is_given_or_left_out_Then_the_caret_is_placed_or_hidden(bool ansi)
         {
             var (grid, renderer) = Create(10, 4, ansi);
 
@@ -120,7 +120,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Frames_from_several_threads_never_mix()
+        public void When_several_threads_render_Then_their_frames_never_mix()
         {
             var grid = new GridConsole(12, 6);
             var console = new SynchronizedAnsiConsole(grid);

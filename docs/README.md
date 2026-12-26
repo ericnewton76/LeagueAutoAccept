@@ -1,6 +1,7 @@
 # LeagueAutoAccept docs
 
 - [MainLogic workflow](main-logic-workflow.md): how the app accepts the queue, picks, bans and sends chat messages
+- [Coding](coding.md): conventions for code and tests
 
 ## Viewing these docs
 

@@ -75,7 +75,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void New_message_is_added_and_turns_chat_on()
+        public void When_the_first_message_is_saved_Then_it_is_added_and_chat_turns_on()
         {
             Open();
             Assert.Equal("[new message]", PointedAt);
@@ -89,7 +89,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Message_on_the_second_page_is_the_one_edited()
+        public void When_a_message_on_the_second_page_is_edited_Then_only_that_message_changes()
         {
             OpenMany(30);
             Press(ConsoleKey.RightArrow);
@@ -109,7 +109,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Message_on_the_second_page_is_the_one_deleted()
+        public void When_a_message_on_the_second_page_is_deleted_Then_only_that_message_is_removed()
         {
             OpenMany(30);
             Press(ConsoleKey.DownArrow, 27);
@@ -122,7 +122,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Pointer_stops_at_the_new_message_row()
+        public void When_moving_past_either_end_of_the_list_Then_the_pointer_stops_there()
         {
             OpenMany(30);
             Press(ConsoleKey.DownArrow, 100);
@@ -139,7 +139,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(25, false)]
         [InlineData(26, true)]
-        public void New_message_row_counts_towards_the_pages(int messages, bool paged)
+        public void When_messages_fill_the_page_Then_the_new_message_row_moves_to_the_next_page(int messages, bool paged)
         {
             OpenMany(messages);
             Assert.Equal(paged, Shown.Contains("Current page: 1 / 2"));
@@ -147,7 +147,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Resize_keeps_the_pointer_on_its_message()
+        public void When_the_window_is_resized_Then_the_pointer_stays_on_its_message()
         {
             OpenMany(40);
             Press(ConsoleKey.DownArrow, 28);
@@ -159,7 +159,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Emptied_message_is_deleted_on_save()
+        public void When_an_emptied_message_is_saved_Then_it_is_deleted()
         {
             Open("ab", "c");
             Press(ConsoleKey.Enter);
@@ -169,7 +169,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Deleting_the_last_message_turns_chat_off()
+        public void When_the_last_message_is_deleted_Then_chat_turns_off()
         {
             Open("a");
             Press(ConsoleKey.Enter);
@@ -183,7 +183,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Cancel_and_escape_change_nothing(bool escape)
+        public void When_editing_is_cancelled_Then_nothing_changes(bool escape)
         {
             Open("a");
             Press(ConsoleKey.Enter);
@@ -205,7 +205,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Text_stops_at_200_characters_on_two_lines()
+        public void When_typing_more_than_200_characters_Then_the_text_stops_at_200_on_two_lines()
         {
             Open();
             Press(ConsoleKey.Enter);
@@ -222,7 +222,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(ConsoleKey.Home, '\0')]
         [InlineData(ConsoleKey.Tab, '\t')]
         [InlineData(ConsoleKey.NoName, '|')]
-        public void Characters_that_do_not_belong_in_a_message_are_ignored(ConsoleKey key, char character)
+        public void When_a_character_that_does_not_belong_in_a_message_is_typed_Then_it_is_ignored(ConsoleKey key, char character)
         {
             Open();
             Press(ConsoleKey.Enter);
@@ -233,7 +233,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Resize_keeps_unsaved_text_and_the_chosen_button()
+        public void When_the_window_is_resized_while_editing_Then_unsaved_text_and_the_chosen_button_are_kept()
         {
             Open("a");
             Press(ConsoleKey.Enter);
@@ -246,7 +246,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Saved_messages_are_written_in_the_same_format()
+        public void When_messages_are_saved_to_the_file_Then_the_format_is_unchanged()
         {
             Open("a");
             Settings.saveSettings = true;
@@ -258,7 +258,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Changing_messages_does_not_disturb_code_that_is_reading_them()
+        public void When_messages_change_while_being_read_Then_the_reader_is_not_disturbed()
         {
             Open("a", "b");
             foreach (string _ in Settings.chatMessages)
