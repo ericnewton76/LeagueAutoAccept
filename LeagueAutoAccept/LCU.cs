@@ -56,8 +56,8 @@ namespace LeagueAutoAccept
                         // Check if preload data was enabled last time
                         if (Settings.preloadData)
                         {
-                            bool championsLoaded = Data.loadChampionsList();
-                            bool spellsLoaded = Data.loadSpellsList();
+                            bool championsLoaded = Data.loadChampionsList(AppStatus.Current);
+                            bool spellsLoaded = Data.loadSpellsList(AppStatus.Current);
                             if (!championsLoaded || !spellsLoaded)
                             {
                                 using (AppStatus.Current.Show(

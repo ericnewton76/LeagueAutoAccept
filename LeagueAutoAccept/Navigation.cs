@@ -44,11 +44,7 @@ namespace LeagueAutoAccept
                     break;
             }
 
-            if (currentInput == "Lochel" && UI.windowType == "grid")
-            {
-                UI.printHeart();
-            }
-            else if (movePointer)
+            if (movePointer)
             {
                 updatePointer();
             }
@@ -66,9 +62,6 @@ namespace LeagueAutoAccept
             {
                 case "messageEdit":
                     return handlePointerMovementSideways(key);
-
-                case "grid":
-                    return handlePointerMovementGrid(key);
 
                 case "pages":
                     return handlePointerMovementPages(key);
@@ -110,46 +103,6 @@ namespace LeagueAutoAccept
                         return false;
                     }
                     currentPos++;
-                    return true;
-            }
-            return false;
-        }
-
-        private static bool handlePointerMovementGrid(ConsoleKey key)
-        {
-            switch (key)
-            {
-                case ConsoleKey.UpArrow:
-                    if (currentPos == 0)
-                    {
-                        return false;
-                    }
-                    currentPos--;
-                    return true;
-
-                case ConsoleKey.DownArrow:
-                    if (currentPos + 1 == UI.maxPos)
-                    {
-                        return false;
-                    }
-                    currentPos++;
-                    return true;
-
-                case ConsoleKey.RightArrow:
-                    if (currentPos + UI.totalRows >= UI.maxPos)
-                    {
-                        return false;
-                    }
-                    currentPos += UI.totalRows;
-                    return true;
-
-                case ConsoleKey.LeftArrow:
-                    if (currentPos <= 0)
-                    {
-                        currentPos = 0;
-                        return false;
-                    }
-                    currentPos -= UI.totalRows;
                     return true;
             }
             return false;
@@ -208,10 +161,6 @@ namespace LeagueAutoAccept
                     UI.chatMessagesWindow();
                     break;
                 default:
-                    if (currentInput == "Lochel" && UI.windowType == "grid")
-                    {
-                        currentInput = "";
-                    }
                     UI.close();
                     break;
             }
@@ -221,26 +170,6 @@ namespace LeagueAutoAccept
         {
             switch (UI.currentWindow)
             {
-                case "champSelector":
-                case "spellSelector":
-                case "runeSelector":
-                    if (currentInput != "Lochel")
-                    {
-                        if (UI.currentWindow == "champSelector")
-                        {
-                            Settings.saveSelectedChamp();
-                        }
-                        else if (UI.currentWindow == "spellSelector")
-                        {
-                            Settings.saveSelectedSpell();
-                        }
-                        else if (UI.currentWindow == "runeSelector")
-                        {
-                            Settings.saveSelectedRune();
-                        }
-                        UI.close();
-                    }
-                    break;
                 case "chatMessagesWindow":
                     UI.messageIndex = currentPos;
                     UI.chatMessagesEdit();
@@ -253,15 +182,7 @@ namespace LeagueAutoAccept
 
         private static void handleInputBackspace()
         {
-            if (UI.currentWindow == "champSelector" || UI.currentWindow == "spellSelector" || UI.currentWindow == "runeSelector")
-            {
-                if (currentInput.Length > 0)
-                {
-                    currentInput = currentInput.Remove(currentInput.Length - 1);
-                    UI.updateCurrentFilter();
-                }
-            }
-            else if (UI.currentWindow == "chatMessagesEdit")
+            if (UI.currentWindow == "chatMessagesEdit")
             {
                 if (currentInput.Length > 0)
                 {
@@ -279,14 +200,6 @@ namespace LeagueAutoAccept
                 return;
             }
 
-            if (UI.currentWindow == "champSelector" || UI.currentWindow == "spellSelector"|| UI.currentWindow == "runeSelector")
-            {
-                if (currentInput.Length < 100)
-                {
-                    currentInput += key;
-                    UI.updateCurrentFilter();
-                }
-            }
             if (UI.currentWindow == "chatMessagesEdit")
             {
                 if (currentInput.Length < 200)

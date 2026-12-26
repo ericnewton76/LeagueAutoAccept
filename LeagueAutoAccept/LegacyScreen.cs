@@ -6,7 +6,7 @@ using Spectre.Console.Rendering;
 namespace LeagueAutoAccept
 {
     /// <summary>
-    /// Bridge that runs the pickers and the chat screens (UI, Navigation, Print) as one screen on the
+    /// Bridge that runs the chat screens (UI, Navigation, Print) as one screen on the
     /// back stack. To be removed once they are ported.
     /// </summary>
     internal sealed class LegacyScreen : IScreen
@@ -18,24 +18,6 @@ namespace LeagueAutoAccept
         public ScreenPosition? Caret => UI.showCursor
             ? new ScreenPosition(UI.cursorPosition[0], UI.cursorPosition[1])
             : null;
-
-        public static void OpenChampions(ScreenHost host, int picker) => Open(host, () =>
-        {
-            UI.currentChampPicker = picker;
-            UI.champSelector();
-        });
-
-        public static void OpenRunes(ScreenHost host, int picker) => Open(host, () =>
-        {
-            UI.currentChampPicker = picker;
-            UI.runeSelector();
-        });
-
-        public static void OpenSpells(ScreenHost host, int slot) => Open(host, () =>
-        {
-            UI.currentSpellSlot = slot;
-            UI.spellSelector();
-        });
 
         public static void OpenChatMessages(ScreenHost host) => Open(host, () => UI.chatMessagesWindow());
 

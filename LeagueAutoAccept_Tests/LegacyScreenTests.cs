@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using LeagueAutoAccept;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
@@ -25,9 +24,6 @@ namespace LeagueAutoAccept_Tests
             Assert.False(Settings.saveSettings);
 
             Settings.chatMessages = new List<string>();
-            Data.champsSorted = Enumerable.Range(1, 30)
-                .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
-                .ToList();
 
             host = new ScreenHost(new FakeScreen("root"), () => new Size(120, 30));
             ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
@@ -72,42 +68,17 @@ namespace LeagueAutoAccept_Tests
             Assert.True(grid.CursorVisible);
         }
 
-        [Fact]
-        public void Picker_keeps_its_filter_after_a_resize()
-        {
-            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
-            Type("champion2");
-
-            Resize(140, 40);
-
-            Assert.Contains("champion2", grid.Lines[39]);
-            Assert.DoesNotContain("Champion1", Shown);
-        }
-
         [Theory]
         [InlineData(ConsoleKey.F1, '\0')]
         [InlineData(ConsoleKey.Home, '\0')]
         [InlineData(ConsoleKey.Tab, '\t')]
         public void Keys_without_a_character_are_not_typed(ConsoleKey key, char character)
         {
-            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
-            Type("ch");
-            Press(key, character);
-            Assert.Equal("ch", Navigation.currentInput);
-
             ui.Post(() => LegacyScreen.OpenChatMessages(host));
             Press(ConsoleKey.Enter);
             Type("hi");
             Press(key, character);
             Assert.Equal("hi", Navigation.currentInput);
-        }
-
-        [Fact]
-        public void Lochel_shows_the_heart()
-        {
-            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
-            Type("Lochel");
-            Assert.Contains("oooo   oooo", Shown);
         }
     }
 }

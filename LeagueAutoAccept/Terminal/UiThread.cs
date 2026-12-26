@@ -22,7 +22,6 @@ namespace LeagueAutoAccept.Terminal
         private readonly ScreenHost host;
         private readonly Action<bool> clientChanged;
         private Size drawnSize;
-        private int threadId;
 
         /// <param name="clientChanged">Runs on the UI thread with true when League opens, false when it closes.</param>
         public UiThread(SynchronizedAnsiConsole console, ScreenHost host, Action<bool> clientChanged)
@@ -31,6 +30,7 @@ namespace LeagueAutoAccept.Terminal
             this.host = host ?? throw new ArgumentNullException(nameof(host));
             this.clientChanged = clientChanged ?? throw new ArgumentNullException(nameof(clientChanged));
             renderer = new FrameRenderer(console);
+            host.Post = Post;
         }
 
         /// <summary>Starts drawing and reading keys on background threads.</summary>
@@ -55,16 +55,7 @@ namespace LeagueAutoAccept.Terminal
         public IDisposable Show(params string[] lines)
         {
             var message = new StatusMessage(this, lines);
-            RunOrPost(() =>
-            {
-                host.Status = lines;
-
-                // A screen may load data on this thread, and the queue won't move until it's done
-                if (IsUiThread)
-                {
-                    Draw();
-                }
-            });
+            Post(() => host.Status = lines);
             return message;
         }
 
@@ -72,8 +63,6 @@ namespace LeagueAutoAccept.Terminal
         /// <param name="waitMilliseconds">How long to wait for the first action.</param>
         internal void ProcessQueue(int waitMilliseconds)
         {
-            threadId = Environment.CurrentManagedThreadId;
-
             bool changed = drawnSize.Equals(CurrentSize) == false;
             while (queue.TryTake(out Action action, changed ? 0 : waitMilliseconds))
             {
@@ -95,8 +84,6 @@ namespace LeagueAutoAccept.Terminal
         }
 
         private Size CurrentSize => new(console.Profile.Width, console.Profile.Height);
-
-        private bool IsUiThread => Environment.CurrentManagedThreadId == threadId;
 
         private void Run()
         {
@@ -145,18 +132,6 @@ namespace LeagueAutoAccept.Terminal
             }
         }
 
-        private void RunOrPost(Action action)
-        {
-            if (IsUiThread)
-            {
-                action();
-            }
-            else
-            {
-                Post(action);
-            }
-        }
-
         private sealed class StatusMessage : IDisposable
         {
             private readonly UiThread owner;
@@ -170,7 +145,7 @@ namespace LeagueAutoAccept.Terminal
 
             public void Dispose()
             {
-                owner.RunOrPost(() =>
+                owner.Post(() =>
                 {
                     // Another thread may have replaced the message in the meantime
                     if (ReferenceEquals(owner.host.Status, lines))

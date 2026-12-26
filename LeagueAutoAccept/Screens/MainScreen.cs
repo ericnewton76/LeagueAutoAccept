@@ -61,18 +61,18 @@ namespace LeagueAutoAccept.Screens
 
         private static List<MenuItem> CreateRows() => new()
         {
-            MenuItem.Open("select_primary_champion", host => LegacyScreen.OpenChampions(host, 0), () => Settings.currentChamp[0]),
-            MenuItem.Open("rune_page", host => LegacyScreen.OpenRunes(host, 0), () => Settings.currentChampRunes[0]),
-            MenuItem.Open("primary_backup_champion", host => LegacyScreen.OpenChampions(host, 1), () => Settings.currentBackupChamp[0]),
-            MenuItem.Open("rune_page", host => LegacyScreen.OpenRunes(host, 1), () => Settings.currentBackupChampRunes[0]),
-            MenuItem.Open("select_secondary_champion", host => LegacyScreen.OpenChampions(host, 2), () => Settings.secondaryChamp[0]),
-            MenuItem.Open("rune_page", host => LegacyScreen.OpenRunes(host, 2), () => Settings.secondaryChampRunes[0]),
-            MenuItem.Open("secondary_backup_champion", host => LegacyScreen.OpenChampions(host, 3), () => Settings.secondaryBackupChamp[0]),
-            MenuItem.Open("rune_page", host => LegacyScreen.OpenRunes(host, 3), () => Settings.secondaryBackupChampRunes[0]),
-            MenuItem.Open("select_a_ban", host => LegacyScreen.OpenChampions(host, 4), () => Settings.currentBan[0]),
-            MenuItem.Open("backup_ban", host => LegacyScreen.OpenChampions(host, 10), () => Settings.currentBackupBan[0]),
-            MenuItem.Open("select_summoner_spell_1", host => LegacyScreen.OpenSpells(host, 0), () => Settings.currentSpell1[0]),
-            MenuItem.Open("select_summoner_spell_2", host => LegacyScreen.OpenSpells(host, 1), () => Settings.currentSpell2[0]),
+            MenuItem.Open("select_primary_champion", host => Pickers.Champions(Settings.currentChamp).Open(host), () => Settings.currentChamp[0]),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.currentChampRunes).Open(host), () => Settings.currentChampRunes[0]),
+            MenuItem.Open("primary_backup_champion", host => Pickers.Champions(Settings.currentBackupChamp).Open(host), () => Settings.currentBackupChamp[0]),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.currentBackupChampRunes).Open(host), () => Settings.currentBackupChampRunes[0]),
+            MenuItem.Open("select_secondary_champion", host => Pickers.Champions(Settings.secondaryChamp).Open(host), () => Settings.secondaryChamp[0]),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.secondaryChampRunes).Open(host), () => Settings.secondaryChampRunes[0]),
+            MenuItem.Open("secondary_backup_champion", host => Pickers.Champions(Settings.secondaryBackupChamp).Open(host), () => Settings.secondaryBackupChamp[0]),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.secondaryBackupChampRunes).Open(host), () => Settings.secondaryBackupChampRunes[0]),
+            MenuItem.Open("select_a_ban", host => Pickers.Bans(Settings.currentBan).Open(host), () => Settings.currentBan[0]),
+            MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.currentBackupBan).Open(host), () => Settings.currentBackupBan[0]),
+            MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.currentSpell1).Open(host), () => Settings.currentSpell1[0]),
+            MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.currentSpell2).Open(host), () => Settings.currentSpell2[0]),
             MenuItem.Open("instant_chat_messages", LegacyScreen.OpenChatMessages, () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count
                 : Strings.Get("disabled")),

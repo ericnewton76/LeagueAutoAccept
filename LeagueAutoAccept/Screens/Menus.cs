@@ -65,15 +65,15 @@ namespace LeagueAutoAccept.Screens
                 "desc_enable_bravery_1", "desc_enable_bravery_2"),
             MenuItem.Toggle("ban_crowd_favourite", () => Config.banCrowdFavourite, () => Config.toggle(ref Config.banCrowdFavourite),
                 "desc_ban_crowd_favourite_1", "desc_ban_crowd_favourite_2"),
-            MenuItem.Open("crowd_favourite_1st", host => LegacyScreen.OpenChampions(host, 5), () => Config.crowdFavouraiteChamp1[0],
+            MenuItem.Open("crowd_favourite_1st", host => Pickers.Champions(Config.crowdFavouraiteChamp1).Open(host), () => Config.crowdFavouraiteChamp1[0],
                 "desc_crowd_favourite_1st", "desc_picked_over_bravery"),
-            MenuItem.Open("crowd_favourite_2nd", host => LegacyScreen.OpenChampions(host, 6), () => Config.crowdFavouraiteChamp2[0],
+            MenuItem.Open("crowd_favourite_2nd", host => Pickers.Champions(Config.crowdFavouraiteChamp2).Open(host), () => Config.crowdFavouraiteChamp2[0],
                 "desc_crowd_favourite_2nd", "desc_picked_over_bravery"),
-            MenuItem.Open("crowd_favourite_3rd", host => LegacyScreen.OpenChampions(host, 7), () => Config.crowdFavouraiteChamp3[0],
+            MenuItem.Open("crowd_favourite_3rd", host => Pickers.Champions(Config.crowdFavouraiteChamp3).Open(host), () => Config.crowdFavouraiteChamp3[0],
                 "desc_crowd_favourite_3rd", "desc_picked_over_bravery"),
-            MenuItem.Open("crowd_favourite_4th", host => LegacyScreen.OpenChampions(host, 8), () => Config.crowdFavouraiteChamp4[0],
+            MenuItem.Open("crowd_favourite_4th", host => Pickers.Champions(Config.crowdFavouraiteChamp4).Open(host), () => Config.crowdFavouraiteChamp4[0],
                 "desc_crowd_favourite_4th", "desc_picked_over_bravery"),
-            MenuItem.Open("crowd_favourite_5th", host => LegacyScreen.OpenChampions(host, 9), () => Config.crowdFavouraiteChamp5[0],
+            MenuItem.Open("crowd_favourite_5th", host => Pickers.Champions(Config.crowdFavouraiteChamp5).Open(host), () => Config.crowdFavouraiteChamp5[0],
                 "desc_crowd_favourite_5th", "desc_picked_over_bravery")
         }, rowsAboveCenter: 4);
     }

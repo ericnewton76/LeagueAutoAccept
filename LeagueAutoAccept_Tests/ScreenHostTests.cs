@@ -20,7 +20,6 @@ namespace LeagueAutoAccept_Tests
         }
 
         public List<ConsoleKey> Keys { get; } = new();
-        public Action<ConsoleKeyInfo> OnKey { get; set; } = _ => { };
         public ScreenPosition? Caret => new ScreenPosition(1, 0);
 
         public IRenderable Render(Size size) => new Text(name);
@@ -28,7 +27,6 @@ namespace LeagueAutoAccept_Tests
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
             Keys.Add(key.Key);
-            OnKey(key);
         }
     }
 
@@ -137,27 +135,9 @@ namespace LeagueAutoAccept_Tests
             ui.Show("newer");
 
             older.Dispose();
-
-            Assert.Equal(new[] { "newer" }, host.Status);
-        }
-
-        [Fact]
-        public void Status_shows_at_once_while_a_screen_blocks_the_ui_thread()
-        {
-            string shownWhileLoading = null;
-            root.OnKey = _ =>
-            {
-                using (ui.Show("loading"))
-                {
-                    shownWhileLoading = Shown;
-                }
-            };
-
-            ui.Post(() => host.HandleKey(Key(ConsoleKey.Enter)));
             ui.ProcessQueue(0);
 
-            Assert.Equal("loading", shownWhileLoading);
-            Assert.Equal("root", Shown);
+            Assert.Equal(new[] { "newer" }, host.Status);
         }
 
         [Fact]
