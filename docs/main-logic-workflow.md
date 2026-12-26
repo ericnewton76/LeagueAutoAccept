@@ -141,7 +141,7 @@ Once `chatMessagesDelay` has passed and the champ select chat room exists, each 
 
 ### Summoner spells
 
-Each spell is set with one request and retried on the next poll if that fails. A spell is skipped when it isn't configured, isn't available in the game mode, or isn't in the loaded spell list.
+Each spell is set with one request and retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell is skipped when it isn't configured or isn't available in the game mode.
 
 ### Pick order swap
 
@@ -167,10 +167,10 @@ Each spell is set with one request and retried on the next poll if that fails. A
 
 Found while tracing the code. None has been reproduced in a live client.
 
-1. **Saved spells can be silently skipped.** Spells are checked against `Data.spellsSorted`, which is only filled when `preloadData` is on or the user opens the spell picker. Otherwise both spells are marked as done without being set (lines 277 and 291).
-2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 608). With `instaBan` on, it also tries to lock before the hover delay has passed.
+1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
+2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `instaBan` on, it also tries to lock before the hover delay has passed.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
-4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 181).
-5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 214).
-6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 398).
+4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
+5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 215).
+6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 393).
 7. **Fixed: runes changed even if the hover failed.** They are now only set after a successful hover.

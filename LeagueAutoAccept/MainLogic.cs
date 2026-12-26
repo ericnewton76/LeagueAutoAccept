@@ -269,52 +269,46 @@ namespace LeagueAutoAccept
                     }
 
                     // Handle Summoner Spell selection
-                    if (Settings.currentSpell1[1] == "0")
-                    {
-                        pickedSpell1 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == Settings.currentSpell1[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell1 = true;
-                            Log.Debug("Spell 1 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (Settings.currentSpell2[1] == "0")
-                    {
-                        pickedSpell2 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == Settings.currentSpell2[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell2 = true;
-                            Log.Debug("Spell 2 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (!pickedSpell1)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell1Id = ulong.Parse(Settings.currentSpell1[1]) }); //new { spellId = int.Parse(Settings.currentSpell1[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell1 = true;
-                        }
-                    }
-                    if (!pickedSpell2)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell2Id = ulong.Parse(Settings.currentSpell2[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell2 = true;
-                        }
-                    }
+                    handleSpell(1, Settings.currentSpell1[1], gameMode, ref pickedSpell1);
+                    handleSpell(2, Settings.currentSpell2[1], gameMode, ref pickedSpell2);
                 }
             }
+        }
+
+        private static void handleSpell(int slot, string spellId, string gameMode, ref bool picked)
+        {
+            if (picked)
+            {
+                return;
+            }
+            if (spellId == "0")
+            {
+                picked = true;
+                return;
+            }
+
+            // Usually not loaded yet, unless preloading is on or the user opened a spell picker
+            if (Data.loadSpellsList(AppStatus.None) == false)
+            {
+                // Try again on the next poll
+                return;
+            }
+            if (isSpellAvailable(spellId, gameMode) == false)
+            {
+                Log.Debug("Spell {0} not available for game mode {1}, skipping", slot, gameMode);
+                picked = true;
+                return;
+            }
+
+            object selection = slot == 1
+                ? new { spell1Id = ulong.Parse(spellId) }
+                : new { spell2Id = ulong.Parse(spellId) };
+            picked = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", selection).IsSuccessStatusCode;
+        }
+
+        internal static bool isSpellAvailable(string spellId, string gameMode)
+        {
+            return Data.spellsSorted.Any(spell => spell.id == spellId && spell.gameModes.Contains(gameMode));
         }
 
 

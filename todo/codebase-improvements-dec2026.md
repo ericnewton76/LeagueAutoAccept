@@ -60,7 +60,7 @@ Each item is a small, self-contained change and can be its own commit. Items are
 
 - [ ] 1.16 Suspected instant-ban bug (see OQ2). `handleBanAction` hovers the ban target, then calls `lockChampion` with the `championId` read before the hover (`MainLogic.cs:608`), which is 0 on the first pass. The pick path updates the id after hovering; the ban path doesn't.
 - [x] 1.17 Ban picker filter mismatch. The grid filters with `id < 10000` (`UI.cs:734`); `Settings.saveSelectedChamp` (`Settings.cs:237-250`) doesn't, so the saved champion can differ from the one shown. Phase 2 removes the duplication; fix here only if Phase 2 is delayed. Fixed by the generic picker (2.6).
-- [ ] 1.18 Saved summoner spells are often not set. `handleChampSelect` skips them while `Data.spellsSorted` is empty, and that list is only loaded by opening a spell picker or by the "preload data" setting. It is emptied again when League closes. Seen in the log of a real run on 2026-12-26 ("Spell 1 not available for current gamemode or not loaded, skipping"). Load the list when champ select needs it. Workaround: turn on "preload data".
+- [x] 1.18 Saved summoner spells are often not set. `handleChampSelect` skips them while `Data.spellsSorted` is empty, and that list is only loaded by opening a spell picker or by the "preload data" setting. It is emptied again when League closes. Seen in the log of a real run on 2026-12-26 ("Spell 1 not available for current gamemode or not loaded, skipping"). Fixed: champ select loads the list when it needs it. Still to be seen working in a real champ select.
 
 ## Phase 2: console renderer and screen refactor
 
@@ -114,4 +114,4 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 
 ## Suggested order
 
-Phase 1 first, top to bottom: the easy bugs, then the easy wins. All of them are independent of the later phases. Step 1.18 has the most visible effect. Phase 2 is done, so Phase 3 can be next. Phases 4 and 5 are independent.
+Phase 1 first, top to bottom: the easy bugs, then the easy wins. All of them are independent of the later phases. Phase 2 is done, so Phase 3 can be next. Phases 4 and 5 are independent.
