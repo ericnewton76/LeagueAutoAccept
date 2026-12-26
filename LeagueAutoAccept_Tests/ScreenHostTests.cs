@@ -30,7 +30,7 @@ namespace LeagueAutoAccept_Tests
         }
     }
 
-    // Shares a collection with LegacyScreenTests because Strings is static
+    // Shares a collection with ChatScreensTests because Strings is static
     [Collection("Static state")]
     public class ScreenHostTests
     {

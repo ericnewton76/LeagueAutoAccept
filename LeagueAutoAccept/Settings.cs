@@ -36,6 +36,8 @@ namespace LeagueAutoAccept
         public static string[] crowdFavouraiteChamp5 = { "Unselected", "0" };
         public static bool chatMessagesEnabled = false;
         public static List<string> chatMessages = new List<string>();
+        /// <summary>Separates the messages in the settings file, so a message can't contain it.</summary>
+        public const char ChatMessageSeparator = '|';
         public static bool saveSettings = false;
         public static bool preloadData = false;
         public static bool instaLock = false;
@@ -148,52 +150,42 @@ namespace LeagueAutoAccept
             return newNum;
         }
 
-        public static void updateChatMessage()
+        /// <summary>Replaces the message at the index, or adds a new one if there is none.</summary>
+        public static void saveChatMessage(int index, string message)
         {
-            if (chatMessages.Count > UI.messageIndex)
+            var messages = new List<string>(chatMessages);
+            if (index < messages.Count)
             {
-                chatMessages[UI.messageIndex] = Navigation.currentInput;
+                messages[index] = message;
             }
             else
             {
-                chatMessages.Add(Navigation.currentInput);
+                messages.Add(message);
             }
-            updateChatMessagesToggle();
-            if (saveSettings)
+            setChatMessages(messages);
+        }
+
+        public static void deleteChatMessage(int index)
+        {
+            if (index < chatMessages.Count)
             {
-                settingsSave();
+                var messages = new List<string>(chatMessages);
+                messages.RemoveAt(index);
+                setChatMessages(messages);
             }
         }
 
-        public static void deleteChatMessage()
+        // Replaces the list instead of changing it, because MainLogic may be sending the messages right now
+        private static void setChatMessages(List<string> messages)
         {
-            if (chatMessages.Count > UI.messageIndex)
-            {
-                chatMessages.RemoveAt(UI.messageIndex);
-            }
-            updateChatMessagesToggle();
-
-            if (saveSettings)
-            {
-                settingsSave();
-            }
-        }
-
-        private static void updateChatMessagesToggle()
-        {
-            if (chatMessages.Count > 0)
-            {
-                chatMessagesEnabled = true;
-            }
-            else
-            {
-                chatMessagesEnabled = false;
-            }
+            chatMessages = messages;
+            chatMessagesEnabled = messages.Count > 0;
+            saveIfEnabled();
         }
 
         private static string encodeMessagesIntoBase64()
         {
-            byte[] byteArray = Encoding.UTF8.GetBytes(string.Join('|', chatMessages));
+            byte[] byteArray = Encoding.UTF8.GetBytes(string.Join(ChatMessageSeparator, chatMessages));
             string base64String = Convert.ToBase64String(byteArray);
 
             return base64String;
@@ -204,7 +196,7 @@ namespace LeagueAutoAccept
             if (messages == "") { return; }
             byte[] byteArray = Convert.FromBase64String(messages);
             string joinedString = Encoding.UTF8.GetString(byteArray);
-            chatMessages = new List<string>(joinedString.Split('|'));
+            chatMessages = new List<string>(joinedString.Split(ChatMessageSeparator));
         }
 
         public static void settingsSave()
@@ -487,7 +479,7 @@ namespace LeagueAutoAccept
                             break;
                         case "chatMessages":
                             decodeMessagesFromBase64(columns[1]);
-                            updateChatMessagesToggle();
+                            chatMessagesEnabled = chatMessages.Count > 0;
                             break;
                         case "language":
                             currentLanguage = columns[1];

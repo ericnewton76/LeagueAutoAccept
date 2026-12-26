@@ -23,7 +23,6 @@ namespace LeagueAutoAccept
             WindowWidth = width;
             WindowHeight = height;
             CalculateCenter();
-            UI.totalRows = WindowHeight - 2;
         }
 
         public static void CalculateCenter()

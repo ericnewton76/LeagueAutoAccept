@@ -73,7 +73,7 @@ namespace LeagueAutoAccept.Screens
             MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.currentBackupBan).Open(host), () => Settings.currentBackupBan[0]),
             MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.currentSpell1).Open(host), () => Settings.currentSpell1[0]),
             MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.currentSpell2).Open(host), () => Settings.currentSpell2[0]),
-            MenuItem.Open("instant_chat_messages", LegacyScreen.OpenChatMessages, () => Settings.chatMessagesEnabled
+            MenuItem.Open("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count
                 : Strings.Get("disabled")),
             MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", () => MainLogic.isAutoAcceptOn, Settings.toggleAutoAcceptSetting)
