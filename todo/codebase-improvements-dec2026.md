@@ -26,7 +26,7 @@ All findings come from reading the code. Nothing was built or run during the ana
 2. What does the League client do with a lock request for champion id 0? This decides whether the suspected instant-ban bug (step 1.16) is real.
 3. Should the settings file keep its current name and location (`%AppData%\League Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?
 4. Should the update check keep pointing at `sweetriverfish/LeagueAutoAccept`, or at this fork?
-5. ~~Is the "Leauge" typo worth fixing?~~ Resolved: fixed everywhere, and the old config file is renamed on startup. The README download link keeps the old spelling until a release ships an asset named `League.Auto.Accept.exe`.
+5. ~~Is the "Leauge" typo worth fixing?~~ Resolved: fixed everywhere, and the old config file is renamed on startup. The exe is now `LeagueAutoAccept.exe`; the next release must ship an asset with that name for the README download link to work.
 6. Target framework: move to .NET 10 (LTS)? Confirm the .NET 9 end-of-support date first.
 
 ## Phase 1: easy bugs and easy wins (do first)
@@ -95,7 +95,7 @@ Replace `Print` and the string-switch navigation. Decide OQ1 first.
 - [ ] 5.3 Target framework upgrade (see OQ6).
 - [ ] 5.4 Enable nullable reference types.
 - [ ] 5.5 Point the update check at the repository chosen in OQ4.
-- [x] 5.6 Naming cleanup per OQ5. Remaining: update the README download link with the next release.
+- [x] 5.6 Naming cleanup per OQ5. Remaining: publish the next release with an asset named `LeagueAutoAccept.exe`.
 
 ## Suggested order
 
