@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Text.Json;
 using RestSharp;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace LeagueAutoAccept
@@ -204,7 +205,9 @@ namespace LeagueAutoAccept
             return restResp ?? new RestResponse(new RestRequest());
         }
 
-        private static Dictionary<string, string> S_JsonLog_Values = new Dictionary<string, string>();
+        // Last response to each GET, so that polling only logs what changed
+        private static readonly ConcurrentDictionary<string, string> S_JsonLog_Values = new ConcurrentDictionary<string, string>();
+        private static readonly JsonSerializerOptions S_JsonLog_Options = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
 
         public static RestResponse clientRequestUntilSuccess(string method, string url, string body = null)
         {
@@ -394,31 +397,61 @@ namespace LeagueAutoAccept
             return true;
         }
 
+        /// <summary>
+        /// Dumps the full request and response to the JsonLog logger at Trace level.
+        /// NLog.config discards JsonLog by default; see the comment there to turn it on.
+        /// </summary>
         private static void WriteToJsonLog(RestRequest request, RestResponse restResp)
         {
-            if (request == null) throw new ArgumentNullException(nameof(request));
+            if (JsonLog.IsTraceEnabled == false)
+            {
+                return;
+            }
 
-            if (JsonLog.IsDebugEnabled)
+            try
+            {
+                string content = restResp?.Content ?? "";
+                if (request.Method == Method.Get)
+                {
+                    string seen = $"{restResp?.StatusCode} {content}";
+                    if (S_JsonLog_Values.TryGetValue(request.Resource, out string previous) && previous == seen)
+                    {
+                        return;
+                    }
+                    S_JsonLog_Values[request.Resource] = seen;
+                }
+
+                object body = request.Parameters.FirstOrDefault(x => x.Type == ParameterType.RequestBody)?.Value;
+                JsonLog.Trace("{0} {1}\nrequest: {2}\nresponse: {3} {4}",
+                    request.Method.ToString().ToUpperInvariant(), request.Resource, FormatJson(body),
+                    restResp?.StatusCode, FormatJson(content));
+            }
+            catch (Exception ex)
+            {
+                Log.Debug(ex, "Failed to write to JsonLog: {0} {1}", request.Method, request.Resource);
+            }
+        }
+
+        internal static string FormatJson(object value)
+        {
+            if (value == null || (value is string empty && string.IsNullOrWhiteSpace(empty)))
+            {
+                return "(empty)";
+            }
+            if (value is string text)
             {
                 try
                 {
-                    string httprequest = $"{request.Method} {request.Resource}";
-                    object body = request.Parameters.FirstOrDefault(x => x.Type == ParameterType.RequestBody)?.Value;
-                    if (body != null) httprequest = httprequest + " " + body.GetHashCode().ToStringInvariant();
-                    if (S_JsonLog_Values.TryGetValue(httprequest, out string storedvalue))
-                    {
-                        if (storedvalue == restResp?.Content) goto skipwrite;
-                    }
-
-                    S_JsonLog_Values[httprequest] = restResp?.Content;
-                    var jdoc = JsonDocument.Parse(restResp?.Content ?? "");
-                    JsonLog.Debug("{0} {1}:\n{2}", request.Method, request.Resource, JsonSerializer.Serialize(jdoc, new JsonSerializerOptions() { WriteIndented = true }));
-
-                skipwrite:
-                    ;
+                    using var doc = JsonDocument.Parse(text);
+                    return JsonSerializer.Serialize(doc, S_JsonLog_Options);
                 }
-                catch { }
+                catch (JsonException)
+                {
+                    // Not JSON, so log it as it is
+                    return text;
+                }
             }
+            return JsonSerializer.Serialize(value, S_JsonLog_Options);
         }
 
     }
