@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace Leauge_Auto_Accept.LCUTypes;
+namespace League_Auto_Accept.LCUTypes;
 
 public record LolChatConversationsV1(
 	[property: JsonPropertyName("gameName")] string GameName,

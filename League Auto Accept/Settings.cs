@@ -3,10 +3,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     internal class Settings
     {
+        private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
+
+        private static readonly string appDataDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        private static readonly string configPath = Path.Combine(appDataDir, "League Auto Accept Config.txt");
+        // Versions up to 3.7 misspelled the file name; only used to migrate existing settings
+        private static readonly string legacyConfigPath = Path.Combine(appDataDir, "Leauge Auto Accept Config.txt");
+
         public static string[] currentChamp = { "Unselected", "0" };
         public static string[] currentChampRunes = { "Unselected", "0" };
         public static string[] currentBackupChamp = { "Unselected", "0" };
@@ -539,8 +546,7 @@ namespace Leauge_Auto_Accept
                 ",chatMessages:" + encodeMessagesIntoBase64() +
                 ",language:" + currentLanguage;
 
-            string dirParameter = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Leauge Auto Accept Config.txt";
-            using (StreamWriter m_WriterParameter = new StreamWriter(dirParameter, false))
+            using (StreamWriter m_WriterParameter = new StreamWriter(configPath, false))
             {
                 m_WriterParameter.Write(config);
             }
@@ -584,17 +590,34 @@ namespace Leauge_Auto_Accept
 
         public static void deleteSettings()
         {
-            string dirParameter = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Leauge Auto Accept Config.txt";
-            File.Delete(dirParameter);
+            File.Delete(configPath);
+        }
+
+        private static void migrateLegacyConfig()
+        {
+            if (File.Exists(configPath) || File.Exists(legacyConfigPath) == false)
+            {
+                return;
+            }
+
+            try
+            {
+                File.Move(legacyConfigPath, configPath);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Log.Warn(ex, "Failed to migrate the settings file to its new name.");
+            }
         }
 
         public static void loadSettings()
         {
-            string dirParameter = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Leauge Auto Accept Config.txt";
-            if (File.Exists(dirParameter))
+            migrateLegacyConfig();
+
+            if (File.Exists(configPath))
             {
                 bool languageLoaded = false;
-                string text = File.ReadAllText(dirParameter);
+                string text = File.ReadAllText(configPath);
                 string[] commas = text.Split(',');
                 foreach (var comma in commas)
                 {

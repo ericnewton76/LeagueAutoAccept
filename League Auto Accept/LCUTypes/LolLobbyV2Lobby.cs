@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace Leauge_Auto_Accept.LCUTypes;
+namespace League_Auto_Accept.LCUTypes;
 
 // Root myDeserializedClass = JsonSerializer.Deserialize<Root>(myJsonResponse);
 public record GameConfig(

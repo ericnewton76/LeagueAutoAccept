@@ -12,7 +12,7 @@ using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Reflection;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     class Program
     {

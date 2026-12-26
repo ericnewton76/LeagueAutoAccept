@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using System.Threading;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     internal class SizeHandler
     {

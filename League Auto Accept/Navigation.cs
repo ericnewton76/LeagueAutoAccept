@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     internal class Navigation
     {

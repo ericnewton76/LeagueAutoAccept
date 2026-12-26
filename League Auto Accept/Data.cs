@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     public class itemList
     {

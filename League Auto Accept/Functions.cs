@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Leauge_Auto_Accept
+namespace League_Auto_Accept
 {
     internal class Functions
     {

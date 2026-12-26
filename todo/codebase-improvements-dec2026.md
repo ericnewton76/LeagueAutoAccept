@@ -17,16 +17,16 @@ All findings come from reading the code. Nothing was built or run during the ana
 
 - Analysis session ID: `dbc79d63-e2e2-47ea-aed3-7211fb9337e6`
 - Analysed at commit `788b11e` on `main`
-- Source folder: `Leauge Auto Accept/`
+- Source folder: `League Auto Accept/` (renamed from `Leauge Auto Accept/` after the analysis)
 - Key files: `Print.cs`, `UI.cs`, `Navigation.cs`, `SizeHandler.cs`, `Settings.cs`, `MainLogic.cs`, `LCU.cs`, `Program.cs`, `Updater.cs`
 
 ## Open questions
 
 1. Is an in-house renderer the preferred direction, or should a TUI library (Terminal.Gui) be used instead? The analysis recommends in-house: roughly 300 lines, no new dependency. Spectre.Console's prompts don't fit a persistent full-screen layout redrawn from background threads.
 2. What does the League client do with a lock request for champion id 0? This decides whether the suspected instant-ban bug (step 1.16) is real.
-3. Should the settings file keep its current name and location (`%AppData%\Leauge Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?
+3. Should the settings file keep its current name and location (`%AppData%\League Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?
 4. Should the update check keep pointing at `sweetriverfish/LeagueAutoAccept`, or at this fork?
-5. Is the "Leauge" typo in the namespace, project and solution names worth fixing? The config file name would have to stay for compatibility.
+5. ~~Is the "Leauge" typo worth fixing?~~ Resolved: fixed everywhere, and the old config file is renamed on startup. The README download link keeps the old spelling until a release ships an asset named `League.Auto.Accept.exe`.
 6. Target framework: move to .NET 10 (LTS)? Confirm the .NET 9 end-of-support date first.
 
 ## Phase 1: easy bugs and easy wins (do first)
@@ -95,7 +95,7 @@ Replace `Print` and the string-switch navigation. Decide OQ1 first.
 - [ ] 5.3 Target framework upgrade (see OQ6).
 - [ ] 5.4 Enable nullable reference types.
 - [ ] 5.5 Point the update check at the repository chosen in OQ4.
-- [ ] 5.6 Naming cleanup per OQ5.
+- [x] 5.6 Naming cleanup per OQ5. Remaining: update the README download link with the next release.
 
 ## Suggested order
 
