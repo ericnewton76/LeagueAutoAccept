@@ -19,6 +19,9 @@ namespace LeagueAutoAccept
 {
     class Program
     {
+        /// <summary>The smallest window that every screen fits in, which is also the size at the start.</summary>
+        private static readonly Size MinimumWindowSize = new Size(120, 30);
+
         private static void Main()
         {
             //force culture to be invariant for now.
@@ -40,7 +43,7 @@ namespace LeagueAutoAccept
             }
 
             ConsoleWindow.Initialize("League Auto Accept");
-            SizeHandler.initialize();
+            ConsoleWindow.TryResize(MinimumWindowSize.Width, MinimumWindowSize.Height);
 
             // Before anything is shown, so that the first message is already translated
             Strings.LoadLanguages();
@@ -50,7 +53,7 @@ namespace LeagueAutoAccept
 
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
             var screens = new RootScreens();
-            var host = new ScreenHost(screens.Initializing, () => new Size(SizeHandler.minWidth, SizeHandler.minHeight));
+            var host = new ScreenHost(screens.Initializing, () => MinimumWindowSize);
             var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen));
             AppStatus.Current = ui;
             Thread uiThread = ui.Start();
