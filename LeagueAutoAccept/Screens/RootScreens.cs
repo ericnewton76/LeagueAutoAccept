@@ -1,6 +1,6 @@
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 
-namespace League_Auto_Accept.Screens
+namespace LeagueAutoAccept.Screens
 {
     /// <summary>The screens at the bottom of the back stack. Which one is there depends on League.</summary>
     internal sealed class RootScreens

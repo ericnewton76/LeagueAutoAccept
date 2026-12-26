@@ -4,7 +4,7 @@ using System.Linq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>
     /// Holds the open screens, and the messages that can temporarily cover them. Covering a screen

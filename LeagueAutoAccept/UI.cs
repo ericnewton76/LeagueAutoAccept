@@ -1,7 +1,7 @@
 ﻿﻿using System;
 using System.Collections.Generic;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class UI
     {

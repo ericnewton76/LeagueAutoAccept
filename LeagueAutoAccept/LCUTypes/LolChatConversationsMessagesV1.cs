@@ -1,4 +1,4 @@
-﻿namespace League_Auto_Accept.LCUTypes;
+﻿namespace LeagueAutoAccept.LCUTypes;
 
 internal class LolChatConversationsMessagesV1
 {

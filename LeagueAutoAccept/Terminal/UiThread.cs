@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Threading;
 using Spectre.Console;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>
     /// The only thread that changes screens or draws. Everything else, including key presses, reaches

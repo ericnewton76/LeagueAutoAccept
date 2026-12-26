@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using RestSharp;
 using System.Text.Json.Nodes;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class Updater
     {

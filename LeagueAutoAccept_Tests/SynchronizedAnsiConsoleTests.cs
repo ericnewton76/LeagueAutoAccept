@@ -2,11 +2,11 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Xunit;
 
-namespace League_Auto_Accept.Tests
+namespace LeagueAutoAccept.Tests
 {
     public class SynchronizedAnsiConsoleTests
     {

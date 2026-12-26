@@ -4,7 +4,7 @@ using System.Linq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>A zero-based position on the screen.</summary>
     internal readonly record struct ScreenPosition(int Column, int Row);

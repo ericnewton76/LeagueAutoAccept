@@ -1,9 +1,9 @@
 using System;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     /// <summary>
     /// Bridge that runs the pickers and the chat screens (UI, Navigation, Print) as one screen on the

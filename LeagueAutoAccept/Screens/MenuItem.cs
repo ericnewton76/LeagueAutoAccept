@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 
-namespace League_Auto_Accept.Screens
+namespace LeagueAutoAccept.Screens
 {
     /// <summary>One row of a menu. Texts are read on every draw, so they follow the settings and the language.</summary>
     internal sealed class MenuItem

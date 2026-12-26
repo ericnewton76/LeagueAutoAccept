@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using RestSharp;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     public class itemList
     {

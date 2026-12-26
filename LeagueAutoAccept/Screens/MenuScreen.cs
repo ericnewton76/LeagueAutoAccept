@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Screens
+namespace LeagueAutoAccept.Screens
 {
     /// <summary>A vertical list of items, with the selected item's description below it.</summary>
     internal class MenuScreen : IScreen

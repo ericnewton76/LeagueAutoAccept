@@ -5,10 +5,10 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class Print
     {

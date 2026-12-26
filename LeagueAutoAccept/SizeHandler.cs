@@ -1,7 +1,7 @@
 ﻿using System;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class SizeHandler
     {

@@ -1,8 +1,8 @@
 using System.Linq;
-using League_Auto_Accept.Terminal;
-using Config = League_Auto_Accept.Settings;
+using LeagueAutoAccept.Terminal;
+using Config = LeagueAutoAccept.Settings;
 
-namespace League_Auto_Accept.Screens
+namespace LeagueAutoAccept.Screens
 {
     /// <summary>The menus that are nothing more than a list of items.</summary>
     internal static class Menus

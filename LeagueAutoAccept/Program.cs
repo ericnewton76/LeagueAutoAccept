@@ -11,11 +11,11 @@ using System.Text.RegularExpressions;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Reflection;
-using League_Auto_Accept.Screens;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Screens;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     class Program
     {

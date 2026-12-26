@@ -1,9 +1,9 @@
 using System;
-using League_Auto_Accept.Terminal;
+using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Screens
+namespace LeagueAutoAccept.Screens
 {
     /// <summary>One line of text, for when there is nothing to do but wait.</summary>
     internal sealed class MessageScreen : IScreen

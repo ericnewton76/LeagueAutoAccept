@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace League_Auto_Accept.LCUTypes;
+namespace LeagueAutoAccept.LCUTypes;
 
 public record RerollPoints(
 	[property: JsonPropertyName("currentPoints")] int CurrentPoints,

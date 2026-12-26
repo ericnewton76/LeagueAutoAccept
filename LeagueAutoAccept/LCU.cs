@@ -10,7 +10,7 @@ using System.Text.Json;
 using RestSharp;
 using System.Collections.Generic;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class LCU
     {

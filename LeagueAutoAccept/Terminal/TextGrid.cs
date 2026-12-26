@@ -4,7 +4,7 @@ using System.Linq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>A window-sized grid of characters. Text outside of it is dropped.</summary>
     internal sealed class TextGrid : IRenderable

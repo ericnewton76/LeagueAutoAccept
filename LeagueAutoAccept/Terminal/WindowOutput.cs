@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using Spectre.Console;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>
     /// Standard output sized to the visible window. Spectre's own output reports the width of the

@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal static class Strings
     {

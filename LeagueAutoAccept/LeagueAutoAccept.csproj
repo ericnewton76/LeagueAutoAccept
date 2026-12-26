@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
     <AssemblyName>LeagueAutoAccept</AssemblyName>
-    <RootNamespace>League_Auto_Accept</RootNamespace>
+    <RootNamespace>LeagueAutoAccept</RootNamespace>
     <Version>3.7</Version>
     <Company />
     <Product />

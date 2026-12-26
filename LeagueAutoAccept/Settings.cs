@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     internal class Settings
     {

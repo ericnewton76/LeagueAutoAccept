@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>The console window settings that Spectre.Console doesn't cover.</summary>
     internal static class ConsoleWindow

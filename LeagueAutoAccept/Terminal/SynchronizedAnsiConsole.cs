@@ -3,7 +3,7 @@ using System.Threading;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace League_Auto_Accept.Terminal
+namespace LeagueAutoAccept.Terminal
 {
     /// <summary>
     /// Thread-safe wrapper around another <see cref="IAnsiConsole"/>. Spectre's own console locks each

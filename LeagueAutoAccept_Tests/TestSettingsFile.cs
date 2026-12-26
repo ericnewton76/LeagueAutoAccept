@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 
-namespace League_Auto_Accept.Tests
+namespace LeagueAutoAccept.Tests
 {
     internal static class TestSettingsFile
     {

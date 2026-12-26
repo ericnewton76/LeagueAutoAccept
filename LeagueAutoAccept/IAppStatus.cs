@@ -1,6 +1,6 @@
 using System;
 
-namespace League_Auto_Accept
+namespace LeagueAutoAccept
 {
     /// <summary>
     /// How code outside the UI tells the user what is going on. Safe to call from any thread.
