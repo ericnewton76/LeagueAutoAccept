@@ -17,6 +17,7 @@
     <Content Include="icon.ico" />
     <PackageReference Include="NLog" Version="6.0.4" />
     <PackageReference Include="RestSharp" Version="112.1.0" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="System.Management" Version="4.7.0" />
   </ItemGroup>
 
@@ -27,6 +28,10 @@
     <None Update="Languages\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="League Auto Accept.Tests" />
   </ItemGroup>
 
 </Project>
