@@ -10,43 +10,21 @@ namespace League_Auto_Accept
 {
     internal class Print
     {
-        public static bool canMovePos = false;
-        public static bool isMovingPos = false;
+        /// <summary>What the screens print to. Only the UI thread may use it.</summary>
+        public static readonly LegacyCanvas Canvas = new LegacyCanvas();
         private static int lastRow = 0;
 
-        public static void printWhenPossible(string text, int top = -1, int left = -1, bool newLine = true, bool updateCursor = false)
+        public static void printWhenPossible(string text, int top = -1, int left = 0, bool newLine = true)
         {
-            if (isMovingPos)
+            if (top < 0)
             {
-                Thread.Sleep(2);
+                top = lastRow;
             }
-            canMovePos = false;
-            if (left >= 0 || top >= 0)
-            {
-                if (left < 0)
-                {
-                    left = 0;
-                }
-                if (top < 0)
-                {
-                    top = lastRow;
-                }
-                Console.SetCursorPosition(left, top);
-            }
+            Canvas.Write(left, top, text);
             if (newLine)
             {
-                Console.WriteLine(text);
                 lastRow = top + 1;
             }
-            else
-            {
-                Console.Write(text);
-            }
-            if (updateCursor)
-            {
-                UI.cursorPosition = new int[] { left, top };
-            }
-            canMovePos = true;
         }
 
         public static void printCentered(string text, int row = -1, bool newLine = true, bool updateCursor = false)
@@ -63,7 +41,7 @@ namespace League_Auto_Accept
 
         public static string[] centerString(string text)
         {
-            int windowWidth = Console.WindowWidth;
+            int windowWidth = SizeHandler.WindowWidth;
             int textLength = text.Length;
 
             int leftPadding = (windowWidth - textLength) / 2;

@@ -5,7 +5,7 @@ namespace League_Auto_Accept
 {
     internal class UI
     {
-        public static string currentWindow = "";
+        public static string currentWindow = "initializing";
         public static string previousWindow = "";
         public static int currentChampPicker = 0;
         public static int currentSpellSlot = 0;
@@ -27,35 +27,12 @@ namespace League_Auto_Accept
         public static int currentPage = 0;
         public static int totalPages = 0;
 
-        private static int[] cursorPositionValue = { 0, 0 };
-        public static int[] cursorPosition
-        {
-            get { return cursorPositionValue; }
-            set
-            {
-                cursorPositionValue = value;
-                Console.SetCursorPosition(value[0], value[1]);
-            }
-        }
-
-        private static bool showCursorValue = false;
-        public static bool showCursor
-        {
-            get { return showCursorValue; }
-            set
-            {
-                if (showCursorValue != value)
-                {
-                    Console.CursorVisible = value;
-                }
-                showCursorValue = value;
-            }
-        }   
+        public static int[] cursorPosition = { 0, 0 };
+        public static bool showCursor = false;
 
         public static void initializingWindow()
         {
-            Print.canMovePos = false;
-            Console.Clear();
+            Print.Canvas.Clear();
             currentWindow = "initializing";
             windowType = "nocursor";
             showCursor = false;
@@ -65,53 +42,22 @@ namespace League_Auto_Accept
 
         public static void leagueClientIsClosedMessage()
         {
-            Print.canMovePos = false;
             currentWindow = "leagueClientIsClosedMessage";
             windowType = "nocursor";
             showCursor = false;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             Print.printCentered(Strings.Get("league_client_not_found"), SizeHandler.HeightCenter);
         }
 
-        public static void consoleTooSmallMessage(string direction)
+        /// <summary>Draws the current window again for a new size, keeping the pointer and typed text.</summary>
+        public static void reloadWindow()
         {
-            // Remember what was previously open
-            if (currentWindow != "consoleTooSmallMessage")
-            {
-                previousWindow = currentWindow;
-            }
+            int position = Navigation.currentPos;
+            string input = Navigation.currentInput;
 
-            currentWindow = "consoleTooSmallMessage";
-            windowType = "nocursor";
-            showCursor = false;
-
-            Console.Clear();
-
-            if (direction == "width")
-            {
-                Print.printCentered(Strings.Get("console_width_too_small"), SizeHandler.HeightCenter);
-                Print.printCentered(Strings.Get("minimum_width_label") + SizeHandler.minWidth + Strings.Get("current_width_label") + SizeHandler.WindowWidth);
-            }
-            else
-            {
-                Print.printCentered(Strings.Get("console_height_too_small"), SizeHandler.HeightCenter);
-                Print.printCentered(Strings.Get("minimum_height_label") + SizeHandler.minHeight + Strings.Get("current_height_label") + SizeHandler.WindowHeight);
-            }
-        }
-
-        public static void reloadWindow(string windowToReload = "current")
-        {
-            if (windowToReload == "current")
-            {
-                windowToReload = currentWindow;
-            }
-            else
-            {
-                windowToReload = previousWindow;
-            }
-            switch (windowToReload)
+            switch (currentWindow)
             {
                 case "mainScreen":
                     mainScreen();
@@ -146,15 +92,39 @@ namespace League_Auto_Accept
                 case "chatMessagesWindow":
                     chatMessagesWindow();
                     break;
+                case "arenaMenu":
+                    arenaMenu();
+                    break;
+                case "chatMessagesEdit":
+                    chatMessagesEdit();
+                    Navigation.currentInput = input;
+                    updateMessageEdit();
+                    break;
                 case "initializing":
                     initializingWindow();
                     break;
+            }
+
+            // A list that failed to load has nothing to filter
+            if (windowType == "grid" && maxPos > 0 && input != "")
+            {
+                Navigation.currentInput = input;
+                updateCurrentFilter();
+            }
+
+            if (windowType == "pages")
+            {
+                currentPage = 0;
+            }
+            else if (windowType != "nocursor" && position < maxPos)
+            {
+                Navigation.currentPos = position;
+                Navigation.updatePointer();
             }
         }
 
         public static void mainScreen()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = Navigation.lastPosMainNav;
             Navigation.consolePosLast = Navigation.lastPosMainNav;
 
@@ -164,7 +134,7 @@ namespace League_Auto_Accept
             topPad = SizeHandler.HeightCenter - 1;
             leftPad = SizeHandler.WidthCenter - 25;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             // Define logo
             string[] logo =
@@ -237,7 +207,6 @@ namespace League_Auto_Accept
 
             Navigation.handlePointerMovementPrint();
 
-            Print.canMovePos = true;
         }
 
         public static void toggleAutoAcceptSettingUI(int pos)
@@ -251,7 +220,6 @@ namespace League_Auto_Accept
 
         public static void arenaMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -262,7 +230,7 @@ namespace League_Auto_Accept
             leftPad = SizeHandler.WidthCenter - 25;
             maxPos = 7;
 
-            Console.Clear();
+            Print.Canvas.Clear();
             
             string[] optionName = {
                 Strings.Get("enable_bravery"),
@@ -291,7 +259,6 @@ namespace League_Auto_Accept
             }
             
             Navigation.handlePointerMovementPrint();
-            Print.canMovePos = true;
             arenaMenuDesc(0);
         }
         
@@ -350,7 +317,6 @@ namespace League_Auto_Accept
 
         public static void settingsMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -361,7 +327,7 @@ namespace League_Auto_Accept
             leftPad = SizeHandler.WidthCenter - 25;
             maxPos = 11;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             string[] optionName = {
                 Strings.Get("save_settings_config"),
@@ -398,7 +364,6 @@ namespace League_Auto_Accept
 
             Navigation.handlePointerMovementPrint();
 
-            Print.canMovePos = true;
 
             settingsMenuDesc(0);
         }
@@ -476,7 +441,6 @@ namespace League_Auto_Accept
 
         public static void delayMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -487,7 +451,7 @@ namespace League_Auto_Accept
             leftPad = SizeHandler.WidthCenter - 25;
             maxPos = 8;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             string[] optionName = {
                 Strings.Get("pick_hover_delay"),
@@ -517,7 +481,6 @@ namespace League_Auto_Accept
 
             Navigation.handlePointerMovementPrint();
 
-            Print.canMovePos = true;
 
             delayMenuDesc(0);
         }
@@ -582,7 +545,6 @@ namespace League_Auto_Accept
 
         public static void languageMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -593,7 +555,7 @@ namespace League_Auto_Accept
             leftPad = SizeHandler.WidthCenter - 25;
             maxPos = Strings.AvailableLanguages.Count;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             for (int i = 0; i < Strings.AvailableLanguages.Count; i++)
             {
@@ -604,12 +566,10 @@ namespace League_Auto_Accept
 
             Navigation.handlePointerMovementPrint();
 
-            Print.canMovePos = true;
         }
 
         public static void infoMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -617,7 +577,7 @@ namespace League_Auto_Accept
             windowType = "nocursor";
             showCursor = false;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             Print.printCentered(addDotsInBetween(Strings.Get("made_by"), "sweetriverfish"), SizeHandler.HeightCenter - 5);
             Print.printCentered(addDotsInBetween(Strings.Get("version_label"), Updater.appVersion));
@@ -656,7 +616,6 @@ namespace League_Auto_Accept
 
         public static void exitMenu()
         {
-            Print.canMovePos = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -667,7 +626,7 @@ namespace League_Auto_Accept
             leftPad = SizeHandler.WidthCenter - 19;
             maxPos = 2;
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             Print.printCentered(Strings.Get("confirm_exit"), topPad - 2);
             Print.printWhenPossible((" " + Strings.Get("no")).PadLeft(32, ' '), topPad, leftPad + 3, false);
@@ -675,22 +634,21 @@ namespace League_Auto_Accept
 
             Navigation.handlePointerMovementPrint();
 
-            Print.canMovePos = true;
         }
 
         public static void champSelector()
         {
-            Print.canMovePos = false;
 
             totalRows = SizeHandler.WindowHeight - 2;
 
             currentWindow = "champSelector";
+            maxPos = 0;
             windowType = "grid";
             showCursor = false;
 
             Navigation.currentInput = "";
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             if (!Data.loadChampionsList())
             {
@@ -705,14 +663,12 @@ namespace League_Auto_Accept
 
         private static void displayChamps()
         {
-            Console.CursorVisible = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
             topPad = 0;
             leftPad = 0;
 
-            Console.SetCursorPosition(0, 0);
 
             List<itemList> champsFiltered = new List<itemList>();
             if ("unselected".Contains(Navigation.currentInput.ToLower()))
@@ -758,6 +714,7 @@ namespace League_Auto_Accept
                 }
             }
 
+            int row = 0;
             foreach (var line in champsOutput)
             {
                 string lineNew;
@@ -770,26 +727,24 @@ namespace League_Auto_Accept
                 {
                     lineNew = "".PadRight(119, ' ');
                 }
-                Print.printWhenPossible(lineNew);
+                Print.printWhenPossible(lineNew, row++);
             }
             Navigation.handlePointerMovementPrint();
-            Print.canMovePos = true;
-            displayCursorIfNeeded();
         }
 
         public static void runeSelector()
         {
-            Print.canMovePos = false;
 
             totalRows = SizeHandler.WindowHeight - 2;
 
             currentWindow = "runeSelector";
+            maxPos = 0;
             windowType = "grid";
             showCursor = false;
 
             Navigation.currentInput = "";
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             if (!Data.loadRunesList())
             {
@@ -804,14 +759,12 @@ namespace League_Auto_Accept
 
         private static void displayRunes()
         {
-            Console.CursorVisible = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
             topPad = 0;
             leftPad = 0;
 
-            Console.SetCursorPosition(0, 0);
 
             List<itemList> runesFiltered = new List<itemList>();
             if ("unselected".Contains(Navigation.currentInput.ToLower()))
@@ -846,6 +799,7 @@ namespace League_Auto_Accept
                 }
             }
 
+            int row = 0;
             foreach (var line in runeoutput)
             {
                 string lineNew;
@@ -858,26 +812,24 @@ namespace League_Auto_Accept
                 {
                     lineNew = "".PadRight(119, ' ');
                 }
-                Print.printWhenPossible(lineNew);
+                Print.printWhenPossible(lineNew, row++);
             }
             Navigation.handlePointerMovementPrint();
-            Print.canMovePos = true;
-            displayCursorIfNeeded();
         }
 
         public static void spellSelector()
         {
-            Print.canMovePos = false;
 
             totalRows = SizeHandler.WindowHeight - 2;
 
             currentWindow = "spellSelector";
+            maxPos = 0;
             windowType = "grid";
             showCursor = false;
 
             Navigation.currentInput = "";
 
-            Console.Clear();
+            Print.Canvas.Clear();
 
             if (!Data.loadSpellsList())
             {
@@ -892,14 +844,12 @@ namespace League_Auto_Accept
 
         private static void displaySpells()
         {
-            Console.CursorVisible = false;
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
             topPad = 0;
             leftPad = 0;
 
-            Console.SetCursorPosition(0, 0);
 
             List<itemList> spellsFiltered = new List<itemList>();
             if ("unselected".Contains(Navigation.currentInput.ToLower()))
@@ -934,6 +884,7 @@ namespace League_Auto_Accept
                 }
             }
 
+            int row = 0;
             foreach (var line in spelloutput)
             {
                 string lineNew;
@@ -946,11 +897,9 @@ namespace League_Auto_Accept
                 {
                     lineNew = "".PadRight(119, ' ');
                 }
-                Print.printWhenPossible(lineNew);
+                Print.printWhenPossible(lineNew, row++);
             }
             Navigation.handlePointerMovementPrint();
-            Print.canMovePos = true;
-            displayCursorIfNeeded();
         }
 
         public static void updateCurrentFilter()
@@ -970,13 +919,9 @@ namespace League_Auto_Accept
             }
 
             Navigation.currentPos = 0;
-            Console.CursorVisible = false;
             string consoleLine = Strings.Get("search_label") + Navigation.currentInput;
-            Print.printCentered(consoleLine, Console.WindowHeight - 1, false, true);
+            Print.printCentered(consoleLine, SizeHandler.WindowHeight - 1, false, true);
 
-            Console.SetCursorPosition(0, 0);
-            Console.CursorVisible = true;
-            updateCursorPosition();
         }
 
         public static void printHeart()
@@ -998,11 +943,9 @@ namespace League_Auto_Accept
 
             foreach (string line in lines)
             {
-                Console.SetCursorPosition(position[0], position[1]++);
-                Console.WriteLine(line);
+                Print.Canvas.Write(position[0], position[1]++, line);
             }
 
-            updateCursorPosition();
         }
 
         private static string addDotsInBetween(string firstString, string secondString, int totalLength = 44)
@@ -1034,8 +977,7 @@ namespace League_Auto_Accept
 
         public static void chatMessagesWindow(int pageToLoad = 0)
         {
-            Print.canMovePos = false;
-            Console.Clear();
+            Print.Canvas.Clear();
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -1097,14 +1039,12 @@ namespace League_Auto_Accept
                 Print.printWhenPossible(pagesPrint, SizeHandler.WindowHeight - 2, 0, false);
             }
 
-            Print.canMovePos = true;
             Navigation.handlePointerMovementPrint();
         }
 
         public static void chatMessagesEdit()
         {
-            Print.canMovePos = false;
-            Console.Clear();
+            Print.Canvas.Clear();
             Navigation.currentPos = 0;
             Navigation.consolePosLast = 0;
 
@@ -1129,9 +1069,7 @@ namespace League_Auto_Accept
             Print.printCentered(Strings.Get("save_button").PadRight(14) + Strings.Get("delete_button").PadRight(15) + Strings.Get("cancel_button"), topPad + 3, false);
 
 
-            Print.canMovePos = true;
             Navigation.handlePointerMovementPrint();
-            updateCursorPosition();
         }
 
         public static void updateMessageEdit()
@@ -1151,7 +1089,6 @@ namespace League_Auto_Accept
             string chunk1 = chunks.Count > 0 ? chunks[0] : "";
             string chunk2 = chunks.Count > 1 ? chunks[1] : "";
 
-            Console.CursorVisible = false;
 
             // make sure the second line is wiped if it has something
             if (chunk2.Length == 0)
@@ -1167,24 +1104,7 @@ namespace League_Auto_Accept
             {
                 Print.printCentered(chunk2, topPad + 1, false, true);
             }
-            displayCursorIfNeeded();
-        }
-
-        public static void updateCursorPosition()
-        {
-            Console.SetCursorPosition(cursorPosition[0], cursorPosition[1]);
-        }
-
-        public static void displayCursorIfNeeded()
-        {
-            if (showCursor)
-            {
-                Console.CursorVisible = true;
-            }
         }
     }
 }
-
-
-
-
+

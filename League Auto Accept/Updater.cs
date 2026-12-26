@@ -32,17 +32,18 @@ namespace League_Auto_Accept
 
         private static void versionCheck()
         {
-            Console.Clear();
-            Print.printCentered(Strings.Get("checking_for_update"), SizeHandler.HeightCenter);
-            var releaseResp = webRequest("https://api.github.com/repos/sweetriverfish/LeagueAutoAccept/releases/latest");
+            RestResponse releaseResp;
+            using (AppStatus.Current.Show(Strings.Get("checking_for_update")))
+            {
+                releaseResp = webRequest("https://api.github.com/repos/sweetriverfish/LeagueAutoAccept/releases/latest");
+            }
             if (releaseResp == null || releaseResp.IsSuccessStatusCode == false)
             {
                 // Network error
-                Console.Clear();
-                Print.printCentered(Strings.Get("failed_check_update"), SizeHandler.HeightCenter - 1);
-                Print.printCentered(Strings.Get("disable_check_in_settings"));
-                Print.printCentered(Strings.Get("app_launch_shortly"));
-                Thread.Sleep(1500);
+                showFor(1500,
+                    Strings.Get("failed_check_update"),
+                    Strings.Get("disable_check_in_settings"),
+                    Strings.Get("app_launch_shortly"));
             }
             else
             {
@@ -55,36 +56,39 @@ namespace League_Auto_Accept
                     if ('v' + appVersion == latestTag)
                     {
                         // Running latest version, no update found/needed
-                        Console.Clear();
-                        Print.printCentered(Strings.Get("no_update_found"), SizeHandler.HeightCenter);
-                        Thread.Sleep(178);
+                        showFor(178, Strings.Get("no_update_found"));
                         return;
                     }
                     else
                     {
                         // Running an different version than the latest release, suggest an update
-                        Console.Clear();
-                        Print.printCentered(Strings.Get("update_found"), SizeHandler.HeightCenter - 3);
-                        Print.printCentered(string.Format(Strings.Get("current_latest_version_format"), appVersion, latestTag));
-
-                        Print.printCentered(Strings.Get("latest_version_found_at"), SizeHandler.HeightCenter);
-                        Print.printCentered("github.com/sweetriverfish/LeagueAutoAccept/releases/latest");
-
-                        Print.printCentered(Strings.Get("disable_check_in_settings"), SizeHandler.HeightCenter + 3);
-                        Print.printCentered(Strings.Get("app_launch_5_seconds"));
-
-                        Thread.Sleep(5000);
+                        showFor(5000,
+                            Strings.Get("update_found"),
+                            string.Format(Strings.Get("current_latest_version_format"), appVersion, latestTag),
+                            "",
+                            Strings.Get("latest_version_found_at"),
+                            "github.com/sweetriverfish/LeagueAutoAccept/releases/latest",
+                            "",
+                            Strings.Get("disable_check_in_settings"),
+                            Strings.Get("app_launch_5_seconds"));
                     }
                 }
                 catch
                 {
                     // Default case, in case github changes the json format or something idk
-                    Console.Clear();
-                    Print.printCentered(Strings.Get("failed_check_update"), SizeHandler.HeightCenter - 1);
-                    Print.printCentered(Strings.Get("disable_check_in_settings"));
-                    Print.printCentered(Strings.Get("app_launch_5_seconds"));
-                    Thread.Sleep(5000);
+                    showFor(5000,
+                        Strings.Get("failed_check_update"),
+                        Strings.Get("disable_check_in_settings"),
+                        Strings.Get("app_launch_5_seconds"));
                 }
+            }
+        }
+
+        private static void showFor(int milliseconds, params string[] lines)
+        {
+            using (AppStatus.Current.Show(lines))
+            {
+                Thread.Sleep(milliseconds);
             }
         }
 

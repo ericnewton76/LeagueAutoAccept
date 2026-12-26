@@ -42,7 +42,7 @@ namespace League_Auto_Accept
                             isLeagueOpen = false;
                             MainLogic.isAutoAcceptOn = false;
                             Log.Warn("League client was found, but LCU auth data could not be read.");
-                            UI.leagueClientIsClosedMessage();
+                            AppStatus.Current.ClientClosed();
                             Thread.Sleep(2000);
                             continue;
                         }
@@ -59,33 +59,30 @@ namespace League_Auto_Accept
                             bool spellsLoaded = Data.loadSpellsList();
                             if (!championsLoaded || !spellsLoaded)
                             {
-                                Console.Clear();
-                                Print.printCentered(Strings.Get("some_league_data_failed"), SizeHandler.HeightCenter - 1);
-                                Print.printCentered(Strings.Get("app_keep_running_retry"));
-                                Thread.Sleep(2500);
+                                using (AppStatus.Current.Show(
+                                    Strings.Get("some_league_data_failed"),
+                                    Strings.Get("app_keep_running_retry")))
+                                {
+                                    Thread.Sleep(2500);
+                                }
                             }
                         }
                         if (Settings.shouldAutoAcceptbeOn)
                         {
                             MainLogic.isAutoAcceptOn = true;
                         }
-                        if (UI.currentWindow != "exitMenu")
-                        {
-                            UI.mainScreen();
-                        }
+                        AppStatus.Current.ClientOpened();
                     }
                 }
                 else
                 {
                     isLeagueOpen = false;
                     MainLogic.isAutoAcceptOn = false;
-                    Data.champsSorted.Clear();
-                    Data.spellsSorted.Clear();
+                    // New lists, because the UI thread may be reading the old ones
+                    Data.champsSorted = new List<itemList>();
+                    Data.spellsSorted = new List<spellList>();
                     Data.currentSummonerId = 0;
-                    if (UI.currentWindow != "leagueClientIsClosedMessage" && UI.currentWindow != "exitMenu")
-                    {
-                        UI.leagueClientIsClosedMessage();
-                    }
+                    AppStatus.Current.ClientClosed();
                 }
                 Thread.Sleep(2000);
             }

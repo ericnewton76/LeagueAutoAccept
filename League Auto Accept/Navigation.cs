@@ -15,70 +15,61 @@ namespace League_Auto_Accept
 
         public static string currentInput = "";
 
-        public static void ReadKeys()
+        public static void HandleKey(ConsoleKeyInfo key)
         {
-            while (true)
+            bool movePointer = false;
+
+            switch (key.Key)
             {
-                if (UI.currentWindow == "consoleTooSmallMessage")
-                {
-                    Thread.Sleep(1000);
+                case ConsoleKey.UpArrow:
+                case ConsoleKey.DownArrow:
+                case ConsoleKey.RightArrow:
+                case ConsoleKey.LeftArrow:
+                    movePointer = handlePointerMovement(key.Key);
                     break;
-                }
 
-                bool movePointer = false;
+                case ConsoleKey.Escape:
+                    handleNavEscape();
+                    break;
 
-                ConsoleKeyInfo key = new ConsoleKeyInfo();
-                key = Console.ReadKey(true);
+                case ConsoleKey.Enter:
+                    handleNavEnter();
+                    break;
 
-                switch (key.Key)
-                {
-                    case ConsoleKey.UpArrow:
-                    case ConsoleKey.DownArrow:
-                    case ConsoleKey.RightArrow:
-                    case ConsoleKey.LeftArrow:
-                        movePointer = handlePointerMovement(key.Key);
-                        break;
+                case ConsoleKey.Backspace:
+                    handleInputBackspace();
+                    break;
 
-                    case ConsoleKey.Escape:
-                        handleNavEscape();
-                        break;
+                default:
+                    handleInput(key.KeyChar);
+                    break;
+            }
 
-                    case ConsoleKey.Enter:
-                        handleNavEnter();
-                        break;
+            if (currentInput == "Lochel" && UI.windowType == "grid")
+            {
+                UI.printHeart();
+            }
+            else if (movePointer)
+            {
+                updatePointer();
+            }
+        }
 
-                    case ConsoleKey.Backspace:
-                        handleInputBackspace();
-                        break;
-
-                    default:
-                        handleInput(key.KeyChar);
-                        break;
-                }
-
-                if (currentInput == "Lochel" && UI.windowType == "grid")
-                {
-                    UI.printHeart();
-                }
-                else if (movePointer)
-                {
-                    Print.isMovingPos = true;
-                    handlePointerMovementPrint();
-                    consolePosLast = currentPos;
-                    if (UI.currentWindow == "settingsMenu")
-                    {
-                        UI.settingsMenuDesc(currentPos);
-                    }
-                    else if (UI.currentWindow == "arenaMenu")
-                    {
-                        UI.arenaMenuDesc(currentPos);
-                    }
-                    else if (UI.currentWindow == "delayMenu")
-                    {
-                        UI.delayMenuDesc(currentPos);
-                    }
-                    Print.isMovingPos = false;
-                }
+        public static void updatePointer()
+        {
+            handlePointerMovementPrint();
+            consolePosLast = currentPos;
+            if (UI.currentWindow == "settingsMenu")
+            {
+                UI.settingsMenuDesc(currentPos);
+            }
+            else if (UI.currentWindow == "arenaMenu")
+            {
+                UI.arenaMenuDesc(currentPos);
+            }
+            else if (UI.currentWindow == "delayMenu")
+            {
+                UI.delayMenuDesc(currentPos);
             }
         }
 
@@ -391,6 +382,12 @@ namespace League_Auto_Accept
 
         private static void handleInput(char key)
         {
+            // Keys such as F1, Home or Tab don't type anything visible
+            if (char.IsControl(key))
+            {
+                return;
+            }
+
             if (UI.currentWindow == "champSelector" || UI.currentWindow == "spellSelector"|| UI.currentWindow == "runeSelector")
             {
                 if (currentInput.Length < 100)
@@ -419,12 +416,6 @@ namespace League_Auto_Accept
 
         public static void handlePointerMovementPrint()
         {
-            Console.CursorVisible = false;
-            while (!Print.canMovePos)
-            {
-                Thread.Sleep(2);
-            }
-
             {
                 int positionLeft = 0;
                 int positionTop = 0;
@@ -535,11 +526,6 @@ namespace League_Auto_Accept
                     positionTop = consolePos[0];
                 }
                 Print.printWhenPossible("->", positionTop, positionLeft, false);
-            }
-            if (UI.showCursor)
-            {
-                Console.CursorVisible = true;
-                UI.updateCursorPosition();
             }
         }
 

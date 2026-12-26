@@ -1,6 +1,5 @@
 ﻿using System;
-using System.Diagnostics;
-using System.Threading;
+using League_Auto_Accept.Terminal;
 
 namespace League_Auto_Accept
 {
@@ -16,57 +15,15 @@ namespace League_Auto_Accept
 
         public static void initialize()
         {
-            // Hide cursor/caret
-            Console.CursorVisible = false;
-
-            // Set the console size
-#pragma warning disable CA1416 // Validate platform compatibility
-            Console.SetWindowSize(minWidth, minHeight);
-#pragma warning restore CA1416 // Validate platform compatibility
+            ConsoleWindow.TryResize(minWidth, minHeight);
         }
 
-        public static void SizeReader()
+        public static void setWindowSize(int width, int height)
         {
-            while (true)
-            {
-                int currentWidth = Console.WindowWidth;
-                int currentHeight = Console.WindowHeight;
-                if (WindowWidth != currentWidth || WindowHeight != currentHeight)
-                {
-                    WindowWidth = currentWidth;
-                    WindowHeight = currentHeight;
-                    CalculateCenter();
-                    handleResize();
-                }
-                Thread.Sleep(1000);
-            }
-        }
-
-        public static void handleResize()
-        {
-            // Hide cursor because for some reason it shows up every single time
-            Console.CursorVisible = false;
-
-            // Adapt to new size
+            WindowWidth = width;
+            WindowHeight = height;
+            CalculateCenter();
             UI.totalRows = WindowHeight - 2;
-
-            // Handle the console being too small
-            if (WindowWidth < minWidth)
-            {
-                UI.consoleTooSmallMessage("width");
-            }
-            else if (WindowHeight < minHeight)
-            {
-                UI.consoleTooSmallMessage("height");
-            }
-            else if (UI.currentWindow == "consoleTooSmallMessage")
-            {
-                UI.reloadWindow("previous");
-            }
-            else
-            {
-                UI.reloadWindow("current");
-            }
         }
 
         public static void CalculateCenter()

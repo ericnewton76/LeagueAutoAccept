@@ -11,6 +11,8 @@ using System.Text.RegularExpressions;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Reflection;
+using League_Auto_Accept.Terminal;
+using Spectre.Console;
 
 namespace League_Auto_Accept
 {
@@ -36,40 +38,29 @@ namespace League_Auto_Accept
                 return;
             }
 
-            // Show initializing message
-            UI.initializingWindow();
-
-            // Initlize console size related stuff
+            ConsoleWindow.Initialize("League Auto Accept");
             SizeHandler.initialize();
 
-            // Set console title
-            Console.Title = "League Auto Accept";
-
-            // Set output to UTF8
-            Console.OutputEncoding = Encoding.UTF8;
-
+            // Before anything is shown, so that the first message is already translated
             Strings.LoadLanguages();
 
             // Attempt to load existing settings
             Settings.loadSettings();
 
+            var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
+            var host = new ScreenHost(new LegacyScreen(), () => new Size(SizeHandler.minWidth, SizeHandler.minHeight));
+            var ui = new UiThread(console, host, LegacyScreen.ClientChanged);
+            AppStatus.Current = ui;
+            Thread uiThread = ui.Start();
+
             Updater.initialize();
 
             // Start a bunch of task
-            var taskKeys = new Task(Navigation.ReadKeys);
-            taskKeys.Start();
-            var taskQueue = new Task(MainLogic.acceptQueue);
-            taskQueue.Start();
-            var taskLeagueAlive = new Task(LCU.CheckIfLeagueClientIsOpenTask);
-            taskLeagueAlive.Start();
-            var taskResizeHandler = new Task(SizeHandler.SizeReader);
-            taskResizeHandler.Start();
+            new Task(MainLogic.acceptQueue).Start();
+            new Task(LCU.CheckIfLeagueClientIsOpenTask).Start();
 
-            // Indefinitely await them
-            var tasks = new[] { taskKeys, taskQueue, taskLeagueAlive, taskResizeHandler };
-            Task.WaitAll(tasks);
-
-            Console.ReadKey();
+            // The app runs until the user exits
+            uiThread.Join();
         }
     }
 }
