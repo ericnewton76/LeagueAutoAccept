@@ -1,4 +1,17 @@
 <!DOCTYPE html>
+<!--
+  Docsify site: this page loads the Markdown files in this folder and renders them
+  in the browser. There is no build step.
+
+  Preview:      npm install (first time only), then npm start, then http://localhost:3000
+                Opening this file directly from disk does not work; it needs a web server.
+  Home page:    README.md
+  Add a page:   create a .md file in this folder and link it from _sidebar.md
+  Diagrams:     use a fenced code block with the language "mermaid"
+  Site options: window.$docsify below, see https://docsify.js.org/#/configuration
+
+  More detail in README.md.
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -8,7 +21,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5/dist/themes/addons/vue.min.css">
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">Loading... If this message stays, run <code>npm install</code> and <code>npm start</code> in the docs folder, then open http://localhost:3000.</div>
   <script>
     window.$docsify = {
       name: 'LeagueAutoAccept',
