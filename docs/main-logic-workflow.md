@@ -129,6 +129,8 @@ Bans only happen on the player's turn and never in the `PLANNING` phase.
 - Time elapsed is at least `pickStartlockDelay` or `banStartlockDelay`
 - Time remaining is at most `pickEndlockDelay` or `banEndlockDelay`
 
+The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
+
 With the defaults (start 999999999 ms, end 1000 ms), it locks in during the last second.
 
 ### Chat messages

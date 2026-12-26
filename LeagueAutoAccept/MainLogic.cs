@@ -31,6 +31,7 @@ namespace LeagueAutoAccept
         private static string crowdFavorite5ChampId = "";
 
         private static long champSelectStart;
+        private static readonly StaleTimer lockTimer = new StaleTimer();
         private static string lastChatRoom = "";
 
         private static long queueStartTime;
@@ -657,15 +658,22 @@ namespace LeagueAutoAccept
 
         private static void checkLockDelay(int actId, int championId, LCUTypes.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
-            long totalTime = currentChampSelect.Timer.TotalTimeInPhase;
-            long remaining = currentChampSelect.Timer.AdjustedTimeLeftInPhase;
-            long elapsed = totalTime - remaining;
+            var timer = currentChampSelect.Timer;
+
+            // The client only updates its timer when something happens in champ select,
+            // so add the time that has passed since we first saw the current values
+            string snapshot = $"{currentChampSelect.ChatDetails?.MultiUserChatId}|{actId}|{timer.Phase}|{timer.TotalTimeInPhase}|{timer.AdjustedTimeLeftInPhase}";
+            long sinceUpdate = lockTimer.MillisecondsSinceChange(snapshot, Environment.TickCount64);
+
+            long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
+            long elapsed = timer.TotalTimeInPhase - remaining;
 
             int startDelay = actType == "pick" ? Settings.pickStartlockDelay : Settings.banStartlockDelay;
             int endDelay = actType == "pick" ? Settings.pickEndlockDelay : Settings.banEndlockDelay;
 
             if (remaining <= endDelay || elapsed >= startDelay)
             {
+                Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2} sinceUpdate={3}", actType, elapsed, remaining, sinceUpdate);
                 lockChampion(actId, championId, actType);
             }
         }
