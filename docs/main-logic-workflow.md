@@ -94,10 +94,10 @@ flowchart TD
     D -- "no" --> F
     E --> F{"Picked?"}
     F -- "yes" --> K
-    F -- "no" --> G["Hover the main champion<br/>Set its rune page"]
+    F -- "no" --> G["Hover the main champion, unless banned or taken<br/>Set its rune page if hovered"]
     G --> H{"Picked?"}
     H -- "yes" --> K
-    H -- "no" --> I["Hover the backup champion<br/>Set its rune page"]
+    H -- "no" --> I["Hover the backup champion, unless banned or taken<br/>Set its rune page if hovered"]
     I --> K{"Is it my turn?"}
     K -- "no" --> Z(["Done for this poll"])
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
@@ -109,6 +109,8 @@ flowchart TD
 ```
 
 It is time to hover when any of these is true: `instantHover` is on, the champ select phase is no longer `PLANNING`, or `pickStartHoverDelay` has passed.
+
+If neither can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
 In Arena the order is therefore: configured crowd favourites, main champion, backup champion, then bravery.
 
@@ -171,4 +173,4 @@ Found while tracing the code. None has been reproduced in a live client.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 181).
 5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 214).
 6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 398).
-7. **Runes change even if the hover fails.** `handleRunes` runs regardless of the hover result (lines 519 and 526).
+7. **Fixed: runes changed even if the hover failed.** They are now only set after a successful hover.

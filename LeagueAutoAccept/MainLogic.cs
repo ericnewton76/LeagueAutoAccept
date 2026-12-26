@@ -465,6 +465,25 @@ namespace LeagueAutoAccept
                 (p.ChampionId == champId || p.ChampionPickIntent == champId));
         }
 
+        /// <summary>
+        /// Checks whether a champion can no longer be picked, because it was banned or another player locked it in
+        /// </summary>
+        internal static bool isChampionTaken(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int champId)
+        {
+            if (currentChampSelect.Actions == null)
+            {
+                return false;
+            }
+
+            return currentChampSelect.Actions
+                .SelectMany(list => list.AsArray())
+                .Where(act => (bool?)act["completed"] == true && (int?)act["championId"] == champId)
+                .Any(act => (string)act["type"] == "ban"
+                    || ((string)act["type"] == "pick"
+                        && currentChampSelect.AllowDuplicatePicks == false
+                        && (int?)act["actorCellId"] != currentChampSelect.LocalPlayerCellId));
+        }
+
         private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, bool usePrimaryChamp)
         {
             // Check if the hover gets cleared (by either a ban or teammate taking it)
@@ -513,23 +532,28 @@ namespace LeagueAutoAccept
                         backupRunesId = ParseId(Settings.currentBackupChampRunes[1]);
                     }
 
-                    // Try first choice based on player is assigned primary or secondary role
-                    if (primaryChampId > 0)
+                    // Try first choice based on player is assigned primary or secondary role, then the backup
+                    foreach (var (champId, runesId) in new[] { (primaryChampId, primaryRunesId), (backupChampId, backupRunesId) })
                     {
-                        hoverChampion(actId, primaryChampId, "pick");
-                        handleRunes(primaryRunesId);
-                    }
+                        if (champId <= 0)
+                        {
+                            continue;
+                        }
 
-                    // If first choice didn't work (pickedChamp is still false), try second choice
-                    if (!pickedChamp && backupChampId > 0)
-                    {
-                        hoverChampion(actId, backupChampId, "pick");
-                        handleRunes(backupRunesId);
-                        if (pickedChamp) championId = backupChampId;
-                    }
-                    else
-                    {
-                        championId = primaryChampId;
+                        // The client reports success for hovering a banned champion, but doesn't apply it
+                        if (isChampionTaken(currentChampSelect, champId))
+                        {
+                            Log.Info("Champion {0} is banned or already picked, skipping", champId);
+                            continue;
+                        }
+
+                        hoverChampion(actId, champId, "pick");
+                        if (pickedChamp)
+                        {
+                            championId = champId;
+                            handleRunes(runesId);
+                            break;
+                        }
                     }
                 }
             }
@@ -550,7 +574,8 @@ namespace LeagueAutoAccept
                     lockedChamp = false;
                 }
 
-                if (!lockedChamp)
+                // Nothing to lock in if no champion could be hovered
+                if (lockedChamp == false && championId != 0)
                 {
                     if (Settings.instaLock) 
                         lockChampion(actId, championId, "pick");
