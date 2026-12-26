@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\League Auto Accept\League Auto Accept.csproj" />
+    <ProjectReference Include="..\LeagueAutoAccept\LeagueAutoAccept.csproj" />
   </ItemGroup>
 
 </Project>

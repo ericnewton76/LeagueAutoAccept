@@ -17,7 +17,7 @@ All findings come from reading the code. Nothing was built or run during the ana
 
 - Analysis session ID: `dbc79d63-e2e2-47ea-aed3-7211fb9337e6`
 - Analysed at commit `788b11e` on `main`
-- Source folder: `League Auto Accept/` (renamed from `Leauge Auto Accept/` after the analysis)
+- Source folder: `LeagueAutoAccept/` (was `Leauge Auto Accept/` at the time of the analysis)
 - Key files: `Print.cs`, `UI.cs`, `Navigation.cs`, `SizeHandler.cs`, `Settings.cs`, `MainLogic.cs`, `LCU.cs`, `Program.cs`, `Updater.cs`
 
 ## Open questions
