@@ -30,7 +30,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("pick", true, 7, true, false)]   // same, but duplicates are allowed
         [InlineData("pick", false, 7, false, false)] // only hovered by someone else
         [InlineData("pick", true, 2, false, false)]  // our own pick
-        public void When_checking_a_champion_Then_only_bans_and_other_players_picks_count_as_taken(string type, bool completed, int actorCellId, bool allowDuplicatePicks, bool expected)
+        public void WhenCheckingAChampion_ThenOnlyBansAndOtherPlayersPicksCountAsTaken(string type, bool completed, int actorCellId, bool allowDuplicatePicks, bool expected)
         {
             var session = Session(type, completed, actorCellId, allowDuplicatePicks);
 

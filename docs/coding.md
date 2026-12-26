@@ -4,21 +4,21 @@ Conventions for code in this repository.
 
 ## Test names
 
-Name every test `When_<situation>_Then_<result>`:
+Name every test `When<Situation>_Then<Result>`:
 
 - **`When`** is the situation or action being tested.
 - **`Then`** is what should be true afterwards.
-- Start `When` and `Then` with a capital. Write the rest in lower case with underscores between words, except for names from the code, such as `JsonLog`.
+- Write both parts in PascalCase, with a single underscore before `Then` and no others.
 
 ```csharp
 [Fact]
-public void When_the_last_message_is_deleted_Then_chat_turns_off()
+public void WhenTheLastMessageIsDeleted_ThenChatTurnsOff()
 ```
 
 | Instead of | Write |
 |---|---|
-| `Deleting_the_last_message_turns_chat_off` | `When_the_last_message_is_deleted_Then_chat_turns_off` |
-| `StartsAgainWhenTheValueChanges` | `When_the_value_changes_Then_the_time_starts_again` |
+| `Deleting_the_last_message_turns_chat_off` | `WhenTheLastMessageIsDeleted_ThenChatTurnsOff` |
+| `StartsAgainWhenTheValueChanges` | `WhenTheValueChanges_ThenTheTimeStartsAgain` |
 
 Describe the behaviour, not the method being called, so that a failing test's name says what broke. For a `[Theory]`, choose a name that is true for every row of data.
 

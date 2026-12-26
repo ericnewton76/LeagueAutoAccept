@@ -90,7 +90,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_typing_a_filter_in_any_case_Then_matching_items_show_and_the_chosen_one_is_returned()
+        public void WhenTypingAFilterInAnyCase_ThenMatchingItemsShowAndTheChosenOneIsReturned()
         {
             Open(new[] { "Ahri", "Jinx", "Shen", "Ashe" });
             Type("SHE");
@@ -106,7 +106,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_filter_changes_Then_the_pointer_moves_to_the_first_item()
+        public void WhenTheFilterChanges_ThenThePointerMovesToTheFirstItem()
         {
             Open(Names(5));
             Press(ConsoleKey.DownArrow, 3);
@@ -119,7 +119,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_enter_is_pressed_without_matches_Then_nothing_is_picked()
+        public void WhenEnterIsPressedWithoutMatches_ThenNothingIsPicked()
         {
             Open(Names(5));
             Type("zzz");
@@ -142,7 +142,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("RL", "Item1")]
         [InlineData("DDDDDRR", "Item34")]
         [InlineData("RRDDDDD", "Item60")]
-        public void When_arrow_keys_are_pressed_Then_the_pointer_stays_on_the_items(string arrows, string expected)
+        public void WhenArrowKeysArePressed_ThenThePointerStaysOnTheItems(string arrows, string expected)
         {
             Open(Names(60));
             foreach (char arrow in arrows)
@@ -161,7 +161,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_columns_do_not_all_fit_Then_they_scroll()
+        public void WhenTheColumnsDoNotAllFit_ThenTheyScroll()
         {
             // Eight columns, of which six fit
             Open(Names(28 * 7 + 1));
@@ -182,7 +182,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_window_gets_wider_Then_more_columns_fit()
+        public void WhenTheWindowGetsWider_ThenMoreColumnsFit()
         {
             Open(Names(28 * 7));
             Assert.DoesNotContain("Item196", Shown);
@@ -193,7 +193,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_window_is_resized_Then_the_filter_and_the_selected_item_are_kept()
+        public void WhenTheWindowIsResized_ThenTheFilterAndTheSelectedItemAreKept()
         {
             Open(Names(60));
             Type("item");
@@ -207,7 +207,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_names_are_long_Then_the_columns_widen_and_very_long_names_are_cut()
+        public void WhenNamesAreLong_ThenTheColumnsWidenAndVeryLongNamesAreCut()
         {
             Open(Names(28).Append(new string('x', 30)).Append(new string('y', 80)));
             Assert.EndsWith("   " + new string('x', 30), grid.Lines[0].TrimEnd());
@@ -216,7 +216,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_a_name_looks_like_markup_Then_it_is_shown_as_text()
+        public void WhenANameLooksLikeMarkup_ThenItIsShownAsText()
         {
             Open(new[] { "[red]page[/]", "[" });
             Assert.StartsWith("-> [red]page[/]", grid.Lines[0]);
@@ -226,7 +226,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(ConsoleKey.F1, '\0')]
         [InlineData(ConsoleKey.Home, '\0')]
         [InlineData(ConsoleKey.Tab, '\t')]
-        public void When_a_key_without_a_printable_character_is_pressed_Then_nothing_is_typed(ConsoleKey key, char character)
+        public void WhenAKeyWithoutAPrintableCharacterIsPressed_ThenNothingIsTyped(ConsoleKey key, char character)
         {
             Open(Names(5));
             Type("it");
@@ -235,7 +235,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_Lochel_is_typed_Then_the_heart_shows_and_nothing_is_picked()
+        public void WhenLochelIsTyped_ThenTheHeartShowsAndNothingIsPicked()
         {
             Open(Names(5));
             Type("Lochel");
@@ -250,7 +250,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_typing_while_loading_Then_progress_shows_and_the_text_is_kept()
+        public void WhenTypingWhileLoading_ThenProgressShowsAndTheTextIsKept()
         {
             using var finish = new ManualResetEventSlim();
             Open(Slow(finish, loaded: true));
@@ -266,7 +266,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_escape_is_pressed_while_loading_Then_the_picker_closes_and_the_late_result_changes_nothing()
+        public void WhenEscapeIsPressedWhileLoading_ThenThePickerClosesAndTheLateResultChangesNothing()
         {
             using var finish = new ManualResetEventSlim();
             using var finished = new ManualResetEventSlim();
@@ -285,7 +285,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_loading_fails_Then_the_picker_can_only_be_left()
+        public void WhenLoadingFails_ThenThePickerCanOnlyBeLeft()
         {
             using var finish = new ManualResetEventSlim(true);
             Open(Slow(finish, loaded: false));
@@ -300,7 +300,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_loading_throws_Then_it_counts_as_a_failure()
+        public void WhenLoadingThrows_ThenItCountsAsAFailure()
         {
             Open(new PickerSource<string>
             {
@@ -314,7 +314,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_a_ban_is_picked_Then_the_champion_shown_is_saved()
+        public void WhenABanIsPicked_ThenTheChampionShownIsSaved()
         {
             Data.champsSorted = new List<itemList>
             {
@@ -337,7 +337,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_champion_picker_opens_Then_only_available_champions_are_offered()
+        public void WhenTheChampionPickerOpens_ThenOnlyAvailableChampionsAreOffered()
         {
             Data.champsSorted = new List<itemList>
             {
@@ -355,7 +355,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_a_choice_is_made_Then_it_is_written_to_the_file_only_while_saving_is_on()
+        public void WhenAChoiceIsMade_ThenItIsWrittenToTheFileOnlyWhileSavingIsOn()
         {
             string[] original = (string[])Settings.currentBan.Clone();
             Settings.select(Settings.currentBan, "Jinx", "222");

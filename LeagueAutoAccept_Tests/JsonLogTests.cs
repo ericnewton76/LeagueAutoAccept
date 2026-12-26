@@ -24,7 +24,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_the_shipped_config_is_loaded_Then_JsonLog_is_discarded_and_the_normal_log_is_kept()
+        public void WhenTheShippedConfigIsLoaded_ThenJsonLogIsDiscardedAndTheNormalLogIsKept()
         {
             using var factory = LoadShippedConfig();
 
@@ -36,7 +36,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_writeTo_is_added_to_the_rule_Then_JsonLog_is_on()
+        public void WhenWriteToIsAddedToTheRule_ThenJsonLogIsOn()
         {
             const string rule = "<logger name=\"JsonLog\" minlevel=\"Trace\"";
             using var factory = LoadShippedConfig(rule, rule + " writeTo=\"logjson\"");
@@ -45,7 +45,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void When_formatting_a_body_Then_objects_text_and_empty_values_are_handled()
+        public void WhenFormattingABody_ThenObjectsTextAndEmptyValuesAreHandled()
         {
             Assert.Equal("{\"championId\":233}", LCU.FormatJson(new { championId = 233 }).Replace("\r", "").Replace("\n", "").Replace(" ", ""));
             Assert.Equal("[1]", LCU.FormatJson("[1]").Replace("\r", "").Replace("\n", "").Replace(" ", ""));
