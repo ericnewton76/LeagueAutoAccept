@@ -7,7 +7,7 @@ using Spectre.Console;
 using Spectre.Console.Rendering;
 using Xunit;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     public class FrameRendererTests
     {

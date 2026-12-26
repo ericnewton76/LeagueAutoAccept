@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LeagueAutoAccept;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Xunit;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     [Collection("Static state")]
     public sealed class ScreensTests : IDisposable

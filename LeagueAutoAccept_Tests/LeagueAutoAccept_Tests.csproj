@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
-    <RootNamespace>LeagueAutoAccept.Tests</RootNamespace>
+    <RootNamespace>LeagueAutoAccept_Tests</RootNamespace>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

@@ -6,7 +6,7 @@ using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Xunit;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     public class SynchronizedAnsiConsoleTests
     {

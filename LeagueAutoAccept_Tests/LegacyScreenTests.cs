@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LeagueAutoAccept;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Xunit;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     /// <summary>
     /// Covers the to-do bugs fixed in the screens that still run in the bridge.

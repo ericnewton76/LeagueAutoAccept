@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using LeagueAutoAccept;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 using Xunit;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     internal sealed class FakeScreen : IScreen
     {

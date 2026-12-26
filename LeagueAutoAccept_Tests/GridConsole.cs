@@ -5,7 +5,7 @@ using Spectre.Console;
 using Spectre.Console.Rendering;
 using Spectre.Console.Testing;
 
-namespace LeagueAutoAccept.Tests
+namespace LeagueAutoAccept_Tests
 {
     /// <summary>
     /// Keeps what a real console window would show. It is deliberately not thread-safe, and counts
