@@ -30,11 +30,8 @@ namespace League_Auto_Accept
                 Process client = Process.GetProcessesByName("LeagueClientUx").FirstOrDefault();
                 if (client != null)
                 {
-                    isLeagueOpen = true;
                     if (lcuPid != client.Id)
                     {
-                        lcuPid = client.Id;
-
                         //get token and port
                         leagueAuth = getLeagueAuth(client);
                         if (leagueAuth == null)
@@ -46,6 +43,10 @@ namespace League_Auto_Accept
                             Thread.Sleep(2000);
                             continue;
                         }
+
+                        // Only now, so that a failed read is tried again
+                        lcuPid = client.Id;
+                        isLeagueOpen = true;
 
                         //reset restclient
                         S_restClient?.Dispose(); S_restClient = null;
