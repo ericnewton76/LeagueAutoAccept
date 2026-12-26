@@ -53,15 +53,15 @@ namespace LeagueAutoAccept
 
                     var latestTag = (string)latestRelease["tag_name"];
 
-                    if ('v' + appVersion == latestTag)
+                    if (isNewer(latestTag, Assembly.GetExecutingAssembly().GetName().Version) == false)
                     {
-                        // Running latest version, no update found/needed
+                        // Running the latest version, or one that isn't released yet
                         showFor(178, Strings.Get("no_update_found"));
                         return;
                     }
                     else
                     {
-                        // Running an different version than the latest release, suggest an update
+                        // Running an older version than the latest release, suggest an update
                         showFor(5000,
                             Strings.Get("update_found"),
                             string.Format(Strings.Get("current_latest_version_format"), appVersion, latestTag),
@@ -82,6 +82,22 @@ namespace LeagueAutoAccept
                         Strings.Get("app_launch_5_seconds"));
                 }
             }
+        }
+
+        /// <summary>Whether a release tag such as "v3.7" is a later version than the current one.</summary>
+        /// <exception cref="FormatException">The tag isn't a version.</exception>
+        internal static bool isNewer(string tag, Version current)
+        {
+            string number = tag.TrimStart('v', 'V');
+            // Version needs at least two parts
+            Version latest = Version.Parse(number.Contains('.') ? number : number + ".0");
+            return withAllParts(latest) > withAllParts(current);
+        }
+
+        // Version treats 3.7.0 as later than 3.7, because missing parts count as -1
+        private static Version withAllParts(Version version)
+        {
+            return new Version(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
         }
 
         private static void showFor(int milliseconds, params string[] lines)

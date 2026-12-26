@@ -52,7 +52,7 @@ Each item is a small, self-contained change and can be its own commit. Items are
 ### Easy wins
 
 - [ ] 1.12 Enabling auto accept can take up to 10 seconds to take effect (`MainLogic.cs:113`). Shorten the idle sleep.
-- [ ] 1.13 Update check: compare versions properly instead of string equality on the tag, so an older tag isn't reported as an update (`Updater.cs:56`).
+- [x] 1.13 Update check: compare versions properly instead of string equality on the tag, so an older tag isn't reported as an update (`Updater.cs:56`).
 - [ ] 1.14 Start the worker loops as `TaskCreationOptions.LongRunning` tasks instead of thread-pool tasks (`Program.cs:59-66`). Only `MainLogic.acceptQueue` and `LCU.CheckIfLeagueClientIsOpenTask` are left.
 - [ ] 1.15 Update `System.Management` from 4.7.0.
 
