@@ -8,8 +8,7 @@ using Xunit;
 namespace League_Auto_Accept.Tests
 {
     /// <summary>
-    /// Covers the to-do bugs fixed in the bridge. These tests must never turn on Settings.saveSettings:
-    /// that would write to the real settings file.
+    /// Covers the to-do bugs fixed in the screens that still run in the bridge.
     /// </summary>
     [Collection("Static state")]
     public class LegacyScreenTests
@@ -24,18 +23,13 @@ namespace League_Auto_Accept.Tests
             Strings.CurrentLanguage = "en";
             Assert.False(Settings.saveSettings);
 
-            Navigation.currentPos = 0;
-            Navigation.lastPosMainNav = 0;
-            Navigation.currentInput = "";
-            UI.currentWindow = "initializing";
-            Print.Canvas.Resize(new Size(1, 1));
             Settings.chatMessages = new List<string>();
             Data.champsSorted = Enumerable.Range(1, 30)
                 .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
                 .ToList();
 
-            host = new ScreenHost(new LegacyScreen(), () => new Size(120, 30));
-            ui = new UiThread(new SynchronizedAnsiConsole(grid), host, LegacyScreen.ClientChanged);
+            host = new ScreenHost(new FakeScreen("root"), () => new Size(120, 30));
+            ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
             ui.ProcessQueue(0);
         }
 
@@ -62,42 +56,10 @@ namespace League_Auto_Accept.Tests
         }
 
         [Fact]
-        public void First_message_is_translated()
-        {
-            Assert.Contains("Initializing...", Shown);
-        }
-
-        [Fact]
-        public void Arena_menu_returns_after_the_window_was_too_small()
-        {
-            ui.Post(UI.arenaMenu);
-            Press(ConsoleKey.DownArrow);
-            string before = Shown;
-
-            Resize(120, 20);
-            Assert.Contains("too small", Shown);
-            Press(ConsoleKey.A, 'a');
-            Resize(120, 30);
-
-            Assert.Equal(before, Shown);
-        }
-
-        [Fact]
-        public void Arena_menu_is_drawn_again_for_a_new_size()
-        {
-            ui.Post(UI.arenaMenu);
-            Press(ConsoleKey.DownArrow);
-
-            Resize(140, 40);
-
-            Assert.Equal(1, Navigation.currentPos);
-            Assert.Equal("->", grid.Lines[17].Substring(45, 2));
-        }
-
-        [Fact]
         public void Message_editor_keeps_unsaved_text_after_a_resize()
         {
-            ui.Post(UI.chatMessagesEdit);
+            ui.Post(() => LegacyScreen.OpenChatMessages(host));
+            Press(ConsoleKey.Enter);
             Type("hello");
             Press(ConsoleKey.RightArrow);
 
@@ -112,7 +74,7 @@ namespace League_Auto_Accept.Tests
         [Fact]
         public void Picker_keeps_its_filter_after_a_resize()
         {
-            ui.Post(UI.champSelector);
+            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
             Type("champion2");
 
             Resize(140, 40);
@@ -127,38 +89,22 @@ namespace League_Auto_Accept.Tests
         [InlineData(ConsoleKey.Tab, '\t')]
         public void Keys_without_a_character_are_not_typed(ConsoleKey key, char character)
         {
-            ui.Post(UI.champSelector);
+            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
             Type("ch");
             Press(key, character);
             Assert.Equal("ch", Navigation.currentInput);
 
-            ui.Post(UI.chatMessagesEdit);
+            ui.Post(() => LegacyScreen.OpenChatMessages(host));
+            Press(ConsoleKey.Enter);
             Type("hi");
             Press(key, character);
             Assert.Equal("hi", Navigation.currentInput);
         }
 
         [Fact]
-        public void Client_changes_switch_screens_except_on_the_exit_prompt()
-        {
-            ui.ClientClosed();
-            ui.ProcessQueue(0);
-            Assert.Equal("leagueClientIsClosedMessage", UI.currentWindow);
-
-            ui.ClientOpened();
-            ui.ProcessQueue(0);
-            Assert.Equal("mainScreen", UI.currentWindow);
-
-            Press(ConsoleKey.Escape);
-            ui.ClientClosed();
-            ui.ProcessQueue(0);
-            Assert.Equal("exitMenu", UI.currentWindow);
-        }
-
-        [Fact]
         public void Lochel_shows_the_heart()
         {
-            ui.Post(UI.champSelector);
+            ui.Post(() => LegacyScreen.OpenChampions(host, 0));
             Type("Lochel");
             Assert.Contains("oooo   oooo", Shown);
         }

@@ -58,6 +58,7 @@
     "desc_lock_end_warning": "Não configure muito baixo (<300), pode causar dodge. Padrão é 1000.",
     "desc_ban_hover_delay": "Atraso após o qual seu banimento é selecionado.",
     "desc_default_1500": "Padrão é 1500.",
+    "desc_ban_lock_delay_start": "Atraso após o qual seu banimento é travado, quando possível.",
     "desc_ban_lock_delay_end": "Tempo para travar antes do seu tempo acabar",
     "desc_default_1000": "Padrão é 1000.",
     "desc_max_queue_time": "Quanto tempo a fila deve durar antes de cancelar e reiniciar?",

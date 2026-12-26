@@ -58,6 +58,7 @@
     "desc_lock_end_warning": "Do not set too low (<300), it will cause you to dodge. Default is 1000.",
     "desc_ban_hover_delay": "Delay after which to hover your ban.",
     "desc_default_1500": "Default is 1500.",
+    "desc_ban_lock_delay_start": "Delay after which to lock in your ban, after you are able to.",
     "desc_ban_lock_delay_end": "Time to lock in before your time runs out",
     "desc_default_1000": "Default is 1000.",
     "desc_max_queue_time": "How long should the queue be before cancelling and restarting it?",

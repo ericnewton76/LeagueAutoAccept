@@ -14,13 +14,15 @@ namespace League_Auto_Accept.Terminal
     {
         private readonly Stack<IScreen> screens = new();
         private readonly Func<Size> getMinimumSize;
-        private Size size;
 
         public ScreenHost(IScreen root, Func<Size> getMinimumSize)
         {
             screens.Push(root ?? throw new ArgumentNullException(nameof(root)));
             this.getMinimumSize = getMinimumSize ?? throw new ArgumentNullException(nameof(getMinimumSize));
         }
+
+        /// <summary>The window size at the last draw.</summary>
+        public Size Size { get; private set; }
 
         public IScreen Current => screens.Peek();
 
@@ -60,7 +62,7 @@ namespace League_Auto_Accept.Terminal
 
         public (IRenderable Content, ScreenPosition? Caret) Render(Size windowSize)
         {
-            size = windowSize;
+            Size = windowSize;
 
             IReadOnlyList<string> message = GetTooSmallMessage() ?? Status;
             if (message != null)
@@ -75,26 +77,26 @@ namespace League_Auto_Accept.Terminal
         private string[] GetTooSmallMessage()
         {
             // Nothing has been drawn yet
-            if (size.Width == 0)
+            if (Size.Width == 0)
             {
                 return null;
             }
 
             Size minimum = getMinimumSize();
-            if (size.Width < minimum.Width)
+            if (Size.Width < minimum.Width)
             {
                 return new[]
                 {
                     Strings.Get("console_width_too_small"),
-                    Strings.Get("minimum_width_label") + minimum.Width + Strings.Get("current_width_label") + size.Width
+                    Strings.Get("minimum_width_label") + minimum.Width + Strings.Get("current_width_label") + Size.Width
                 };
             }
-            if (size.Height < minimum.Height)
+            if (Size.Height < minimum.Height)
             {
                 return new[]
                 {
                     Strings.Get("console_height_too_small"),
-                    Strings.Get("minimum_height_label") + minimum.Height + Strings.Get("current_height_label") + size.Height
+                    Strings.Get("minimum_height_label") + minimum.Height + Strings.Get("current_height_label") + Size.Height
                 };
             }
             return null;

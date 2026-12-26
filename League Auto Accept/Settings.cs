@@ -10,7 +10,8 @@ namespace League_Auto_Accept
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
         private static readonly string appDataDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        private static readonly string configPath = Path.Combine(appDataDir, "League Auto Accept Config.txt");
+        // Tests point this at a temporary file
+        internal static string configPath = Path.Combine(appDataDir, "League Auto Accept Config.txt");
         // Versions up to 3.7 misspelled the file name; only used to migrate existing settings
         private static readonly string legacyConfigPath = Path.Combine(appDataDir, "Leauge Auto Accept Config.txt");
 
@@ -57,144 +58,56 @@ namespace League_Auto_Accept
         public static int queueMaxTime = 300000;
         public static int chatMessagesDelay = 100;
 
-        public static void settingsModify(int item)
+        public static void toggleSaveSettings()
         {
-            switch (item)
-            {
-                case 0:
-                    if (saveSettings && preloadData)
-                    {
-                        preloadData = !preloadData;
-                        UI.settingsMenuUpdateUI(1);
-                    }
-                    if (saveSettings && disableUpdateCheck)
-                    {
-                        disableUpdateCheck = !disableUpdateCheck;
-                        UI.settingsMenuUpdateUI(4);
-                    }
-                    saveSettings = !saveSettings;
-                    break;
-                case 1:
-                    if (!preloadData && !saveSettings)
-                    {
-                        saveSettings = !saveSettings;
-                        UI.settingsMenuUpdateUI(0);
-                    }
-                    preloadData = !preloadData;
-                    break;
-                case 2:
-                    instaLock = !instaLock;
-                    break;
-                case 3:
-                    instaBan = !instaBan;
-                    break;
-                case 4:
-                    if (!disableUpdateCheck && !saveSettings)
-                    {
-                        saveSettings = !saveSettings;
-                        UI.settingsMenuUpdateUI(0);
-                    }
-                    disableUpdateCheck = !disableUpdateCheck;
-                    break;
-                case 5:
-                    autoPickOrderTrade = !autoPickOrderTrade;
-                    break;
-                case 6:
-                    instantHover = !instantHover;
-                    break;
-                case 7:
-                    autoRestartQueue = !autoRestartQueue;
-                    break;
-                case 8:
-                    cancelQueueAfterDodge = !cancelQueueAfterDodge;
-                    break;
-                case 9:
-                    UI.delayMenu();
-                    break;
-                case 10:
-                    UI.languageMenu();
-                    break;
-            }
-
+            saveSettings = saveSettings == false;
             if (saveSettings)
             {
                 settingsSave();
             }
-            else if (item == 0)
+            else
             {
+                // These two only matter on the next launch, so they are useless without a saved file
+                preloadData = false;
+                disableUpdateCheck = false;
                 deleteSettings();
             }
         }
 
-        public static void languageModify(int item)
+        public static void toggle(ref bool setting)
         {
-            if (item >= 0 && item < Strings.AvailableLanguages.Count)
-            {
-                currentLanguage = Strings.AvailableLanguages[item].Code;
-                Strings.CurrentLanguage = currentLanguage;
-                languageAutoDetectPending = false;
-            }
-
-            if (saveSettings)
-            {
-                settingsSave();
-            }
+            setting = setting == false;
+            saveIfEnabled();
         }
 
-        public static void delayModify(int item, int number)
+        /// <summary>For settings that only matter on the next launch: turning one on also turns on saving.</summary>
+        public static void toggleAndKeep(ref bool setting)
         {
-            switch (item)
+            setting = setting == false;
+            if (setting)
             {
-                case 0:
-                    {
-                        int newNum = delayCalculateNewValue(pickStartHoverDelay, number);
-                        pickStartHoverDelay = newNum;
-                    }
-                    break;
-                case 1:
-                    {
-                        int newNum = delayCalculateNewValue(pickStartlockDelay, number);
-                        pickStartlockDelay = newNum;
-                    }
-                    break;
-                case 2:
-                    {
-                        int newNum = delayCalculateNewValue(pickEndlockDelay, number);
-                        pickEndlockDelay = newNum;
-                    }
-                    break;
-                case 3:
-                    {
-                        int newNum = delayCalculateNewValue(banStartHoverDelay, number);
-                        banStartHoverDelay = newNum;
-                    }
-                    break;
-                case 4:
-                    {
-                        int newNum = delayCalculateNewValue(banStartlockDelay, number);
-                        banStartlockDelay = newNum;
-                    }
-                    break;
-                case 5:
-                    {
-                        int newNum = delayCalculateNewValue(banEndlockDelay, number);
-                        banEndlockDelay = newNum;
-                    }
-                    break;
-                case 6:
-                    {
-                        int newNum = delayCalculateNewValue(queueMaxTime, number);
-                        queueMaxTime = newNum;
-                    }
-                    break;
-                case 7:
-                    {
-                        int newNum = delayCalculateNewValue(chatMessagesDelay, number);
-                        chatMessagesDelay = newNum;
-                    }
-                    break;
+                saveSettings = true;
             }
+            saveIfEnabled();
+        }
 
+        public static void selectLanguage(string code)
+        {
+            currentLanguage = code;
+            Strings.CurrentLanguage = code;
+            languageAutoDetectPending = false;
+            saveIfEnabled();
+        }
+
+        /// <param name="digit">The digit to add at the end, or -1 to remove the last one.</param>
+        public static void editDelay(ref int delay, int digit)
+        {
+            delay = delayCalculateNewValue(delay, digit);
+            saveIfEnabled();
+        }
+
+        private static void saveIfEnabled()
+        {
             if (saveSettings)
             {
                 settingsSave();
@@ -549,24 +462,6 @@ namespace League_Auto_Accept
             using (StreamWriter m_WriterParameter = new StreamWriter(configPath, false))
             {
                 m_WriterParameter.Write(config);
-            }
-        }
-
-        public static void toggleBraverySetting()
-        {
-            bravery = !bravery;
-            if (saveSettings)
-            {
-                settingsSave();
-            }
-        }
-
-        public static void toggleBanCrowdFavouriteSetting()
-        {
-            banCrowdFavourite = !banCrowdFavourite;
-            if (saveSettings)
-            {
-                settingsSave();
             }
         }
 

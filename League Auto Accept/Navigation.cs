@@ -11,7 +11,6 @@ namespace League_Auto_Accept
         public static int currentPos = 0;
         public static int consolePosLast = 0;
         public static int searchPos = 0;
-        public static int lastPosMainNav = 0;
 
         public static string currentInput = "";
 
@@ -59,62 +58,20 @@ namespace League_Auto_Accept
         {
             handlePointerMovementPrint();
             consolePosLast = currentPos;
-            if (UI.currentWindow == "settingsMenu")
-            {
-                UI.settingsMenuDesc(currentPos);
-            }
-            else if (UI.currentWindow == "arenaMenu")
-            {
-                UI.arenaMenuDesc(currentPos);
-            }
-            else if (UI.currentWindow == "delayMenu")
-            {
-                UI.delayMenuDesc(currentPos);
-            }
         }
 
         private static bool handlePointerMovement(ConsoleKey key)
         {
             switch (UI.windowType)
             {
-                case "normal":
-                    return handlePointerMovementNormal(key);
-
                 case "messageEdit":
-                case "sideways":
                     return handlePointerMovementSideways(key);
 
                 case "grid":
                     return handlePointerMovementGrid(key);
 
-                case "nocursor":
-                    return false;
-
                 case "pages":
                     return handlePointerMovementPages(key);
-            }
-            return false;
-        }
-
-        private static bool handlePointerMovementNormal(ConsoleKey key)
-        {
-            switch (key)
-            {
-                case ConsoleKey.UpArrow:
-                    if (currentPos == 0)
-                    {
-                        return false;
-                    }
-                    currentPos--;
-                    return true;
-
-                case ConsoleKey.DownArrow:
-                    if (currentPos + 1 == UI.maxPos)
-                    {
-                        return false;
-                    }
-                    currentPos++;
-                    return true;
             }
             return false;
         }
@@ -247,31 +204,6 @@ namespace League_Auto_Accept
         {
             switch (UI.currentWindow)
             {
-                case "delayMenu":
-                    UI.settingsMenu();
-                    break;
-                case "languageMenu":
-                    UI.settingsMenu();
-                    break;
-                case "mainScreen":
-                    UI.exitMenu();
-                    break;
-                case "exitMenu":
-                    if (LCU.isLeagueOpen)
-                    {
-                        UI.mainScreen();
-                    }
-                    else
-                    {
-                        UI.leagueClientIsClosedMessage();
-                    }
-                    break;
-                case "leagueClientIsClosedMessage":
-                    UI.exitMenu();
-                    break;
-                case "initializing":
-                    // do nothing
-                    break;
                 case "chatMessagesEdit":
                     UI.chatMessagesWindow();
                     break;
@@ -280,7 +212,7 @@ namespace League_Auto_Accept
                     {
                         currentInput = "";
                     }
-                    UI.mainScreen();
+                    UI.close();
                     break;
             }
         }
@@ -289,34 +221,6 @@ namespace League_Auto_Accept
         {
             switch (UI.currentWindow)
             {
-                case "mainScreen":
-                    mainMenuNav();
-                    break;
-                case "arenaMenu":
-                    arenaMenuNav();
-                    if (UI.currentWindow == "arenaMenu")
-                    {
-                        UI.arenaMenuUpdateUI(currentPos);
-                    }
-                    break;
-                case "settingsMenu":
-                    Settings.settingsModify(currentPos);
-                    if (UI.currentWindow == "settingsMenu")
-                    {
-                        UI.settingsMenuUpdateUI(currentPos);
-                    }
-                    break;
-                case "delayMenu":
-                    //Settings.delayModify(currentPos);
-                    //UI.delayMenuUpdateUI(currentPos);
-                    break;
-                case "languageMenu":
-                    Settings.languageModify(currentPos);
-                    UI.settingsMenu();
-                    break;
-                case "exitMenu":
-                    exitMenuNav();
-                    break;
                 case "champSelector":
                 case "spellSelector":
                 case "runeSelector":
@@ -334,15 +238,7 @@ namespace League_Auto_Accept
                         {
                             Settings.saveSelectedRune();
                         }
-                        if (UI.previousWindow == "arenaMenu")
-                        {
-                            UI.previousWindow = "";
-                            UI.arenaMenu();
-                        }
-                        else
-                        {
-                            UI.mainScreen();
-                        }
+                        UI.close();
                     }
                     break;
                 case "chatMessagesWindow":
@@ -373,11 +269,6 @@ namespace League_Auto_Accept
                     UI.updateMessageEdit();
                 }
             }
-            else if (UI.currentWindow == "delayMenu")
-            {
-                Settings.delayModify(currentPos, -1);
-                UI.delayMenuUpdateUI(currentPos);
-            }
         }
 
         private static void handleInput(char key)
@@ -404,14 +295,6 @@ namespace League_Auto_Accept
                     UI.updateMessageEdit();
                 }
             }
-            else if (UI.currentWindow == "delayMenu")
-            {
-                if (Functions.IsNumeric(key))
-                {
-                    Settings.delayModify(currentPos, Int32.Parse(key.ToString()));
-                    UI.delayMenuUpdateUI(currentPos);
-                }
-            }
         }
 
         public static void handlePointerMovementPrint()
@@ -420,32 +303,7 @@ namespace League_Auto_Accept
                 int positionLeft = 0;
                 int positionTop = 0;
                 // Handle consolePosLast (previous position)
-                if (UI.currentWindow == "mainScreen" && consolePosLast >= UI.numOptions)
-                {
-                    // Handles the weird main menu navigation
-                    if (consolePosLast == UI.numOptions) // Settings
-                    {
-                        positionLeft = UI.leftPad;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                    else if (consolePosLast == UI.numOptions + 1) // Arena
-                    {
-                        positionLeft = UI.leftPad + 19;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                    else if (consolePosLast == UI.maxPos - 1) // Info
-                    {
-                        positionLeft = UI.leftPad + 40;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                }
-                else if (UI.currentWindow == "exitMenu" && consolePosLast == 1)
-                {
-                    // Handles the weird exit menu navigation
-                    positionLeft = UI.leftPad + 30;
-                    positionTop = UI.topPad;
-                }
-                else if (UI.currentWindow == "chatMessagesEdit")
+                if (UI.currentWindow == "chatMessagesEdit")
                 {
                     positionTop = UI.topPad + 3;
                     switch (consolePosLast)
@@ -474,36 +332,7 @@ namespace League_Auto_Accept
             {
                 int positionLeft = 0;
                 int positionTop = 0;
-                if (UI.currentWindow == "mainScreen")
-                {
-                    lastPosMainNav = currentPos;
-                }
-
-                if (UI.currentWindow == "mainScreen" && currentPos >= UI.numOptions)
-                {
-                    if (currentPos == UI.numOptions) // Settings
-                    {
-                        positionLeft = UI.leftPad;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                    else if (currentPos == UI.numOptions + 1) // Arena
-                    {
-                        positionLeft = UI.leftPad + 19;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                    else if (currentPos == UI.maxPos - 1) // Info
-                    {
-                        positionLeft = UI.leftPad + 40;
-                        positionTop = SizeHandler.HeightCenter + UI.numOptions;
-                    }
-                }
-                else if (UI.currentWindow == "exitMenu" && currentPos == 1)
-                {
-                    // Handles the weird exit menu navigation
-                    positionLeft = UI.leftPad + 30;
-                    positionTop = UI.topPad;
-                }
-                else if (UI.currentWindow == "chatMessagesEdit")
+                if (UI.currentWindow == "chatMessagesEdit")
                 {
                     positionTop = UI.topPad + 3;
                     switch (currentPos)
@@ -577,131 +406,6 @@ namespace League_Auto_Accept
                 //cancel
                 UI.chatMessagesWindow();
             }
-        }
-
-        private static void exitMenuNav()
-        {
-            // Swap sub menu
-            if (currentPos == 0)
-            {
-                Environment.Exit(0);
-            }
-            else if (currentPos == 1)
-            {
-                if (LCU.isLeagueOpen)
-                {
-                    UI.mainScreen();
-                }
-                else
-                {
-                    UI.leagueClientIsClosedMessage();
-                }
-            }
-        }
-
-        private static void mainMenuNav()
-        {
-            switch (currentPos)
-            {
-                case 0:
-                    UI.currentChampPicker = 0;
-                    UI.champSelector();
-                    break;
-                case 1:
-                    UI.currentChampPicker = 0;
-                    UI.runeSelector();
-                    break;
-                case 2:
-                    UI.currentChampPicker = 1;
-                    UI.champSelector();
-                    break;
-                case 3:
-                    UI.currentChampPicker = 1;
-                    UI.runeSelector();
-                    break;
-                case 4:
-                    UI.currentChampPicker = 2;
-                    UI.champSelector();
-                    break;
-                case 5:
-                    UI.currentChampPicker = 2;
-                    UI.runeSelector();
-                    break;
-                case 6:
-                    UI.currentChampPicker = 3;
-                    UI.champSelector();
-                    break;
-                case 7:
-                    UI.currentChampPicker = 3;
-                    UI.runeSelector();
-                    break;
-                case 8:
-                    UI.currentChampPicker = 4;
-                    UI.champSelector();
-                    break;
-                case 9:
-                    UI.currentChampPicker = 10;
-                    UI.champSelector();
-                    break;
-                case 10:
-                    UI.currentSpellSlot = 0;
-                    UI.spellSelector();
-                    break;
-                case 11:
-                    UI.currentSpellSlot = 1;
-                    UI.spellSelector();
-                    break;
-                case 12:
-                    UI.chatMessagesWindow();
-                    break;
-                case 13:
-                    Settings.toggleAutoAcceptSetting();
-                    UI.toggleAutoAcceptSettingUI(currentPos);
-                    break;
-                case 14:
-                    UI.settingsMenu();
-                    break;
-                case 15:
-                    UI.arenaMenu();
-                    break;
-                case 16:
-                    UI.infoMenu();
-                    break;
-            }
-        }
-
-        private static void arenaMenuNav()
-        {
-            switch (currentPos)
-            {
-                case 0:
-                    Settings.toggleBraverySetting();
-                    return;
-                case 1:
-                    Settings.toggleBanCrowdFavouriteSetting();
-                    return;
-                case 2:
-                    UI.currentChampPicker = 5;
-                    UI.champSelector();
-                    break;
-                case 3:
-                    UI.currentChampPicker = 6;
-                    UI.champSelector();
-                    break;
-                case 4:
-                    UI.currentChampPicker = 7;
-                    UI.champSelector();
-                    break;
-                case 5:
-                    UI.currentChampPicker = 8;
-                    UI.champSelector();
-                    break;
-                case 6:
-                    UI.currentChampPicker = 9;
-                    UI.champSelector();
-                    break;
-            }
-            UI.previousWindow = "arenaMenu";
         }
     }
 }

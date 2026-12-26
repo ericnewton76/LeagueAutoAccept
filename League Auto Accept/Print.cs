@@ -5,13 +5,15 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using League_Auto_Accept.Terminal;
+using Spectre.Console;
 
 namespace League_Auto_Accept
 {
     internal class Print
     {
         /// <summary>What the screens print to. Only the UI thread may use it.</summary>
-        public static readonly LegacyCanvas Canvas = new LegacyCanvas();
+        public static TextGrid Canvas = new TextGrid(new Size(0, 0));
         private static int lastRow = 0;
 
         public static void printWhenPossible(string text, int top = -1, int left = 0, bool newLine = true)

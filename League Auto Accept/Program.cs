@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Reflection;
+using League_Auto_Accept.Screens;
 using League_Auto_Accept.Terminal;
 using Spectre.Console;
 
@@ -48,8 +49,9 @@ namespace League_Auto_Accept
             Settings.loadSettings();
 
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
-            var host = new ScreenHost(new LegacyScreen(), () => new Size(SizeHandler.minWidth, SizeHandler.minHeight));
-            var ui = new UiThread(console, host, LegacyScreen.ClientChanged);
+            var screens = new RootScreens();
+            var host = new ScreenHost(screens.Initializing, () => new Size(SizeHandler.minWidth, SizeHandler.minHeight));
+            var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen));
             AppStatus.Current = ui;
             Thread uiThread = ui.Start();
 

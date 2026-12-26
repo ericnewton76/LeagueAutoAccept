@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using League_Auto_Accept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
@@ -8,93 +6,69 @@ using Spectre.Console.Rendering;
 namespace League_Auto_Accept
 {
     /// <summary>
-    /// Bridge that runs every screen not yet ported (UI, Navigation, Print) as one screen. They print to
-    /// a canvas instead of the console. To be removed once all of them are ported.
+    /// Bridge that runs the pickers and the chat screens (UI, Navigation, Print) as one screen on the
+    /// back stack. To be removed once they are ported.
     /// </summary>
     internal sealed class LegacyScreen : IScreen
     {
+        private LegacyScreen()
+        {
+        }
+
         public ScreenPosition? Caret => UI.showCursor
             ? new ScreenPosition(UI.cursorPosition[0], UI.cursorPosition[1])
             : null;
+
+        public static void OpenChampions(ScreenHost host, int picker) => Open(host, () =>
+        {
+            UI.currentChampPicker = picker;
+            UI.champSelector();
+        });
+
+        public static void OpenRunes(ScreenHost host, int picker) => Open(host, () =>
+        {
+            UI.currentChampPicker = picker;
+            UI.runeSelector();
+        });
+
+        public static void OpenSpells(ScreenHost host, int slot) => Open(host, () =>
+        {
+            UI.currentSpellSlot = slot;
+            UI.spellSelector();
+        });
+
+        public static void OpenChatMessages(ScreenHost host) => Open(host, () => UI.chatMessagesWindow());
 
         public IRenderable Render(Size size)
         {
             if (Print.Canvas.Size.Equals(size) == false)
             {
-                Print.Canvas.Resize(size);
-                SizeHandler.setWindowSize(size.Width, size.Height);
+                SetSize(size);
                 UI.reloadWindow();
             }
             return Print.Canvas;
         }
 
-        public void HandleKey(ConsoleKeyInfo key, ScreenHost host) => Navigation.HandleKey(key);
-
-        public static void ClientChanged(bool isOpen)
+        public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
-            if (UI.currentWindow == "exitMenu")
+            Navigation.HandleKey(key);
+            if (UI.currentWindow == UI.ClosedWindow)
             {
-                return;
-            }
-
-            if (isOpen)
-            {
-                UI.mainScreen();
-            }
-            else if (UI.currentWindow != "leagueClientIsClosedMessage")
-            {
-                UI.leagueClientIsClosedMessage();
-            }
-        }
-    }
-
-    /// <summary>A grid of characters. Text outside of it is dropped.</summary>
-    internal sealed class LegacyCanvas : IRenderable
-    {
-        private char[][] rows = Array.Empty<char[]>();
-
-        public Size Size { get; private set; }
-
-        public void Resize(Size size)
-        {
-            Size = size;
-            rows = Enumerable.Range(0, size.Height).Select(_ => new char[size.Width]).ToArray();
-            Clear();
-        }
-
-        public void Clear()
-        {
-            foreach (char[] row in rows)
-            {
-                Array.Fill(row, ' ');
+                host.Back();
             }
         }
 
-        public void Write(int left, int top, string text)
+        private static void Open(ScreenHost host, Action open)
         {
-            if (top < 0 || top >= rows.Length)
-            {
-                return;
-            }
-
-            for (int i = 0; i < text.Length; i++)
-            {
-                if (left + i >= 0 && left + i < Size.Width)
-                {
-                    rows[top][left + i] = text[i];
-                }
-            }
+            SetSize(host.Size);
+            open();
+            host.Push(new LegacyScreen());
         }
 
-        public Measurement Measure(RenderOptions options, int maxWidth) => new(Size.Width, Size.Width);
-
-        public IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
+        private static void SetSize(Size size)
         {
-            foreach (char[] row in rows)
-            {
-                yield return new Segment(new string(row));
-                yield return Segment.LineBreak;
-            }
+            Print.Canvas = new TextGrid(size);
+            SizeHandler.setWindowSize(size.Width, size.Height);
         }
     }
 }

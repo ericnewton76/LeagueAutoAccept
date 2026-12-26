@@ -5,8 +5,8 @@ namespace League_Auto_Accept
 {
     internal class UI
     {
-        public static string currentWindow = "initializing";
-        public static string previousWindow = "";
+        public const string ClosedWindow = "";
+        public static string currentWindow = ClosedWindow;
         public static int currentChampPicker = 0;
         public static int currentSpellSlot = 0;
 
@@ -14,7 +14,7 @@ namespace League_Auto_Accept
         public static int totalRunes = 0;
         public static int totalSpells = 0;
 
-        // normal/+grid/pages/nocursor/messageEdit
+        // grid/pages/messageEdit
         public static string windowType = "";
         public static int messageIndex = 0; //index for the message currently being edit
 
@@ -22,7 +22,6 @@ namespace League_Auto_Accept
         public static int columnSize = 20;
         public static int topPad = 0;
         public static int leftPad = 0;
-        public static int numOptions = 0;
         public static int maxPos = 0;
         public static int currentPage = 0;
         public static int totalPages = 0;
@@ -30,25 +29,11 @@ namespace League_Auto_Accept
         public static int[] cursorPosition = { 0, 0 };
         public static bool showCursor = false;
 
-        public static void initializingWindow()
+        /// <summary>Tells LegacyScreen to go back to the screen that opened it.</summary>
+        public static void close()
         {
-            Print.Canvas.Clear();
-            currentWindow = "initializing";
-            windowType = "nocursor";
             showCursor = false;
-
-            Print.printCentered(Strings.Get("initializing"), SizeHandler.HeightCenter);
-        }
-
-        public static void leagueClientIsClosedMessage()
-        {
-            currentWindow = "leagueClientIsClosedMessage";
-            windowType = "nocursor";
-            showCursor = false;
-
-            Print.Canvas.Clear();
-
-            Print.printCentered(Strings.Get("league_client_not_found"), SizeHandler.HeightCenter);
+            currentWindow = ClosedWindow;
         }
 
         /// <summary>Draws the current window again for a new size, keeping the pointer and typed text.</summary>
@@ -59,27 +44,6 @@ namespace League_Auto_Accept
 
             switch (currentWindow)
             {
-                case "mainScreen":
-                    mainScreen();
-                    break;
-                case "settingsMenu":
-                    settingsMenu();
-                    break;
-                case "delayMenu":
-                    delayMenu();
-                    break;
-                case "languageMenu":
-                    languageMenu();
-                    break;
-                case "leagueClientIsClosedMessage":
-                    leagueClientIsClosedMessage();
-                    break;
-                case "infoMenu":
-                    infoMenu();
-                    break;
-                case "exitMenu":
-                    exitMenu();
-                    break;
                 case "champSelector":
                     champSelector();
                     break;
@@ -92,16 +56,10 @@ namespace League_Auto_Accept
                 case "chatMessagesWindow":
                     chatMessagesWindow();
                     break;
-                case "arenaMenu":
-                    arenaMenu();
-                    break;
                 case "chatMessagesEdit":
                     chatMessagesEdit();
                     Navigation.currentInput = input;
                     updateMessageEdit();
-                    break;
-                case "initializing":
-                    initializingWindow();
                     break;
             }
 
@@ -116,524 +74,11 @@ namespace League_Auto_Accept
             {
                 currentPage = 0;
             }
-            else if (windowType != "nocursor" && position < maxPos)
+            else if (position < maxPos)
             {
                 Navigation.currentPos = position;
                 Navigation.updatePointer();
             }
-        }
-
-        public static void mainScreen()
-        {
-            Navigation.currentPos = Navigation.lastPosMainNav;
-            Navigation.consolePosLast = Navigation.lastPosMainNav;
-
-            currentWindow = "mainScreen";
-            windowType = "normal";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter - 1;
-            leftPad = SizeHandler.WidthCenter - 25;
-
-            Print.Canvas.Clear();
-
-            // Define logo
-            string[] logo =
-            {
-                @"  _                                                 _                                     _   ",
-                @" | |                                     /\        | |            /\                     | |  ",
-                @" | |     ___  __ _  __ _ _   _  ___     /  \  _   _| |_ ___      /  \   ___ ___ ___ _ __ | |_ ",
-                @" | |    / _ \/ _` |/ _` | | | |/ _ \   / /\ \| | | | __/ _ \    / /\ \ / __/ __/ _ \ '_ \| __|",
-                @" | |___|  __/ (_| | (_| | |_| |  __/  / ____ \ |_| | || (_) |  / ____ \ (_| (_|  __/ |_) | |_ ",
-                @" |______\___|\__,_|\__, |\__,_|\___| /_/    \_\__,_|\__\___/  /_/    \_\___\___\___| .__/ \__|",
-                @"                    __/ |                                                          | |        ",
-                @"                   |___/                                                           |_|        "
-            };
-
-            // Print logo
-            for (int i = 0; i < logo.Length; i++)
-            {
-                Print.printCentered(logo[i], SizeHandler.HeightCenter - 12 + i);
-            }
-
-            // Define options
-            string[] optionName = {
-                Strings.Get("select_primary_champion"),
-                Strings.Get("rune_page"),
-                Strings.Get("primary_backup_champion"),
-                Strings.Get("rune_page"),
-                Strings.Get("select_secondary_champion"),
-                Strings.Get("rune_page"),
-                Strings.Get("secondary_backup_champion"),
-                Strings.Get("rune_page"),
-                Strings.Get("select_a_ban"),
-                Strings.Get("backup_ban"),
-                Strings.Get("select_summoner_spell_1"),
-                Strings.Get("select_summoner_spell_2"),
-                Strings.Get("instant_chat_messages"),
-                Strings.Get("enable_auto_accept")
-            };
-            string[] optionValue = {
-                Settings.currentChamp[0],
-                Settings.currentChampRunes[0],
-                Settings.currentBackupChamp[0],
-                Settings.currentBackupChampRunes[0],
-                Settings.secondaryChamp[0],
-                Settings.secondaryChampRunes[0],
-                Settings.secondaryBackupChamp[0],
-                Settings.secondaryBackupChampRunes[0],
-                Settings.currentBan[0],
-                Settings.currentBackupBan[0],
-                Settings.currentSpell1[0],
-                Settings.currentSpell2[0],
-                Settings.chatMessagesEnabled ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count : Strings.Get("disabled"),
-                MainLogic.isAutoAcceptOn ? Strings.Get("enabled") : Strings.Get("disabled")
-            };
-
-            numOptions = optionName.Length;
-            maxPos = numOptions + 3; //Settings + Arena + Info
-
-            // Print options
-            for (int i = 0; i < optionName.Length; i++)
-            {
-                Print.printCentered(addDotsInBetween(optionName[i], optionValue[i]), topPad + i);
-            }
-
-            // Print the two bottom buttons that are not actaul settings
-            Print.printWhenPossible("  " + Strings.Get("nav_info"), SizeHandler.HeightCenter + numOptions, leftPad + 41);
-            Print.printWhenPossible("  " + Strings.Get("nav_arena"), SizeHandler.HeightCenter + numOptions, leftPad + 20);
-            Print.printWhenPossible("  " + Strings.Get("nav_settings"), SizeHandler.HeightCenter + numOptions, leftPad + 1);
-
-            Print.printWhenPossible("v" + Updater.appVersion, SizeHandler.WindowHeight - 1, 0, false);
-
-            Navigation.handlePointerMovementPrint();
-
-        }
-
-        public static void toggleAutoAcceptSettingUI(int pos)
-        {
-            string enabledText = " " + Strings.Get("enabled");
-            string disabledText = " " + Strings.Get("disabled");
-            int width = Math.Max(enabledText.Length, disabledText.Length);
-            string text = (MainLogic.isAutoAcceptOn ? enabledText : disabledText).PadRight(width);
-            Print.printWhenPossible(text, topPad + pos, leftPad + 38);
-        }
-
-        public static void arenaMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "arenaMenu";
-            windowType = "normal";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter - 4;
-            leftPad = SizeHandler.WidthCenter - 25;
-            maxPos = 7;
-
-            Print.Canvas.Clear();
-            
-            string[] optionName = {
-                Strings.Get("enable_bravery"),
-                Strings.Get("ban_crowd_favourite"),
-                Strings.Get("crowd_favourite_1st"),
-                Strings.Get("crowd_favourite_2nd"),
-                Strings.Get("crowd_favourite_3rd"),
-                Strings.Get("crowd_favourite_4th"),
-                Strings.Get("crowd_favourite_5th"),
-            };
-
-            string[] optionValue = {
-                Settings.bravery ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.banCrowdFavourite ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.crowdFavouraiteChamp1[0],
-                Settings.crowdFavouraiteChamp2[0],
-                Settings.crowdFavouraiteChamp3[0],
-                Settings.crowdFavouraiteChamp4[0],
-                Settings.crowdFavouraiteChamp5[0],
-            };
-            
-            // Print options
-            for (int i = 0; i < optionName.Length; i++)
-            {
-                Print.printCentered(addDotsInBetween(optionName[i], optionValue[i]), topPad + i);
-            }
-            
-            Navigation.handlePointerMovementPrint();
-            arenaMenuDesc(0);
-        }
-        
-        public static void arenaMenuDesc(int item)
-        {
-            switch (item)
-            {
-                case 0:
-                    Print.printCentered(Strings.Get("desc_enable_bravery_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_enable_bravery_2"), topPad + maxPos + 3);
-                    break;
-                case 1:
-                    Print.printCentered(Strings.Get("desc_ban_crowd_favourite_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_ban_crowd_favourite_2"), topPad + maxPos + 3);
-                    break;
-                case 2:
-                    Print.printCentered(Strings.Get("desc_crowd_favourite_1st"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_picked_over_bravery"), topPad + maxPos + 3);
-                    break;
-                case 3:
-                    Print.printCentered(Strings.Get("desc_crowd_favourite_2nd"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_picked_over_bravery"), topPad + maxPos + 3);
-                    break;
-                case 4:
-                    Print.printCentered(Strings.Get("desc_crowd_favourite_3rd"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_picked_over_bravery"), topPad + maxPos + 3);
-                    break;
-                case 5:
-                    Print.printCentered(Strings.Get("desc_crowd_favourite_4th"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_picked_over_bravery"), topPad + maxPos + 3);
-                    break;
-                case 6:
-                    Print.printCentered(Strings.Get("desc_crowd_favourite_5th"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_picked_over_bravery"), topPad + maxPos + 3);
-                    break;
-            }
-        }
-        
-        public static void arenaMenuUpdateUI(int item)
-        {
-            // Select item to toggle from settings
-
-            string outputText = item switch
-            {
-                0 => Settings.bravery ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                1 => Settings.banCrowdFavourite ? Strings.Get("yes") : ". " + Strings.Get("no"),
-                2 => Settings.crowdFavouraiteChamp1[0],
-                3 => Settings.crowdFavouraiteChamp2[0],
-                4 => Settings.crowdFavouraiteChamp3[0],
-                5 => Settings.crowdFavouraiteChamp4[0],
-                6 => Settings.crowdFavouraiteChamp5[0],
-                _ => throw new NotImplementedException(), //added to suppress CS8509
-            };
-            Print.printWhenPossible(outputText, item + topPad, SizeHandler.WidthCenter + 22 - outputText.Length);
-        }
-
-        public static void settingsMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "settingsMenu";
-            windowType = "normal";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter - 4;
-            leftPad = SizeHandler.WidthCenter - 25;
-            maxPos = 11;
-
-            Print.Canvas.Clear();
-
-            string[] optionName = {
-                Strings.Get("save_settings_config"),
-                Strings.Get("preload_data"),
-                Strings.Get("instalock_pick"),
-                Strings.Get("instalock_ban"),
-                Strings.Get("disable_update_check"),
-                Strings.Get("auto_trade_pick_order"),
-                Strings.Get("instant_hover_pick"),
-                Strings.Get("auto_restart_queue"),
-                Strings.Get("cancel_queue_after_dodge"),
-                Strings.Get("delay_settings"),
-                Strings.Get("language")
-            };
-
-            string[] optionValue = {
-                Settings.saveSettings ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.preloadData ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.instaLock ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.instaBan ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.disableUpdateCheck ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.autoPickOrderTrade ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.instantHover ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.autoRestartQueue ? Strings.Get("yes") : Strings.Get("no"),
-                Settings.cancelQueueAfterDodge ? Strings.Get("yes") : Strings.Get("no"),
-                "",
-                Strings.NameForCode(Settings.currentLanguage)
-            };
-
-            for (int i = 0; i < optionName.Length; i++)
-            {
-                Print.printCentered(addDotsInBetween(optionName[i], optionValue[i]), topPad + i);
-            }
-
-            Navigation.handlePointerMovementPrint();
-
-
-            settingsMenuDesc(0);
-        }
-
-        public static void settingsMenuDesc(int item)
-        {
-            switch (item)
-            {
-                case 0:
-                    Print.printCentered(Strings.Get("desc_save_settings_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_save_settings_2"));
-                    break;
-                case 1:
-                    Print.printCentered(Strings.Get("desc_preload_data_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_preload_data_2"));
-                    break;
-                case 2:
-                    Print.printCentered(Strings.Get("desc_instalock_pick_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_bypass_lock_delay"));
-                    break;
-                case 3:
-                    Print.printCentered(Strings.Get("desc_instalock_ban_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_bypass_lock_delay"));
-                    break;
-                case 4:
-                    Print.printCentered(Strings.Get("desc_disable_update_check"), topPad + maxPos + 2);
-                    Print.printCentered("");
-                    break;
-                case 5:
-                    Print.printCentered(Strings.Get("desc_auto_trade_pick_order"), topPad + maxPos + 2);
-                    Print.printCentered("");
-                    break;
-                case 6:
-                    Print.printCentered(Strings.Get("desc_instant_hover_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_instant_hover_2"));
-                    break;
-                case 7:
-                    Print.printCentered(Strings.Get("desc_auto_restart_queue_1"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_auto_restart_queue_2"));
-                    break;
-                case 8:
-                    Print.printCentered(Strings.Get("desc_cancel_queue_dodge"), topPad + maxPos + 2);
-                    Print.printCentered("");
-                    break;
-                case 9:
-                    Print.printCentered(Strings.Get("desc_delay_settings"), topPad + maxPos + 2);
-                    Print.printCentered("");
-                    break;
-                case 10:
-                    Print.printCentered(Strings.Get("desc_language"), topPad + maxPos + 2);
-                    Print.printCentered("");
-                    break;
-            }
-        }
-
-        public static void settingsMenuUpdateUI(int item)
-        {
-            // Select item to toggle from settings
-
-            string outputText = item switch
-            {
-                0 => Settings.saveSettings ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                1 => Settings.preloadData ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                2 => Settings.instaLock ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                3 => Settings.instaBan ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                4 => Settings.disableUpdateCheck ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                5 => Settings.autoPickOrderTrade ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                6 => Settings.instantHover ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                7 => Settings.autoRestartQueue ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                8 => Settings.cancelQueueAfterDodge ? " " + Strings.Get("yes") : ". " + Strings.Get("no"),
-                _ => ""
-            };
-            Print.printWhenPossible(outputText, item + topPad, SizeHandler.WidthCenter + 22 - outputText.Length);
-        }
-
-        public static void delayMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "delayMenu";
-            windowType = "normal";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter - 3;
-            leftPad = SizeHandler.WidthCenter - 25;
-            maxPos = 8;
-
-            Print.Canvas.Clear();
-
-            string[] optionName = {
-                Strings.Get("pick_hover_delay"),
-                Strings.Get("pick_lock_delay_start"),
-                Strings.Get("pick_lock_delay_end"),
-                Strings.Get("ban_hover_delay"),
-                Strings.Get("ban_lock_delay_start"),
-                Strings.Get("ban_lock_delay_end"),
-                Strings.Get("max_queue_time"),
-                Strings.Get("chat_messages_delay")
-            };
-            string[] optionValue = {
-                Settings.pickStartHoverDelay.ToString(),
-                Settings.pickStartlockDelay.ToString(),
-                Settings.pickEndlockDelay.ToString(),
-                Settings.banStartHoverDelay.ToString(),
-                Settings.banStartlockDelay.ToString(),
-                Settings.banEndlockDelay.ToString(),
-                Settings.queueMaxTime.ToString(),
-                Settings.chatMessagesDelay.ToString()
-            };
-
-            for (int i = 0; i < optionName.Length; i++)
-            {
-                Print.printCentered(addDotsInBetween(optionName[i], optionValue[i]), topPad + i);
-            }
-
-            Navigation.handlePointerMovementPrint();
-
-
-            delayMenuDesc(0);
-        }
-
-       public static void delayMenuDesc(int item)
-        {
-            switch (item)
-            {
-                case 0:
-                    Print.printCentered(Strings.Get("desc_pick_hover_delay"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_10000"));
-                    break;
-                case 1:
-                    Print.printCentered(Strings.Get("desc_pick_lock_delay_start"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_999999999"));
-                    break;
-                case 2:
-                    Print.printCentered(Strings.Get("desc_pick_lock_delay_end"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_lock_end_warning"));
-                    break;
-                case 3:
-                    Print.printCentered(Strings.Get("desc_ban_hover_delay"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_1500"));
-                    break;
-                case 4:
-                    Print.printCentered(Strings.Get("desc_pick_lock_delay_start"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_999999999"));
-                    break;
-                case 5:
-                    Print.printCentered(Strings.Get("desc_ban_lock_delay_end"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_1000"));
-                    break;
-                case 6:
-                    Print.printCentered(Strings.Get("desc_max_queue_time"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_300000"));
-                    break;
-                case 7:
-                    Print.printCentered(Strings.Get("desc_chat_messages_delay"), topPad + maxPos + 2);
-                    Print.printCentered(Strings.Get("desc_default_100"));
-                    break;
-            }
-        }
-
-        public static void delayMenuUpdateUI(int item)
-        {
-            // Select item to toggle from settings
-
-            string outputText = item switch
-            {
-                0 => (" " + Settings.pickStartHoverDelay).PadLeft(10, '.'),
-                1 => (" " + Settings.pickStartlockDelay).PadLeft(10, '.'),
-                2 => (" " + Settings.pickEndlockDelay).PadLeft(10, '.'),
-                3 => (" " + Settings.banStartHoverDelay).PadLeft(10, '.'),
-                4 => (" " + Settings.banStartlockDelay).PadLeft(10, '.'),
-                5 => (" " + Settings.banEndlockDelay).PadLeft(10, '.'),
-                6 => (" " + Settings.queueMaxTime).PadLeft(10, '.'),
-                7 => (" " + Settings.chatMessagesDelay).PadLeft(10, '.'),
-                _ => ""
-            };
-            Print.printWhenPossible(outputText, item + topPad, SizeHandler.WidthCenter + 22 - outputText.Length);
-        }
-
-        public static void languageMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "languageMenu";
-            windowType = "normal";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter - 2;
-            leftPad = SizeHandler.WidthCenter - 25;
-            maxPos = Strings.AvailableLanguages.Count;
-
-            Print.Canvas.Clear();
-
-            for (int i = 0; i < Strings.AvailableLanguages.Count; i++)
-            {
-                var lang = Strings.AvailableLanguages[i];
-                string value = Settings.currentLanguage == lang.Code ? Strings.Get("selected") : "";
-                Print.printCentered(addDotsInBetween(lang.Name, value), topPad + i);
-            }
-
-            Navigation.handlePointerMovementPrint();
-
-        }
-
-        public static void infoMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "infoMenu";
-            windowType = "nocursor";
-            showCursor = false;
-
-            Print.Canvas.Clear();
-
-            Print.printCentered(addDotsInBetween(Strings.Get("made_by"), "sweetriverfish"), SizeHandler.HeightCenter - 5);
-            Print.printCentered(addDotsInBetween(Strings.Get("version_label"), Updater.appVersion));
-
-            Print.printCentered(Strings.Get("source_code"), SizeHandler.HeightCenter -2);
-            Print.printCentered(" github.com/sweetriverfish/LeagueAutoAccept");
-
-            Print.printCentered(Strings.Get("contributors"), SizeHandler.HeightCenter + 1);
-
-            string[] ContributorsList = {
-                "IxPrumxI",
-                "ivelmiskin3",
-                "mrmark1998",
-                "mrcyclo",
-                "considerate-mouth",
-                "DanielBiondi",
-                "ericnewton76"
-            };
-
-            Random rng = new Random();
-            int n = ContributorsList.Length;
-            while (n > 1)
-            {
-                n--;
-                int k = rng.Next(n + 1);
-                string value = ContributorsList[k];
-                ContributorsList[k] = ContributorsList[n];
-                ContributorsList[n] = value;
-            }
-
-            for (int i = 0; i < ContributorsList.Length; i++)
-            {
-                Print.printCentered(ContributorsList[i]);
-            }
-        }
-
-        public static void exitMenu()
-        {
-            Navigation.currentPos = 0;
-            Navigation.consolePosLast = 0;
-
-            currentWindow = "exitMenu";
-            windowType = "sideways";
-            showCursor = false;
-            topPad = SizeHandler.HeightCenter + 1;
-            leftPad = SizeHandler.WidthCenter - 19;
-            maxPos = 2;
-
-            Print.Canvas.Clear();
-
-            Print.printCentered(Strings.Get("confirm_exit"), topPad - 2);
-            Print.printWhenPossible((" " + Strings.Get("no")).PadLeft(32, ' '), topPad, leftPad + 3, false);
-            Print.printWhenPossible(Strings.Get("yes") + " ", topPad, leftPad + 3, false);
-
-            Navigation.handlePointerMovementPrint();
-
         }
 
         public static void champSelector()
@@ -946,33 +391,6 @@ namespace League_Auto_Accept
                 Print.Canvas.Write(position[0], position[1]++, line);
             }
 
-        }
-
-        private static string addDotsInBetween(string firstString, string secondString, int totalLength = 44)
-        {
-            int firstStringLength = firstString.Length + 1;
-            int secondStringLength = secondString.Length + 1;
-            int dotsCount = totalLength - firstStringLength - secondStringLength;
-
-            // Make sure there's a minimum of 2 dots
-            if (dotsCount < 2)
-            {
-                int allowedLength = totalLength - firstStringLength - 3;
-
-                if (allowedLength < 0)
-                {
-                    allowedLength = 0; // avoid negative substring length
-                }
-
-                if (secondString.Length > allowedLength)
-                {
-                    secondString = secondString.Substring(0, allowedLength) + "~";
-                }
-
-                dotsCount = 2;
-            }
-
-            return firstString + " " + new string('.', dotsCount) + " " + secondString;
         }
 
         public static void chatMessagesWindow(int pageToLoad = 0)
