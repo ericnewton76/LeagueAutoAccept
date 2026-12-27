@@ -37,7 +37,7 @@ From reading the code. None of it has been tried.
 
 1. How are scenarios written: in C#, or in JSON files? Recommended: C#. They need steps and conditions ("after the app hovers, ban that champion"), and the state class already exists in C#.
 2. How is a scenario controlled: on a timer, or by keys in its window? Recommended: both. Each step has a time, and a key skips to the next one.
-3. ~~How does the app keep its real settings safe?~~ Resolved: the environment variable `LEAGUEAUTOACCEPT_SETTINGS_DIR` names another settings folder. The app supports it already, so the script that starts both programs only has to set it.
+3. How does the app keep its real settings safe? Recommended: an environment variable that names another settings folder, set by the script that starts both programs. It's the only change to the app. Debug builds of a branch have their own settings file already, but scenarios would still change that one.
 4. Should the automated tests also run the app against this process? Recommended: no. They would be slow, and the in-process fake covers the logic.
 5. Start before or after `feature/role-picks` is merged? Recommended: after.
 

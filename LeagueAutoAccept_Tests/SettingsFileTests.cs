@@ -28,41 +28,42 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
-        public void WhenNoOtherFolderIsRequested_ThenTheSettingsAreInAppData(string requested)
+        [InlineData(null, "LeagueAutoAccept.settings.json")]
+        [InlineData("", "LeagueAutoAccept.settings.json")]
+        [InlineData("main", "LeagueAutoAccept.settings.json")]
+        [InlineData("feature/role-picks", "LeagueAutoAccept.feature-role-picks.settings.json")]
+        [InlineData("fix_1.2#a", "LeagueAutoAccept.fix_1.2-a.settings.json")]
+        public void WhenABranchIsBuilt_ThenOnlyMainUsesTheDefaultFile(string branch, string name)
         {
-            Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), SettingsFile.ChooseFolder(requested));
+            Assert.Equal(name, SettingsFile.FileName(branch));
         }
 
         [Fact]
-        public void WhenAnotherFolderIsRequested_ThenItsFullPathIsUsed()
+        public void WhenABranchHasNoFileYet_ThenItStartsWithACopyAndLeavesTheOtherFilesAlone()
         {
-            string fullPath = Path.Combine(Path.GetTempPath(), "other");
-
-            Assert.Equal(fullPath, SettingsFile.ChooseFolder(fullPath));
-            Assert.Equal(Path.Combine(Environment.CurrentDirectory, "other"), SettingsFile.ChooseFolder("other"));
-        }
-
-        [Fact]
-        public void WhenTheFolderIsMissing_ThenDeletingDoesNothingAndSavingCreatesIt()
-        {
-            string testFolder = SettingsFile.folder;
-            SettingsFile.folder = Path.Combine(testFolder, "missing", "nested");
+            SettingsFile.Save(new SettingsData { InstaLock = true });
+            string original = File.ReadAllText(TestSettingsFile.Path);
+            File.WriteAllText(SettingsFile.TextPaths[0], "champName:Briar,champId:233");
+            SettingsFile.branch = "feature/a";
             try
             {
-                SettingsFile.Delete();
-                Assert.Null(SettingsFile.Load());
-                Assert.False(Directory.Exists(SettingsFile.folder));
-
-                SettingsFile.Save(new SettingsData { InstaLock = true });
                 Assert.True(SettingsFile.Load().InstaLock);
+
+                SettingsFile.Save(new SettingsData { InstaBan = true });
+                SettingsData loaded = SettingsFile.Load();
+                Assert.Equal((false, true), (loaded.InstaLock, loaded.InstaBan));
+
+                SettingsFile.Delete();
+                Assert.False(File.Exists(SettingsFile.FilePath));
             }
             finally
             {
-                SettingsFile.folder = testFolder;
+                SettingsFile.Delete();
+                SettingsFile.branch = null;
             }
+
+            Assert.Equal(original, File.ReadAllText(TestSettingsFile.Path));
+            Assert.True(File.Exists(SettingsFile.TextPaths[0]));
         }
 
         [Fact]

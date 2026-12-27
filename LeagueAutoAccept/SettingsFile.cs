@@ -25,13 +25,18 @@ namespace LeagueAutoAccept
         // The League client watcher can save the language while the UI thread saves a setting
         private static readonly object Lock = new();
 
-        /// <summary>The environment variable that names another settings folder, so that branches don't share one file.</summary>
-        private const string FolderVariable = "LEAGUEAUTOACCEPT_SETTINGS_DIR";
+        private const string DefaultName = "LeagueAutoAccept.settings.json";
 
         // Tests point this at a temporary folder
-        internal static string folder = ChooseFolder(Environment.GetEnvironmentVariable(FolderVariable));
+        internal static string folder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-        internal static string FilePath => Path.Combine(folder, "LeagueAutoAccept.settings.json");
+        // Only debug builds have one, see the project file
+        internal static string branch = typeof(SettingsFile).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "GitBranch")?.Value;
+
+        internal static string FilePath => Path.Combine(folder, FileName(branch));
+
+        private static string DefaultPath => Path.Combine(folder, DefaultName);
 
         /// <summary>A copy of a settings file that couldn't be read, because the next save replaces it.</summary>
         internal static string BrokenPath => FilePath + ".broken";
@@ -48,10 +53,17 @@ namespace LeagueAutoAccept
             Path.Combine(folder, "Leauge Auto Accept Config.txt")
         };
 
-        /// <param name="requested">The value of the environment variable, or null if it isn't set.</param>
-        internal static string ChooseFolder(string requested) => string.IsNullOrWhiteSpace(requested)
-            ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
-            : Path.GetFullPath(requested);
+        /// <summary>Every branch except main has its own file, so that they don't overwrite each other's settings.</summary>
+        internal static string FileName(string branch)
+        {
+            if (string.IsNullOrEmpty(branch) || branch == "main")
+            {
+                return DefaultName;
+            }
+
+            string name = string.Concat(branch.Select(c => char.IsLetterOrDigit(c) || c == '.' || c == '_' ? c : '-'));
+            return $"LeagueAutoAccept.{name}.settings.json";
+        }
 
         /// <returns>Null if there are no saved settings.</returns>
         public static SettingsData Load()
@@ -61,6 +73,11 @@ namespace LeagueAutoAccept
                 Log.Info("The settings file is {0}.", FilePath);
                 try
                 {
+                    if (File.Exists(FilePath) == false && File.Exists(DefaultPath))
+                    {
+                        Log.Info("This branch starts with a copy of {0}.", DefaultPath);
+                        File.Copy(DefaultPath, FilePath);
+                    }
                     return File.Exists(FilePath) ? Read() : Import();
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -75,25 +92,22 @@ namespace LeagueAutoAccept
         {
             lock (Lock)
             {
-                Directory.CreateDirectory(folder);
                 // Written next to the real file first, so that a crash halfway can't leave a partial one
                 File.WriteAllText(TemporaryPath, JsonSerializer.Serialize(data, Options));
                 File.Move(TemporaryPath, FilePath, overwrite: true);
             }
         }
 
-        /// <summary>Also deletes the old text files, which would be imported again otherwise.</summary>
+        /// <summary>
+        /// Also deletes the old text files, which would be imported again otherwise. A branch with its own file
+        /// leaves them alone, because they belong to the default one.
+        /// </summary>
         public static void Delete()
         {
             lock (Lock)
             {
-                // File.Delete ignores a missing file, but not a missing folder
-                if (Directory.Exists(folder) == false)
-                {
-                    return;
-                }
-
-                foreach (string path in TextPaths.Append(FilePath).Append(BrokenPath).Append(BeforeRolesPath).Append(TemporaryPath))
+                IEnumerable<string> textPaths = FilePath == DefaultPath ? TextPaths : Enumerable.Empty<string>();
+                foreach (string path in textPaths.Append(FilePath).Append(BrokenPath).Append(BeforeRolesPath).Append(TemporaryPath))
                 {
                     File.Delete(path);
                 }

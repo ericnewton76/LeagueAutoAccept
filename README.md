@@ -33,7 +33,7 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - If it looks like I don't know what I'm doing that's probably because I don't know what I'm doing
 
 ## Development
-Every build uses the same settings file in `%AppData%`. To run several branches at once, set the environment variable `LEAGUEAUTOACCEPT_SETTINGS_DIR` to a different folder for each one, so that they don't overwrite each other's settings. The folder is created when the settings are saved.
+Debug builds of a git branch other than `main` have their own settings file in `%AppData%`, such as `LeagueAutoAccept.feature-role-picks.settings.json`, so that branches don't overwrite each other's settings. It starts as a copy of `LeagueAutoAccept.settings.json`, which `main` and release builds use. The branch is read when building, so build again after switching to another one.
 
 ## License
 Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
