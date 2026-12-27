@@ -65,6 +65,7 @@ namespace LeagueAutoAccept_Tests
 
             Assert.Contains(lines, line => line.Contains("-> " + Strings.Get("select_primary_champion")));
             Assert.Contains(lines, line => line.Contains(Strings.Get("enable_auto_accept")));
+            Assert.Contains(lines, line => line.Contains(Strings.Get("phase") + " .."));
             Assert.EndsWith(" Info", lines[^1]);
             Assert.DoesNotContain(lines, line => line.Contains('~'));
         }

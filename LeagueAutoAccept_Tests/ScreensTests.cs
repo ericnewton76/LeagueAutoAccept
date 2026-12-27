@@ -28,7 +28,26 @@ namespace LeagueAutoAccept_Tests
             ui.ProcessQueue(0);
         }
 
-        public void Dispose() => ResetSettings();
+        public void Dispose()
+        {
+            AppStatus.Current = AppStatus.None;
+            MainLogic.setPhase("");
+            ResetSettings();
+        }
+
+        [Theory]
+        [InlineData("ChampSelect", "Champ select")]
+        [InlineData("SomethingNew", "SomethingNew")]
+        public void WhenThePhaseChanges_ThenItIsRedrawnBelowAutoAccept(string phase, string expected)
+        {
+            ClientChanges(true);
+            AppStatus.Current = ui;
+            MainLogic.setPhase(phase);
+            ui.ProcessQueue(0);
+
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("Enable auto accept"));
+            Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
+        }
 
         private static void ResetSettings()
         {

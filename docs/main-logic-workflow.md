@@ -11,7 +11,7 @@ This describes the code as of commit `8bbbee2`. It was written from reading the 
 ```mermaid
 flowchart TD
     Start(["acceptQueue"]) --> On{"isAutoAcceptOn?"}
-    On -- "no" --> Idle["Sleep 10 s"] --> On
+    On -- "no" --> Idle["GET gameflow session, only to show the phase<br/>Sleep 2 s"] --> On
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
     Ok -- "no" --> Wait["Sleep 1 s"]
@@ -40,7 +40,7 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
-| Auto accept is off | None | 10 s |
+| Auto accept is off | Show the phase | 2 s |
 
 ## Queue handling
 

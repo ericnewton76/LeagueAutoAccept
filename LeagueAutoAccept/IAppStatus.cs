@@ -18,6 +18,9 @@ namespace LeagueAutoAccept
         void ClientOpened();
 
         void ClientClosed();
+
+        /// <summary>Draws again, after something changed that a screen shows.</summary>
+        void Refresh();
     }
 
     internal static class AppStatus
@@ -37,6 +40,10 @@ namespace LeagueAutoAccept
             }
 
             public void ClientClosed()
+            {
+            }
+
+            public void Refresh()
             {
             }
 

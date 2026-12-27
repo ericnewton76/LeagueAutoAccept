@@ -43,6 +43,8 @@ namespace LeagueAutoAccept_Tests
             LeagueClients.Current = originalClient;
             MainLogic.sleep = Thread.Sleep;
             MainLogic.isAutoAcceptOn = false;
+            MainLogic.isClientOpen = false;
+            MainLogic.setPhase("");
             Data.clear();
             ResetSettings();
         }
@@ -281,6 +283,22 @@ namespace LeagueAutoAccept_Tests
             league.IsPickTurn = true;
             Poll(2);
             Assert.Equal((expected, true), (league.PickedChampion, league.IsPickLocked));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenThePhaseChanges_ThenItIsKnownWhetherOrNotAutoAcceptIsOn(bool isOn)
+        {
+            MainLogic.isClientOpen = true;
+            MainLogic.isAutoAcceptOn = isOn;
+            league.Phase = "Matchmaking";
+            Poll();
+            Assert.Equal("Matchmaking", MainLogic.currentPhase);
+
+            league.IsClosed = true; // answers 404, as League does without a lobby
+            Poll();
+            Assert.Equal("None", MainLogic.currentPhase);
         }
 
         [Fact]
