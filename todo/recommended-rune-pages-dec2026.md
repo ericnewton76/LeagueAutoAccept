@@ -9,7 +9,7 @@ A pick can only use a rune page that the user made. League also recommends rune 
 
 **Goal:** let a pick use League's recommended runes for its champion and role, always the current ones, without the user having to make a page first.
 
-**First question to answer:** does League's own client hand them out in a way that the app can use? The findings below suggest so, but nothing has been tried.
+**First question to answer:** does League's own client hand them out in a way that the app can use? Reading them works, see **Tried on a real client** below. Putting them in a page has not been tried yet.
 
 ## References
 
@@ -49,15 +49,30 @@ A pick can only use a rune page that the user made. League also recommends rune 
 
 **What this means:** if the first request works, League does the patch-to-patch work. The app would ask for the runes during champ select, and only save that the pick uses recommended ones. There would be no need to collect usage data or to use a third-party site.
 
+**Tried on a real client** (16.24, 2026-12-27, during a game, only with `GET` requests)
+
+- The recommended pages request works outside of champ select. Briar in the jungle returned three pages, Mordekaiser top returned two.
+- `position` is `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` or `NONE`, in upper or lower case. `support` isn't a position.
+- A role that League has no recommendation for, an unknown one, and `NONE` on map 11 all return the pages of the champion's default role. There is no error.
+- Each recommended role has its own pages: Annie returned different ones for `MIDDLE` and `UTILITY`.
+- On map 12 it returns pages made for ARAM, with `NONE` as their position, whichever role is asked for.
+- An unknown champion, or champion 0, returns an empty list with status 200.
+- `isDefaultPosition` says whether the role is the champion's default one. It doesn't mark the best page.
+- `perks` has nine ids, starting with the keystone and ending with the three stat shards.
+- The date in `recommendationId` was from March 2026 for some champions, so not all of them change with every patch.
+- `GET lol-perks/v1/inventory` has `canAddCustomPage`, `customPageCount` and `ownedPageCount`, so a free slot can be checked first.
+- The user's pages have `isEditable` on and `isTemporary` off.
+- `rune-recommender-auto-select` was off.
+
 ## Open questions
 
-1. Does the recommended pages request work, and also outside of champ select? The second part decides whether the picker can show the runes, or only say "Recommended".
-2. Which values does `position` take (`TOP`, `top`, `UTILITY`, ...), and what does it return without a role, such as in ARAM (map 12)?
-3. How many pages does it return, up to three as in the client, and is the order the same as there?
+1. Does the recommended pages request work, and also outside of champ select? The second part decides whether the picker can show the runes, or only say "Recommended". **Answer:** it works, also outside of champ select.
+2. Which values does `position` take (`TOP`, `top`, `UTILITY`, ...), and what does it return without a role, such as in ARAM (map 12)? **Answer:** see the findings. The app can send the role as League assigned it, or `NONE`.
+3. How many pages does it return, up to three as in the client, and is the order the same as there? **Partly answered:** two or three so far. The order still has to be compared.
 4. Which page do the runes go in? Recommended: one page of our own, with a fixed name such as "Auto Accept", that is changed every time. It never touches the user's pages, and uses one slot at most. A temporary page (`isTemporary`) would be better if League lets us create one.
 5. What if there is no free slot for that page? Recommended: leave the runes as they are and log it. Never delete or change a page that the user made.
 6. How does the user choose it? Recommended: "Recommended" as an entry in the rune picker, right after "Unselected". The first recommended page is used. Choosing between the three can come later.
-7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else the champion's default position (`isDefaultPosition`).
+7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else `NONE`, which returns the champion's default role.
 8. Should it also use the recommended `summonerSpellIds`? Recommended: no, not at first. The user chooses spells for each pick already.
 9. Does League's own automatic selection (`rune-recommender-auto-select`) get in the way, or would turning it on be enough?
 
@@ -67,10 +82,10 @@ A pick can only use a rune page that the user made. League also recommends rune 
 
 Needs a running League client, but no code in the app. Steps 1.5 to 1.7 change things in League: a setting and an extra rune page. Put both back afterwards.
 
-- [ ] 1.1 Save the answer to `GET lol-perks/v1/pages`. Check that the user's pages have `isEditable` on and `isTemporary` off, because the rune picker already depends on it.
-- [ ] 1.2 Request the recommended pages of a few champions outside of champ select, for example Briar in the jungle on map 11. Try upper and lower case positions, a role the champion is rarely played in, no role, and map 12 (OQ1, OQ2).
+- [x] 1.1 Save the answer to `GET lol-perks/v1/pages`. Check that the user's pages have `isEditable` on and `isTemporary` off, because the rune picker already depends on it.
+- [x] 1.2 Request the recommended pages of a few champions outside of champ select, for example Briar in the jungle on map 11. Try upper and lower case positions, a role the champion is rarely played in, no role, and map 12 (OQ1, OQ2).
 - [ ] 1.3 Compare the answers with what the client shows in champ select, including the order (OQ3).
-- [ ] 1.4 Repeat 1.2 in a custom game or practice tool champ select, if it was refused before.
+- [x] 1.4 Not needed, 1.2 wasn't refused: repeat 1.2 in a custom game or practice tool champ select.
 - [ ] 1.5 Read `rune-recommender-auto-select`, and see what the client does with it on and off (OQ9).
 - [ ] 1.6 Create a page from a recommended one, with and without `isTemporary`. See whether it takes a slot, is selected, and still exists after champ select (OQ4).
 - [ ] 1.7 Change that page to the runes of another champion, select it, and then delete it.
