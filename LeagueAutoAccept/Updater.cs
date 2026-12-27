@@ -7,13 +7,14 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using RestSharp;
 using System.Text.Json.Nodes;
 
 namespace LeagueAutoAccept
 {
     internal class Updater
     {
+        private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
+
         public static string appVersion;
 
         public static void initialize()
@@ -32,12 +33,12 @@ namespace LeagueAutoAccept
 
         private static void versionCheck()
         {
-            RestResponse releaseResp;
+            string releaseResp;
             using (AppStatus.Current.Show(Strings.Get("checking_for_update")))
             {
                 releaseResp = webRequest("https://api.github.com/repos/sweetriverfish/LeagueAutoAccept/releases/latest");
             }
-            if (releaseResp == null || releaseResp.IsSuccessStatusCode == false)
+            if (releaseResp == null)
             {
                 // Network error
                 showFor(1500,
@@ -49,7 +50,7 @@ namespace LeagueAutoAccept
             {
                 try
                 {
-                    var latestRelease = JsonNode.Parse(releaseResp.Content);
+                    var latestRelease = JsonNode.Parse(releaseResp);
 
                     var latestTag = (string)latestRelease["tag_name"];
 
@@ -108,33 +109,21 @@ namespace LeagueAutoAccept
             }
         }
 
-        public static RestResponse webRequest(string url)
+        /// <returns>Null if the request failed.</returns>
+        private static string webRequest(string url)
         {
-            RestResponse resp = null;
-            
             try
             {
-                using (var client = new RestClient(configureDefaultHeaders: headers => {
-                    headers.Add("User-Agent", "League_Auto_Accept/" + appVersion);
-                }))
-                {
-
-                    var request = new RestRequest(url)
-                    {
-                        Timeout = TimeSpan.FromMilliseconds(5000)
-                    };
-
-                    // Get the response
-                    resp = client.ExecuteGet(request);
-                    resp.ThrowIfError();
-                    return resp;
-                }
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                client.DefaultRequestHeaders.Add("User-Agent", "League_Auto_Accept/" + appVersion);
+                return client.GetStringAsync(url).GetAwaiter().GetResult();
             }
-            catch
+            catch (Exception ex) when (ex is HttpRequestException || ex is OperationCanceledException)
             {
-                return resp;
+                Log.Warn(ex, "Failed to check for an update.");
+                return null;
             }
-        } 
+        }
 
     }
 

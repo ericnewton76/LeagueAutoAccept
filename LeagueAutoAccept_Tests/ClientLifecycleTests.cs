@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using LeagueAutoAccept;
+using LeagueAutoAccept.LCUTypes;
+using Xunit;
+
+namespace LeagueAutoAccept_Tests
+{
+    [Collection("Static state")]
+    public sealed class ClientLifecycleTests : IDisposable
+    {
+        private readonly List<string> events = new();
+        private int? processId;
+        private bool canRead = true;
+        private bool failsToOpen;
+
+        private readonly ILeagueClient originalClient = LeagueClients.Current;
+        private readonly string originalLanguage = Settings.Current.Language;
+        private readonly FakeLeagueClient league = new()
+        {
+            Champions = FakeLeagueClient.Read<LolChampionsInventoriesChampionsMinimalV1[]>("""
+                [
+                  { "id": -1, "name": "None" },
+                  { "id": 233, "name": "Briar", "ownership": { "owned": true } },
+                  { "id": 103, "name": "Ahri", "freeToPlay": true, "ownership": { "owned": false } },
+                  { "id": 99, "name": "Lux", "ownership": { "owned": false } }
+                ]
+                """),
+            RunePages = FakeLeagueClient.Read<LolPerksPagesV1[]>("""[{ "id": 42, "name": "Lethal", "isValid": true }, { "id": 43, "name": "Broken", "isValid": false }]""")
+        };
+
+        public ClientLifecycleTests()
+        {
+            Assert.False(Settings.saveSettings);
+            Strings.LoadLanguages();
+            LeagueClients.Current = league;
+            Data.clear();
+        }
+
+        public void Dispose()
+        {
+            LeagueClients.Current = originalClient;
+            Settings.Current.Language = originalLanguage;
+            Strings.CurrentLanguage = "en";
+            Settings.Current.PreloadData = false;
+            Settings.Current.AutoAcceptOn = false;
+            MainLogic.isAutoAcceptOn = false;
+            Data.clear();
+        }
+
+        private LeagueClientWatcher CreateWatcher() => new(
+            () => processId,
+            id => canRead ? new LcuConnection(id, 1, "") : null,
+            connection =>
+            {
+                events.Add("opened " + connection.ProcessId);
+                if (failsToOpen)
+                {
+                    throw new IOException();
+                }
+            },
+            () => events.Add("closed"));
+
+        private void Check(LeagueClientWatcher watcher, params string[] expected)
+        {
+            events.Clear();
+            watcher.Check();
+            Assert.Equal(expected, events);
+        }
+
+        [Fact]
+        public void WhenLeagueOpensRestartsAndCloses_ThenEachIsReportedOnce()
+        {
+            LeagueClientWatcher watcher = CreateWatcher();
+            Check(watcher, "closed");
+            Check(watcher);
+            processId = 1;
+            Check(watcher, "opened 1");
+            Check(watcher);
+            processId = 2;
+            Check(watcher, "closed", "opened 2");
+            processId = null;
+            Check(watcher, "closed");
+            Check(watcher);
+        }
+
+        [Fact]
+        public void WhenLeagueCannotBeReachedYet_ThenItIsTriedAgain()
+        {
+            LeagueClientWatcher watcher = CreateWatcher();
+            processId = 1;
+            canRead = false;
+            Check(watcher, "closed");
+            Check(watcher);
+            canRead = true;
+            Check(watcher, "opened 1");
+        }
+
+        [Fact]
+        public void WhenOpeningFails_ThenTheWatcherSurvivesAndTriesAgain()
+        {
+            LeagueClientWatcher watcher = CreateWatcher();
+            processId = 1;
+            failsToOpen = true;
+            Check(watcher, "closed", "opened 1");
+            failsToOpen = false;
+            Check(watcher, "closed", "opened 1");
+            Check(watcher);
+        }
+
+        [Fact]
+        public void WhenLeagueOpensAndCloses_ThenTheDataIsLoadedAndForgotten()
+        {
+            Settings.Current.Language = null;
+            Settings.Current.PreloadData = true;
+            Settings.Current.AutoAcceptOn = true;
+            league.Locale = "pt_BR";
+            var server = new FakeServer();
+            var lifecycle = new ClientLifecycle(server.Connect());
+
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            Assert.True(Data.loadRunesList(AppStatus.None));
+
+            Assert.True(MainLogic.isAutoAcceptOn);
+            Assert.Equal("pt-BR", Strings.CurrentLanguage);
+            Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
+            Assert.Equal(new[] { "Lethal" }, Data.runesList.Select(page => page.name));
+            Assert.Equal(new[] { "4", "11", "14", "32" }, Data.spellsSorted.Select(spell => spell.id));
+
+            lifecycle.Closed();
+
+            Assert.False(MainLogic.isAutoAcceptOn);
+            Assert.Empty(Data.champsSorted);
+            Assert.Empty(Data.runesList);
+            Assert.Empty(Data.spellsSorted);
+            Assert.Equal(0, Data.currentSummonerId);
+        }
+
+        [Fact]
+        public void WhenALanguageWasChosen_ThenTheOneOfLeagueIsIgnored()
+        {
+            Settings.Current.Language = "en";
+            league.Locale = "pt_BR";
+            new ClientLifecycle(new FakeServer().Connect()).Opened(new LcuConnection(1, 1, ""));
+            Assert.Equal("en", Strings.CurrentLanguage);
+        }
+    }
+}

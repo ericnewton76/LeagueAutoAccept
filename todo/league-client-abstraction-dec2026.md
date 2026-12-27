@@ -11,7 +11,7 @@ The code that talks to the League client's local API (the LCU API) is spread ove
 
 **Goal:** put our own small `ILeagueClient` between the app and the LCU API. Its methods are named after what the app wants, such as `AcceptReadyCheck()`. URLs, JSON, passwords and HTTP stay behind it. Polling stays for now.
 
-Nothing here has been started.
+Done on branch `feature/league-client`, except for the two recordings of a real game (1.1 and 6.1). The text above describes the code before it.
 
 ## References
 
@@ -47,9 +47,9 @@ Nothing here has been started.
 
 ## Open questions
 
-1. Add WebSocket events as part of this, or later? Recommended: later, as their own plan. They change timing, which would hide mistakes made in the move.
-2. Our own client, or a library? Recommended: our own. The app uses about 17 endpoints, and this adds no dependency.
-3. Which branch? Recommended: `feature/league-client`, started from `feature/console-ui-rewrite` unless that is in `main` by then.
+1. Add WebSocket events as part of this, or later? Resolved as recommended: later, as their own plan. They change timing, which would hide mistakes made in the move.
+2. Our own client, or a library? Resolved as recommended: our own. The app uses about 17 endpoints, and this adds no dependency.
+3. Which branch? Resolved: `feature/league-client`, started from `main`, which has `feature/console-ui-rewrite` by now.
 
 ## Design
 
@@ -72,37 +72,37 @@ Each phase builds, passes all tests and is one commit.
 
 ### Phase 1: transport
 
-- [ ] 1.1 Before changing anything, record one real game with JSON logging on (see the comment in `NLog.config`) and keep the log for step 6.1.
-- [ ] 1.2 Add `LcuTransport`, `LcuConnection` and `LeagueProcessLocator`.
-- [ ] 1.3 Test against a fake server: login header, JSON bodies, timeout, retries, and League restarting during a request.
-- [ ] 1.4 Make `LCU` forward to them. This settles steps 4.3 and 4.4 of the codebase to-do.
+- [ ] 1.1 Before changing anything, record one real game with JSON logging on (see the comment in `NLog.config`) and keep the log for step 6.1. Still possible with a build of `682d975`, the last commit before the move.
+- [x] 1.2 Add `LcuTransport`, `LcuConnection` and `LeagueProcessLocator`.
+- [x] 1.3 Test against a fake server: login header, JSON bodies, timeout, retries, and League restarting during a request.
+- [x] 1.4 ~~Make `LCU` forward to them.~~ Skipped: everything moved in one go, so `LCU` was deleted instead. This settles steps 4.3 and 4.4 of the codebase to-do.
 
 ### Phase 2: the client
 
-- [ ] 2.1 Add `ILeagueClient`, `ClientResult<T>`, `LeagueClient` and `LeagueClients.Current`.
-- [ ] 2.2 Add tests that pin the exact method, path and body of every request the app sends today.
+- [x] 2.1 Add `ILeagueClient`, `ClientResult<T>`, `LeagueClient` and `LeagueClients.Current`.
+- [x] 2.2 Add tests that pin the exact method, path and body of every request the app sends today.
 
 ### Phase 3: `Data`
 
-- [ ] 3.1 Move the summoner, chat id, champion, rune and spell loading to `ILeagueClient`.
-- [ ] 3.2 Clear the rune list when League closes.
+- [x] 3.1 Move the summoner, chat id, champion, rune and spell loading to `ILeagueClient`.
+- [x] 3.2 Clear the rune list when League closes.
 
 ### Phase 4: `MainLogic`
 
-- [ ] 4.1 Move every request to `ILeagueClient`, without changing decisions or timing.
-- [ ] 4.2 Add a fake client, and tests for ready check, dodge, pick, ban, spells, runes and chat.
+- [x] 4.1 Move every request to `ILeagueClient`, without changing decisions or timing.
+- [x] 4.2 Add a fake client, and tests for ready check, dodge, pick, ban, spells, runes and chat.
 
 ### Phase 5: watcher and cleanup
 
-- [ ] 5.1 Split `CheckIfLeagueClientIsOpenTask` into `LeagueClientWatcher` and `ClientLifecycle`.
-- [ ] 5.2 Catch and log errors in the watcher and in `MainLogic.acceptQueue`, so neither can stop silently (the rest of step 1.2 of the codebase to-do).
-- [ ] 5.3 Delete `LCU.cs`, including `isLeagueOpen`, which nothing reads. `JsonLogTests` uses `LCU.FormatJson`, so move that with the logging.
-- [ ] 5.4 Move `Updater.cs` to `HttpClient` and remove the RestSharp package.
+- [x] 5.1 Split `CheckIfLeagueClientIsOpenTask` into `LeagueClientWatcher` and `ClientLifecycle`.
+- [x] 5.2 Catch and log errors in the watcher and in `MainLogic.acceptQueue`, so neither can stop silently (the rest of step 1.2 of the codebase to-do).
+- [x] 5.3 Delete `LCU.cs`, including `isLeagueOpen`, which nothing reads. `JsonLogTests` uses `LCU.FormatJson`, so move that with the logging.
+- [x] 5.4 Move `Updater.cs` to `HttpClient` and remove the RestSharp package.
 
 ### Phase 6: check and document
 
 - [ ] 6.1 Record another real game with JSON logging on, and compare its requests with the log from step 1.1.
-- [ ] 6.2 Update `docs/main-logic-workflow.md`, and tick the finished steps in the codebase to-do.
+- [x] 6.2 Update `docs/main-logic-workflow.md`, and tick the finished steps in the codebase to-do.
 
 ## Not included
 
