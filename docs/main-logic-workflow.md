@@ -153,7 +153,7 @@ Both spells are set with one request, because League refuses the same spell twic
 
 League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
 
-If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash.
+If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash. Smite can't be chosen for the other roles or the fallback, and is cleared there when the settings are loaded (`SettingsFile`).
 
 ### Pick order swap
 

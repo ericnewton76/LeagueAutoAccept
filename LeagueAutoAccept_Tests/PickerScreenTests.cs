@@ -33,6 +33,7 @@ namespace LeagueAutoAccept_Tests
         public void Dispose()
         {
             Data.champsSorted = new List<itemList>();
+            Data.spellsSorted = new List<spellList>();
             Settings.saveSettings = false;
             File.Delete(TestSettingsFile.Path);
         }
@@ -334,6 +335,20 @@ namespace LeagueAutoAccept_Tests
             Type("none");
             Press(ConsoleKey.Enter);
             Assert.Equal(("None", "-1"), (ban.Name, ban.Id));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenTheSpellPickerOpens_ThenOnlyJunglersAreOfferedSmite(bool isJungle)
+        {
+            Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
+
+            ui.Post(() => Pickers.Spells(new Choice(), new Choice(), isJungle).Open(host));
+            ui.ProcessQueue(0);
+
+            Assert.Contains("Flash", Shown);
+            Assert.Equal(isJungle, Shown.Contains("Smite"));
         }
 
         [Fact]

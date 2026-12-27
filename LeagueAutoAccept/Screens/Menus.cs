@@ -63,7 +63,12 @@ namespace LeagueAutoAccept.Screens
         public static MenuScreen Spells(ChampionPick pick, Role role)
         {
             bool isJungle = role == Role.Jungle;
-            string[] description = isJungle ? new[] { "desc_spells_swap", "desc_jungle_smite" } : new[] { "desc_spells_swap" };
+            string[] description = role switch
+            {
+                Role.Jungle => new[] { "desc_spells_swap", "desc_jungle_smite" },
+                Role.Any => new[] { "desc_spells_swap", "desc_fallback_smite" },
+                _ => new[] { "desc_spells_swap" }
+            };
             return new(new[]
             {
                 MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(pick.Spell1, pick.Spell2, isJungle).Open(host), () => pick.Spell1.Name, description),

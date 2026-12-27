@@ -93,7 +93,7 @@ namespace LeagueAutoAccept_Tests
                     Champion = new Choice { Name = "Vel'Koz", Id = "161" },
                     Runes = new Choice { Name = role + " runes", Id = "9" },
                     Spell1 = new Choice { Name = "Flash", Id = "4" },
-                    Spell2 = new Choice { Name = "Smite", Id = "11" }
+                    Spell2 = role == Role.Jungle ? new Choice { Name = "Smite", Id = "11" } : new Choice { Name = "Ignite", Id = "14" }
                 };
             }
             data.JungleBans[0].Set("Viego", "234");
@@ -161,6 +161,19 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("Smite", data.JunglePicks[2].Spell1.Name);
             Assert.Equal(new[] { "a" }, data.ChatMessages);
             Assert.Equal(new[] { "0", "17", "0", "0", "0" }, data.CrowdFavourites.Select(choice => choice.Id));
+        }
+
+        [Fact]
+        public void WhenSmiteIsSavedForAnotherRole_ThenOnlyJunglersKeepIt()
+        {
+            const string Picks = """[{ "spell1": { "name": "Smite", "id": "11" }, "spell2": { "name": "Flash", "id": "4" } }]""";
+            SettingsData data = SettingsFile.Parse($$"""{ "anyRolePicks": {{Picks}}, "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _, out _);
+
+            foreach (Role role in new[] { Role.Any, Role.Top, Role.Jungle })
+            {
+                ChampionPick pick = data.PicksFor(role)[0];
+                Assert.Equal((role == Role.Jungle ? "Smite" : "Unselected", "Flash"), (pick.Spell1.Name, pick.Spell2.Name));
+            }
         }
 
         [Fact]

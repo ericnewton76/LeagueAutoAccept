@@ -15,6 +15,7 @@
     "summoners": "Feitiços",
     "desc_spells_swap": "Escolher o feitiço do outro espaço troca os dois.",
     "desc_jungle_smite": "Caçadores sempre têm Golpear. Substituí-lo o move para o outro espaço.",
+    "desc_fallback_smite": "Só caçadores podem ter Golpear. Você o recebe se cair na selva.",
     "select_summoner_spell_1": "Selecionar feitiço 1",
     "select_summoner_spell_2": "Selecionar feitiço 2",
     "instant_chat_messages": "Mensagens automáticas no chat",

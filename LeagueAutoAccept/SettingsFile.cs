@@ -209,7 +209,7 @@ namespace LeagueAutoAccept
         }
 
         // The rest of the app counts on every choice having a name and an id, on five crowd favourites, on the
-        // same number of picks and bans for every role, and on junglers having Smite
+        // same number of picks and bans for every role, and on only junglers having Smite
         private static void RemoveNulls(SettingsData data)
         {
             data.ChatMessages.RemoveAll(string.IsNullOrEmpty);
@@ -258,6 +258,16 @@ namespace LeagueAutoAccept
             }
 
             data.JunglePicks.ForEach(SummonerSpells.AddSmite);
+            RemoveSmiteOutsideJungle(data);
+        }
+
+        // Only junglers can have it. The fallback doesn't need it, because a jungler gets it anyway
+        private static void RemoveSmiteOutsideJungle(SettingsData data)
+        {
+            foreach (Role role in Enum.GetValues<Role>().Where(role => role != Role.Jungle))
+            {
+                data.PicksFor(role).ForEach(SummonerSpells.RemoveSmite);
+            }
         }
 
         private static SettingsData Import()
@@ -269,6 +279,7 @@ namespace LeagueAutoAccept
             }
 
             SettingsData data = TextSettings.Parse(File.ReadAllText(path));
+            RemoveSmiteOutsideJungle(data);
             try
             {
                 // The text file stays, so that an older version of the app still works

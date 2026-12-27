@@ -23,13 +23,13 @@ namespace LeagueAutoAccept.Screens
         }, rune => Settings.select(setting, rune.name, rune.id));
 
         /// <param name="otherSetting">The spell in the other slot, which is swapped if it's the same one.</param>
-        /// <param name="needsSmite">Whether one of the two has to be Smite.</param>
+        /// <param name="needsSmite">Whether one of the two has to be Smite. It isn't offered otherwise.</param>
         public static PickerScreen<spellList> Spells(Choice setting, Choice otherSetting, bool needsSmite) => new(new PickerSource<spellList>
         {
             Name = spell => spell.name,
             IsLoaded = () => Data.spellsSorted.Count > 0,
             Load = Data.loadSpellsList,
-            Items = () => Data.uniqueSpells().Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
+            Items = () => Data.uniqueSpells().Where(spell => needsSmite || spell.id != SummonerSpells.SmiteId).Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
             FailedKey = "failed_load_spells"
         }, spell => Settings.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
 

@@ -190,6 +190,19 @@ namespace LeagueAutoAccept
             (isFirst ? pick.Spell1 : pick.Spell2).Set("Smite", SmiteId);
         }
 
+        /// <summary>Clears Smite, for the roles that can't have it.</summary>
+        public static void RemoveSmite(ChampionPick pick)
+        {
+            foreach (Choice spell in new[] { pick.Spell1, pick.Spell2 })
+            {
+                // Also by name, because older versions could save the id of another game mode
+                if (spell.Id == SmiteId || spell.Name == "Smite")
+                {
+                    spell.Set(Choice.NoName, Choice.NoId);
+                }
+            }
+        }
+
         /// <summary>Works out both spells, because League doesn't allow the same one twice. 0 means none.</summary>
         /// <param name="wanted1">The chosen spell, or 0 to keep the current one.</param>
         /// <param name="wanted2">The chosen spell, or 0 to keep the current one.</param>
