@@ -39,14 +39,14 @@ Each item is a small, self-contained change and can be its own commit. Items are
 
 - [x] 1.1 Key loop dies permanently. `Navigation.cs:22-26` uses `break` where `continue` was meant. Once the window is too small, pressing any key other than Esc ends the key-reading loop for good.
 - [ ] 1.2 Wrap each worker loop in a try/catch that logs and continues: `Navigation.ReadKeys`, `MainLogic.acceptQueue`, `LCU.CheckIfLeagueClientIsOpenTask`, `SizeHandler.SizeReader`. Today an exception kills the task silently and the UI still says auto accept is enabled. Likely throw sites: `ulong.Parse` at `MainLogic.cs:301` and `:309`, null `LocalMember` at `:334`, null `Timer` at `:441`. Partly done: the UI thread now logs and continues, and the resize watcher is gone. Still open for `MainLogic.acceptQueue` and `LCU.CheckIfLeagueClientIsOpenTask`.
-- [ ] 1.3 Startup crash when the parent process has exited. `Program.cs:27-28` dereferences `parentProc.ProcessName`, but `ParentProcessUtilities.GetParentProcess` can return null.
+- [x] 1.3 Startup crash when the parent process has exited. `Program.cs:27-28` dereferences `parentProc.ProcessName`, but `ParentProcessUtilities.GetParentProcess` can return null.
 - [ ] 1.4 Startup crash on a corrupt settings file. Wrap `Settings.loadSettings` in a try/catch that logs and falls back to defaults (`Boolean.Parse` / `Int32.Parse` at `Settings.cs:591-778`). Stopgap until Phase 3.
 - [x] 1.5 Resize doesn't redraw two screens. `UI.reloadWindow` (`UI.cs:114`) has no case for `arenaMenu` or `chatMessagesEdit`. Coming back from "too small" on those leaves the too-small message on screen.
 - [x] 1.6 Non-printing keys are typed into the search box and chat message editor. `handleInput` appends `key.KeyChar` unfiltered (`Navigation.cs:398`, `:406`), so F-keys, Home or Delete add a NUL character. Ignore control characters.
 - [x] 1.7 Wrong description text. `delayMenuDesc` case 4 (ban lock delay start) shows the pick description (`UI.cs:546`). Add `desc_ban_lock_delay_start` to `en.json` and `pt-BR.json`.
 - [x] 1.8 Startup shows the raw key `initializing`. `UI.initializingWindow()` runs before `Strings.LoadLanguages()` (`Program.cs:41` vs `:52`).
 - [x] 1.9 Stale dot after toggling. `arenaMenuUpdateUI` case 1 is missing the leading space (`UI.cs:340`), so toggling to Yes renders `.Yes`.
-- [ ] 1.10 Quote the exe path passed to `conhost` (`Program.cs:34`). The folder name contains spaces.
+- [x] 1.10 Quote the exe path passed to `conhost` (`Program.cs:34`). The folder name contains spaces.
 - [ ] 1.11 `Log.Debug` at `MainLogic.cs:204` passes seven arguments to six placeholders (`sentChatMessages` is never logged).
 
 ### Easy wins

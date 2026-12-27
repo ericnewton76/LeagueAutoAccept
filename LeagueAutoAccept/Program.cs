@@ -19,30 +19,24 @@ namespace LeagueAutoAccept
 {
     class Program
     {
+        private const string Title = "League Auto Accept";
+
         /// <summary>The smallest window that every screen fits in, which is also the size at the start.</summary>
         private static readonly Size MinimumWindowSize = new Size(120, 30);
 
-        private static void Main()
+        private static void Main(string[] args)
         {
             //force culture to be invariant for now.
             Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
 
-            // Start application using conhost (Windows Terminal do not support resize)
-            // Ref: https://github.com/microsoft/terminal/issues/5094
-            var parentProc = ParentProcessUtilities.GetParentProcess();
-            var isDebug = Debugger.IsAttached;
-            if (!isDebug && parentProc.ProcessName != "conhost")
+            // The app needs a window of its own, because it depends on the size
+            if (Debugger.IsAttached == false && AppWindow.IsOwnWindow(args) == false
+                && AppWindow.TryOpen(Environment.ProcessPath, Title, MinimumWindowSize.Width, MinimumWindowSize.Height))
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "conhost",
-                    WorkingDirectory = Directory.GetCurrentDirectory(),
-                    Arguments = Process.GetCurrentProcess().MainModule.FileName,
-                });
                 return;
             }
 
-            ConsoleWindow.Initialize("League Auto Accept");
+            ConsoleWindow.Initialize(Title);
             ConsoleWindow.TryResize(MinimumWindowSize.Width, MinimumWindowSize.Height);
 
             // Before anything is shown, so that the first message is already translated
