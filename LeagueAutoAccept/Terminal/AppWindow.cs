@@ -15,7 +15,7 @@ namespace LeagueAutoAccept.Terminal
         internal const string InWindowArgument = "--in-window";
 
         /// <summary>The size of a new window.</summary>
-        public static readonly Size StartSize = new(120, 30);
+        public static readonly Size StartSize = new(120, 31);
 
         /// <summary>The smallest window that every screen fits in.</summary>
         public static readonly Size MinimumSize = new(70, 20);

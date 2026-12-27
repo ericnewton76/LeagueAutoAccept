@@ -69,15 +69,18 @@ namespace LeagueAutoAccept.Screens
             int menuHeight = 1 + GridRows + rows.Count + 1 + gapAboveButtons + 1;
             string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
 
-            // What is left after one empty row below the banner goes to the most useful places first
-            int spare = Math.Max(0, size.Height - banner.Length - 1 - menuHeight);
-            int gapBelowGrid = Math.Min(spare, 1);
-            spare -= gapBelowGrid;
+            // What is left goes to the most useful places first. The smallest window has nothing left.
+            int spare = Math.Max(0, size.Height - banner.Length - menuHeight);
+            int bannerGap = Math.Min(spare, 1);
+            spare -= bannerGap;
             // Above every pick, so the first one separates the bans from the picks
             int gapAbovePicks = spare >= RolePicks.Count ? 1 : 0;
             spare -= gapAbovePicks * RolePicks.Count;
-            int bannerGap = 1 + Math.Min(spare, BannerGap - 1);
-            spare -= bannerGap - 1;
+            int gapBelowGrid = Math.Min(spare, 1);
+            spare -= gapBelowGrid;
+            int extraBannerGap = Math.Min(spare, BannerGap - 1);
+            bannerGap += extraBannerGap;
+            spare -= extraBannerGap;
 
             int row = spare / 2;
             foreach (string line in banner)
@@ -259,6 +262,7 @@ namespace LeagueAutoAccept.Screens
 
         private static List<MenuItem> CreateRows() => new()
         {
+            MenuItem.Toggle("show_every_role", () => Settings.Current.ShowEveryRole, () => Settings.toggle(ref Settings.Current.ShowEveryRole)),
             MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),

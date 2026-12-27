@@ -41,12 +41,12 @@ namespace LeagueAutoAccept_Tests
 
         [Theory]
         [InlineData(120, 30, 8)]
-        [InlineData(97, 26, 8)]
-        [InlineData(97, 25, 5)]
+        [InlineData(97, 27, 8)]
+        [InlineData(97, 26, 5)]
         [InlineData(120, 24, 5)]
         [InlineData(90, 40, 5)]
         [InlineData(80, 24, 5)]
-        [InlineData(80, 20, 3)]
+        [InlineData(80, 22, 3)]
         [InlineData(70, 40, 3)]
         public void WhenTheWindowGetsSmaller_ThenTheBannerDoesToo(int width, int height, int bannerHeight)
         {
@@ -91,7 +91,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheWindowHasTheStartSize_ThenEveryRoleIsShown(string language)
         {
             Strings.CurrentLanguage = language;
-            string header = Draw(new MainScreen(), 120, 30).Single(line => line.Contains(Strings.Get("role_jungle")));
+            string header = Draw(new MainScreen(), AppWindow.StartSize.Width, AppWindow.StartSize.Height).Single(line => line.Contains(Strings.Get("role_jungle")));
 
             Assert.All(new[] { "role_top", "role_middle", "role_bottom", "role_support", "role_any" }, key => Assert.Contains(Strings.Get(key), header));
             Assert.DoesNotContain(">>", header);

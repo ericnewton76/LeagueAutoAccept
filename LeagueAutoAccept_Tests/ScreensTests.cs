@@ -204,7 +204,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenALanguageIsChosen_ThenTheTranslatedSettingsAreShown()
         {
             Open(Menus.Settings());
-            Press(ConsoleKey.DownArrow, 11);
+            Press(ConsoleKey.DownArrow, 10);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
@@ -288,8 +288,12 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "Mid", "Jungle", "Fill/Fallback" }, ShownRoles);
 
             Settings.Current.AnyRolePicks[0].Champion.Set(Choice.NoName, Choice.NoId);
-            Settings.Current.ShowEveryRole = true;
             ClientChanges(true);
+            // The first row below the bans and picks
+            Press(ConsoleKey.DownArrow, 11);
+            Assert.Matches(@"^-> Show every role \.+ No$", SelectedRow);
+            Press(ConsoleKey.Enter);
+            Assert.EndsWith(" Yes", SelectedRow);
             Assert.Equal(all, ShownRoles);
         }
 
@@ -344,7 +348,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenACrowdFavouriteIsPicked_ThenTheSameArenaItemIsSelected()
         {
             ClientChanges(true);
-            Press(ConsoleKey.DownArrow, 14);
+            Press(ConsoleKey.DownArrow, 15);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow, 2);
             Press(ConsoleKey.Enter);
