@@ -279,6 +279,27 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("Initializing", Shown);
         }
 
+        [Theory]
+        [InlineData("en", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("en", ConsoleKey.Y, 'Y', 1, false)]
+        [InlineData("en", ConsoleKey.N, 'n', 0, true)]
+        [InlineData("en", ConsoleKey.S, 's', 0, false)]
+        [InlineData("en", ConsoleKey.F1, '\0', 0, false)]
+        [InlineData("pt-BR", ConsoleKey.S, 's', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.N, 'N', 0, true)]
+        public void WhenALetterIsTypedAtTheExitPrompt_ThenItAnswersAtOnce(string language, ConsoleKey key, char character, int expectedExits, bool goesBack)
+        {
+            Strings.CurrentLanguage = language;
+            int exits = 0;
+            var prompt = new ExitScreen(() => exits++);
+            Open(prompt);
+            Assert.Contains(language == "en" ? "-> Yes (Y)" : "-> Sim (S)", SelectedRow);
+
+            Press(key, character: character);
+            Assert.Equal((expectedExits, goesBack), (exits, host.Current != prompt));
+        }
+
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {

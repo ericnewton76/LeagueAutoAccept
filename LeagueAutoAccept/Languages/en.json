@@ -38,6 +38,8 @@
     "language": "Language",
     "yes": "Yes",
     "no": "No",
+    "yes_key": "Y",
+    "no_key": "N",
     "desc_save_settings_1": "Save settings for the next time you open the app.",
     "desc_save_settings_2": "This will create a settings file in the %AppData% folder.",
     "desc_preload_data_1": "Preload all data the app will need on launch.",
