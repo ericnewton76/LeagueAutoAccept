@@ -84,7 +84,7 @@ flowchart TD
 
 **Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Any (Fallback)" picks, and so do modes without roles.
 
-**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If League assigns another role, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, there are picks or bans for any role, or the two roles aren't known yet.
+**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If there are picks or bans in the "Any (Fallback)" column, it's shown next to them. If League assigns another role, the fallback is used, even if something is saved for that role. If the fallback is empty, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet.
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 

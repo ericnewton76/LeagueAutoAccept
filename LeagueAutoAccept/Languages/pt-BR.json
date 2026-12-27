@@ -64,7 +64,7 @@
     "desc_auto_restart_queue_2": "Padrão é 5 minutos, configurável nas opções de atraso.",
     "desc_cancel_queue_dodge": "Cancela a fila automaticamente após alguém dar dodge no lobby.",
     "desc_show_every_role_1": "Mostra banimentos e escolhas de todas as rotas, não só das suas.",
-    "desc_show_every_role_2": "Sempre ativo com Preencher, ou se Outra (Reserva) tiver algo.",
+    "desc_show_every_role_2": "Sempre ativo com Preencher, ou até suas rotas serem conhecidas.",
     "desc_delay_settings": "Ajuste os diferentes tempos de atraso.",
     "desc_language": "Escolha o idioma usado em todo o app.",
     "pick_hover_delay": "Atraso para selecionar ao iniciar a fase",

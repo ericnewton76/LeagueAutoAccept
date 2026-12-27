@@ -72,28 +72,46 @@ namespace LeagueAutoAccept
 
         /// <summary>
         /// Whether to use the picks of all roles, instead of only the two that the player queues for. Always so if
-        /// these aren't known yet, or if any role is chosen, in League (as Fill) or by having picks or bans for it.
+        /// these aren't known yet, or if the player queues as Fill.
         /// </summary>
         public static bool UsesEveryRole(SettingsData settings)
         {
             return settings.ShowEveryRole
                 || settings.PrimaryRole is null or Role.Any
-                || settings.SecondaryRole is null or Role.Any
-                || settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false)
+                || settings.SecondaryRole is null or Role.Any;
+        }
+
+        private static bool HasFallback(SettingsData settings)
+        {
+            return settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false)
                 || settings.AnyRoleBans.Any(ban => ban.IsSelected);
         }
 
+        /// <summary>Every role, or the two that the player queues for. The fallback is added to those if it's in use.</summary>
         public static Role[] RolesToShow(SettingsData settings)
         {
-            return UsesEveryRole(settings)
-                ? Enum.GetValues<Role>()
-                : new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct().ToArray();
+            if (UsesEveryRole(settings))
+            {
+                return Enum.GetValues<Role>();
+            }
+
+            IEnumerable<Role> roles = new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct();
+            return (HasFallback(settings) ? roles.Append(Role.Any) : roles).ToArray();
         }
 
-        /// <summary>Whether League assigned a role that the player didn't queue for, so that they pick for themselves.</summary>
+        /// <summary>
+        /// Whether League assigned a role that the player didn't queue for and there is no fallback, so that they pick
+        /// for themselves.
+        /// </summary>
         public static bool IsLeftToPlayer(SettingsData settings, Role role)
         {
-            return role != Role.Any && RolesToShow(settings).Contains(role) == false;
+            return role != Role.Any && HasFallback(settings) == false && RolesToShow(settings).Contains(role) == false;
+        }
+
+        // What is saved for a role that isn't shown isn't used either
+        private static Role RoleOrFallback(SettingsData settings, Role role)
+        {
+            return RolesToShow(settings).Contains(role) ? role : Role.Any;
         }
 
         /// <summary>
@@ -106,7 +124,7 @@ namespace LeagueAutoAccept
             {
                 return Array.Empty<ChampionPick>();
             }
-            List<ChampionPick> picks = settings.PicksFor(role);
+            List<ChampionPick> picks = settings.PicksFor(RoleOrFallback(settings, role));
             return picks.Any(pick => IsEmpty(pick) == false) ? picks : settings.PicksFor(Role.Any);
         }
 
@@ -118,7 +136,7 @@ namespace LeagueAutoAccept
                 return Array.Empty<Choice>();
             }
 
-            List<Choice> bans = settings.BansFor(role);
+            List<Choice> bans = settings.BansFor(RoleOrFallback(settings, role));
             return bans.Any(ban => ban.IsSelected) ? bans : settings.BansFor(Role.Any);
         }
 

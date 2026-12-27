@@ -233,9 +233,15 @@ namespace LeagueAutoAccept_Tests
             AssertHas(Ahri, 3, 4, 14);
         }
 
-        [Fact]
-        public void WhenThereArePicksForAnyRole_ThenTheyAreUsedInARoleThatWasNotQueuedFor()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)] // these aren't shown, so they must not be used
+        public void WhenThereArePicksForAnyRole_ThenTheyAreUsedInARoleThatWasNotQueuedFor(bool hasPicksForThatRole)
         {
+            if (hasPicksForThatRole)
+            {
+                Choose(settings.TopPicks[0], Ahri, runes: 3, spell1: 4, spell2: 14);
+            }
             Choose(settings.AnyRolePicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
             league.PrimaryRole = "MIDDLE";
             league.SecondaryRole = "JUNGLE";
