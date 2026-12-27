@@ -21,9 +21,6 @@ namespace LeagueAutoAccept
     {
         private const string Title = "League Auto Accept";
 
-        /// <summary>The smallest window that every screen fits in, which is also the size at the start.</summary>
-        private static readonly Size MinimumWindowSize = new Size(120, 30);
-
         private static void Main(string[] args)
         {
             //force culture to be invariant for now.
@@ -31,7 +28,7 @@ namespace LeagueAutoAccept
 
             // Double-clicking the app can open the classic console, so move to Windows Terminal if it's there
             if (Debugger.IsAttached == false && AppWindow.IsNeeded(args, AppWindow.IsWindowsTerminal)
-                && AppWindow.TryOpen(Environment.ProcessPath, Title, MinimumWindowSize.Width, MinimumWindowSize.Height))
+                && AppWindow.TryOpen(Environment.ProcessPath, Title, AppWindow.StartSize.Width, AppWindow.StartSize.Height))
             {
                 return;
             }
@@ -41,7 +38,7 @@ namespace LeagueAutoAccept
             // If it's too small, the UI asks for a larger window.
             if (AppWindow.IsWindowsTerminal == false)
             {
-                ConsoleWindow.TryResize(MinimumWindowSize.Width, MinimumWindowSize.Height);
+                ConsoleWindow.TryResize(AppWindow.StartSize.Width, AppWindow.StartSize.Height);
             }
 
             // Before anything is shown, so that the first message is already translated
@@ -52,7 +49,7 @@ namespace LeagueAutoAccept
 
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
             var screens = new RootScreens();
-            var host = new ScreenHost(screens.Initializing, () => MinimumWindowSize);
+            var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
             var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen));
             AppStatus.Current = ui;
             Thread uiThread = ui.Start();

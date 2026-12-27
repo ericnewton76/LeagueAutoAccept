@@ -10,7 +10,7 @@ namespace LeagueAutoAccept.Screens
     internal sealed class ChatEditScreen : IScreen
     {
         private const int MaximumLength = 200;
-        private const int LineLength = 100;
+        private const int LongestLine = 100;
         private const int PointerWidth = 3;
 
         // Start of each button, counted from the start of the first
@@ -34,22 +34,26 @@ namespace LeagueAutoAccept.Screens
             var grid = new TextGrid(size);
             int top = grid.CenterRow - 2;
 
-            string firstLine = text.Substring(0, Math.Min(LineLength, text.Length));
-            string secondLine = text.Substring(firstLine.Length);
-            grid.WriteCentered(top, firstLine, Theme.Value);
-            grid.WriteCentered(top + 1, secondLine, Theme.Value);
+            int lineLength = Math.Min(LongestLine, size.Width - 2);
+            int row = top;
+            string line = text.Substring(0, Math.Min(lineLength, text.Length));
+            grid.WriteCentered(row, line, Theme.Value);
+            for (int start = lineLength; start < text.Length; start += lineLength)
+            {
+                line = text.Substring(start, Math.Min(lineLength, text.Length - start));
+                grid.WriteCentered(++row, line, Theme.Value);
+            }
+            Caret = new ScreenPosition((size.Width - line.Length) / 2 + line.Length, row);
 
-            string lastLine = secondLine.Length > 0 ? secondLine : firstLine;
-            Caret = new ScreenPosition(
-                (size.Width - lastLine.Length) / 2 + lastLine.Length,
-                secondLine.Length > 0 ? top + 1 : top);
+            // In the same place however much is typed
+            int buttonRow = top + (MaximumLength + lineLength - 1) / lineLength + 1;
 
             int left = (size.Width - ButtonColumns[^1] - Strings.Get(ButtonKeys[^1]).Length) / 2;
             for (int i = 0; i < ButtonKeys.Length; i++)
             {
-                grid.Write(left + ButtonColumns[i], top + 3, Strings.Get(ButtonKeys[i]), Theme.Label(i == selected));
+                grid.Write(left + ButtonColumns[i], buttonRow, Strings.Get(ButtonKeys[i]), Theme.Label(i == selected));
             }
-            grid.Write(left + ButtonColumns[selected] - PointerWidth, top + 3, "->", Theme.Pointer);
+            grid.Write(left + ButtonColumns[selected] - PointerWidth, buttonRow, "->", Theme.Pointer);
             return grid;
         }
 

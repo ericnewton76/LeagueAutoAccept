@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Terminal
 {
@@ -12,6 +13,12 @@ namespace LeagueAutoAccept.Terminal
     {
         /// <summary>Tells the app that it's already in its own window.</summary>
         internal const string InWindowArgument = "--in-window";
+
+        /// <summary>The size of a new window.</summary>
+        public static readonly Size StartSize = new(120, 30);
+
+        /// <summary>The smallest window that every screen fits in.</summary>
+        public static readonly Size MinimumSize = new(70, 20);
 
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 

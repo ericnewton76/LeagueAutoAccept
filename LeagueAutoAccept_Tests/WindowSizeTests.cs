@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LeagueAutoAccept;
+using LeagueAutoAccept.Screens;
+using LeagueAutoAccept.Terminal;
+using Spectre.Console;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace LeagueAutoAccept_Tests
+{
+    [Collection("Static state")]
+    public sealed class WindowSizeTests : IDisposable
+    {
+        private static readonly Size Minimum = AppWindow.MinimumSize;
+
+        private readonly ITestOutputHelper output;
+
+        public WindowSizeTests(ITestOutputHelper output)
+        {
+            this.output = output;
+            Strings.LoadLanguages();
+            Strings.CurrentLanguage = "en";
+        }
+
+        public void Dispose()
+        {
+            Strings.CurrentLanguage = "en";
+            Settings.Current.ChatMessages = new List<string>();
+        }
+
+        private string[] Draw(IScreen screen, int width, int height)
+        {
+            var grid = new GridConsole(width, height);
+            var host = new ScreenHost(screen, () => Minimum);
+            new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }).ProcessQueue(0);
+            output.WriteLine($"{width}x{height}\n" + string.Join('\n', grid.Lines));
+            return grid.Lines;
+        }
+
+        [Theory]
+        [InlineData(120, 30, 8)]
+        [InlineData(97, 25, 8)]
+        [InlineData(120, 24, 5)]
+        [InlineData(90, 40, 5)]
+        [InlineData(80, 24, 5)]
+        [InlineData(80, 20, 3)]
+        [InlineData(70, 40, 3)]
+        public void WhenTheWindowGetsSmaller_ThenTheBannerDoesToo(int width, int height, int bannerHeight)
+        {
+            string[] lines = Draw(new MainScreen(), width, height);
+
+            int first = Array.FindIndex(lines, line => line.Length > 0);
+            Assert.Equal(bannerHeight, lines.Skip(first).TakeWhile(line => line.Length > 0).Count());
+        }
+
+        [Theory]
+        [InlineData("en")]
+        [InlineData("pt-BR")]
+        public void WhenTheWindowHasTheMinimumSize_ThenTheWholeMainMenuFits(string language)
+        {
+            Strings.CurrentLanguage = language;
+            string[] lines = Draw(new MainScreen(), Minimum.Width, Minimum.Height);
+
+            Assert.Contains(lines, line => line.Contains("-> " + Strings.Get("select_primary_champion")));
+            Assert.Contains(lines, line => line.Contains(Strings.Get("enable_auto_accept")));
+            Assert.EndsWith(" Info", lines[^1]);
+            Assert.DoesNotContain(lines, line => line.Contains('~'));
+        }
+
+        [Theory]
+        [InlineData("en")]
+        [InlineData("pt-BR")]
+        public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits(string language)
+        {
+            Strings.CurrentLanguage = language;
+            foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
+            {
+                var grid = new GridConsole(Minimum.Width, Minimum.Height);
+                var host = new ScreenHost(menu, () => Minimum);
+                var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
+                ui.ProcessQueue(0);
+                int firstRow = Array.FindIndex(grid.Lines, line => line.Length > 0);
+                for (int i = 0; i < 11; i++)
+                {
+                    output.WriteLine(string.Join('\n', grid.Lines) + "\n----");
+                    Assert.Equal(firstRow, Array.FindIndex(grid.Lines, line => line.Length > 0));
+                    Assert.DoesNotContain(grid.Lines, line => line.Contains('~'));
+
+                    // Compared as words, because the lines are wrapped
+                    string shown = Words(string.Join(' ', grid.Lines));
+                    string label = grid.Lines.Single(line => line.Contains("->"));
+                    MenuItem item = menu.Items.Single(candidate => label.Contains("-> " + candidate.Label() + " "));
+                    Assert.Contains(Words(string.Join(' ', item.DescriptionKeys.Select(Strings.Get))), shown);
+
+                    ui.Post(() => host.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false)));
+                    ui.ProcessQueue(0);
+                }
+            }
+        }
+
+        private static string Words(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        [Fact]
+        public void WhenALongMessageIsEditedInTheSmallestWindow_ThenAllOfItAndTheButtonsAreShown()
+        {
+            string message = string.Concat(Enumerable.Range(0, 200).Select(i => (char)('a' + i % 26)));
+            Settings.Current.ChatMessages = new List<string> { message };
+
+            string[] lines = Draw(new ChatEditScreen(0), Minimum.Width, Minimum.Height);
+
+            Assert.Contains(message, string.Concat(lines.Select(line => line.Trim())));
+            Assert.Contains(lines, line => line.Contains("-> Save") && line.Contains("Cancel"));
+        }
+
+        [Fact]
+        public void WhenThereAreManyMessagesInTheSmallestWindow_ThenThePageLineDoesNotOverlap()
+        {
+            Settings.Current.ChatMessages = Enumerable.Range(0, 300).Select(i => "Message" + i).ToList();
+
+            string[] lines = Draw(new ChatListScreen(), Minimum.Width, Minimum.Height);
+
+            Assert.Matches(@"<- previous page +Current page: 1 / \d+ +next page ->", lines[^2]);
+        }
+
+        [Fact]
+        public void WhenTheInfoIsShownInTheSmallestWindow_ThenTheLastContributorFits()
+        {
+            string version = Updater.appVersion;
+            Updater.appVersion = "3.7";
+            string[] lines = Draw(new InfoScreen(), Minimum.Width, Minimum.Height);
+            Updater.appVersion = version;
+
+            Assert.Contains(lines, line => line.Contains("ericnewton76"));
+        }
+
+        [Theory]
+        [InlineData("a bc def", 4, new[] { "a bc", "def" })]
+        [InlineData("abcdef", 4, new[] { "abcd", "ef" })]
+        [InlineData("", 4, new[] { "" })]
+        public void WhenTextIsWrapped_ThenItBreaksBetweenWordsWherePossible(string text, int width, string[] expected)
+        {
+            Assert.Equal(expected, TextGrid.Wrap(text, width));
+        }
+    }
+}
