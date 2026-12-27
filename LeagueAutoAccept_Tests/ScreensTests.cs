@@ -28,7 +28,26 @@ namespace LeagueAutoAccept_Tests
             ui.ProcessQueue(0);
         }
 
-        public void Dispose() => ResetSettings();
+        public void Dispose()
+        {
+            AppStatus.Current = AppStatus.None;
+            MainLogic.setPhase("");
+            ResetSettings();
+        }
+
+        [Theory]
+        [InlineData("ChampSelect", "Champ select")]
+        [InlineData("SomethingNew", "SomethingNew")]
+        public void WhenThePhaseChanges_ThenItIsRedrawnBelowAutoAccept(string phase, string expected)
+        {
+            ClientChanges(true);
+            AppStatus.Current = ui;
+            MainLogic.setPhase(phase);
+            ui.ProcessQueue(0);
+
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("Enable auto accept"));
+            Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
+        }
 
         private static void ResetSettings()
         {
@@ -306,6 +325,27 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("Initializing", Shown);
         }
 
+        [Theory]
+        [InlineData("en", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("en", ConsoleKey.Y, 'Y', 1, false)]
+        [InlineData("en", ConsoleKey.N, 'n', 0, true)]
+        [InlineData("en", ConsoleKey.S, 's', 0, false)]
+        [InlineData("en", ConsoleKey.F1, '\0', 0, false)]
+        [InlineData("pt-BR", ConsoleKey.S, 's', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.N, 'N', 0, true)]
+        public void WhenALetterIsTypedAtTheExitPrompt_ThenItAnswersAtOnce(string language, ConsoleKey key, char character, int expectedExits, bool goesBack)
+        {
+            Strings.CurrentLanguage = language;
+            int exits = 0;
+            var prompt = new ExitScreen(() => exits++);
+            Open(prompt);
+            Assert.Contains(language == "en" ? "-> Yes (Y)" : "-> Sim (S)", SelectedRow);
+
+            Press(key, character: character);
+            Assert.Equal((expectedExits, goesBack), (exits, host.Current != prompt));
+        }
+
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
@@ -317,12 +357,17 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData("Label", "")]
-        [InlineData("Label", "value")]
-        [InlineData("Label", "a value that is far too long to fit in the row")]
-        public void WhenARowIsFormatted_ThenItIsExactlyAsWideAsAsked(string label, string value)
+        [InlineData("", "|Label ............. |")]
+        [InlineData("value", "|Label ........ value|")]
+        [InlineData("a value that is too long", "|Label .. a value th~|")]
+        public void WhenADottedRowIsWritten_ThenItIsExactlyAsWideAsAsked(string value, string expected)
         {
-            Assert.Equal(44, DottedRow.Format(label, value).Length);
+            var row = new TextGrid(new Size(22, 1));
+            row.Write(0, 0, "|");
+            row.Write(21, 0, "|");
+            row.WriteDotted(1, 0, 20, "Label", value, Style.Plain, Style.Plain);
+
+            Assert.Equal(expected, string.Concat(row.Render(null, 22).Select(segment => segment.Text)).TrimEnd('\n'));
         }
     }
 }

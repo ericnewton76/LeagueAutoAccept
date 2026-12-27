@@ -52,6 +52,9 @@ namespace LeagueAutoAccept.Terminal
 
         public void ClientClosed() => Post(() => clientChanged(false));
 
+        // Any action makes the screen redraw
+        public void Refresh() => Post(() => { });
+
         public IDisposable Show(params string[] lines)
         {
             var message = new StatusMessage(this, lines);

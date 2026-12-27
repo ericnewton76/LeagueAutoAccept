@@ -7,6 +7,8 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class InfoScreen : IScreen
     {
+        private const int RowWidth = 44;
+
         private readonly string[] contributors =
         {
             "IxPrumxI",
@@ -45,8 +47,8 @@ namespace LeagueAutoAccept.Screens
 
         private static void DrawRow(TextGrid grid, int row, string labelKey, string value)
         {
-            int column = (grid.Size.Width - DottedRow.MinimumWidth) / 2;
-            DottedRow.Draw(grid, column, row, DottedRow.MinimumWidth, Strings.Get(labelKey), value, Style.Plain, Theme.Value);
+            int column = (grid.Size.Width - RowWidth) / 2;
+            grid.WriteDotted(column, row, RowWidth, Strings.Get(labelKey), value, Style.Plain, Theme.Value);
         }
 
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)

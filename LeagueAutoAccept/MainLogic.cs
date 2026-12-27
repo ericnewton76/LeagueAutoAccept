@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Threading;
 
 namespace LeagueAutoAccept
@@ -11,6 +12,10 @@ namespace LeagueAutoAccept
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
         public static bool isAutoAcceptOn = false;
+        internal static bool isClientOpen = false;
+
+        /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
+        internal static string currentPhase { get; private set; } = "";
 
         private static bool pickedChamp = false;
         private static bool lockedChamp = false;
@@ -65,7 +70,7 @@ namespace LeagueAutoAccept
         {
             if (isAutoAcceptOn)
             {
-                var gameSessionResp = LeagueClients.Current.GetGameflowSession();
+                var gameSessionResp = getGameflowSession();
 
                 if (gameSessionResp.IsSuccess)
                 {
@@ -133,7 +138,31 @@ namespace LeagueAutoAccept
             }
             else
             {
-                sleep(10000);
+                // Only to show the phase
+                if (isClientOpen)
+                {
+                    getGameflowSession();
+                }
+                sleep(2000);
+            }
+        }
+
+        private static ClientResult<LCUTypes.LolGameflowSessionV1> getGameflowSession()
+        {
+            var session = LeagueClients.Current.GetGameflowSession();
+            // Without a lobby or game there is no session
+            bool isIdle = session.Status == HttpStatusCode.NotFound;
+            setPhase(session.IsSuccess ? session.Value.Phase : isIdle ? "None" : "");
+            return session;
+        }
+
+        internal static void setPhase(string phase)
+        {
+            phase ??= "";
+            if (phase != currentPhase)
+            {
+                currentPhase = phase;
+                AppStatus.Current.Refresh();
             }
         }
 

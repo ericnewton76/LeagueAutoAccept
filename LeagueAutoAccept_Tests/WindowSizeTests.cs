@@ -41,7 +41,8 @@ namespace LeagueAutoAccept_Tests
 
         [Theory]
         [InlineData(120, 30, 8)]
-        [InlineData(97, 25, 8)]
+        [InlineData(97, 26, 8)]
+        [InlineData(97, 25, 5)]
         [InlineData(120, 24, 5)]
         [InlineData(90, 40, 5)]
         [InlineData(80, 24, 5)]
@@ -65,8 +66,23 @@ namespace LeagueAutoAccept_Tests
 
             Assert.Contains(lines, line => line.StartsWith(Strings.Get("first_pick")) || line.Contains(" " + Strings.Get("first_pick")));
             Assert.Contains(lines, line => line.Contains(Strings.Get("enable_auto_accept")));
+            Assert.Contains(lines, line => line.Contains(Strings.Get("phase") + " .."));
             Assert.EndsWith(" Info", lines[^1]);
             Assert.DoesNotContain(lines, line => line.Contains('~'));
+        }
+
+        [Fact]
+        public void WhenTheWindowIsLargerThanTheMinimum_ThenThereIsAnEmptyLineAboveTheButtons()
+        {
+            for (int height = Minimum.Height; height <= 40; height++)
+            {
+                string[] lines = Draw(new MainScreen(), 120, height);
+
+                int phase = Array.FindIndex(lines, line => line.Contains("Phase .."));
+                int buttons = Array.FindIndex(lines, line => line.EndsWith(" Info"));
+                Assert.Contains("Enable auto accept", lines[phase - 1]);
+                Assert.Equal(height == Minimum.Height ? 1 : 2, buttons - phase);
+            }
         }
 
         [Theory]

@@ -25,11 +25,11 @@ namespace LeagueAutoAccept.Screens
             var grid = new TextGrid(size);
             int row = grid.CenterRow + 1;
             int yesColumn = grid.CenterColumn - 16;
-            int noColumn = grid.CenterColumn + 14;
+            int noColumn = grid.CenterColumn + 10;
 
             grid.WriteCentered(row - 2, Strings.Get("confirm_exit"), Theme.Notice);
-            grid.Write(yesColumn, row, Strings.Get("yes"), Theme.Label(noSelected == false));
-            grid.Write(noColumn, row, Strings.Get("no"), Theme.Label(noSelected));
+            grid.Write(yesColumn, row, LabelOf("yes", "yes_key"), Theme.Label(noSelected == false));
+            grid.Write(noColumn, row, LabelOf("no", "no_key"), Theme.Label(noSelected));
             grid.Write((noSelected ? noColumn : yesColumn) - 3, row, "->", Theme.Pointer);
             return grid;
         }
@@ -53,7 +53,26 @@ namespace LeagueAutoAccept.Screens
                 case ConsoleKey.Escape:
                     host.Back();
                     break;
+                default:
+                    if (IsAnswer(key.KeyChar, "yes_key", 'Y'))
+                    {
+                        exit();
+                    }
+                    else if (IsAnswer(key.KeyChar, "no_key", 'N'))
+                    {
+                        host.Back();
+                    }
+                    break;
             }
+        }
+
+        private static string LabelOf(string answerKey, string letterKey) => $"{Strings.Get(answerKey)} ({Strings.Get(letterKey)})";
+
+        // The English letters work in every language
+        private static bool IsAnswer(char typed, string letterKey, char englishLetter)
+        {
+            char letter = char.ToUpperInvariant(typed);
+            return letter == englishLetter || letter.ToString() == Strings.Get(letterKey);
         }
     }
 }
