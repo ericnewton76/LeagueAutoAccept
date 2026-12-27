@@ -15,10 +15,10 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 
 ## Features
 - Automatically accept queue
-- Pick a champion for the two roles you queue for, with two alternates for when it's banned or taken. If you get another role, you pick yourself
+- Pick a champion for the two roles you queue for, with two alternates for when it's banned or taken. If you get another role, you ban and pick yourself
 - Or choose picks for every role ("Show every role" in the settings)
 - Choose one of your own rune pages and summoner spells for each champion (junglers always get Smite)
-- Ban a champion, with a backup
+- Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it
 - Can instalock
 - Send a chat message when entering lobby
 

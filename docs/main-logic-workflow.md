@@ -84,7 +84,7 @@ flowchart TD
 
 **Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Any role" picks, and so do modes without roles.
 
-**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If League assigns another role, the player takes over: the app doesn't pick, and doesn't set runes or spells, not even Smite. It still bans and sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, there are picks for any role, or the two roles aren't known yet.
+**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If League assigns another role, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, there are picks or bans for any role, or the two roles aren't known yet.
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 
@@ -122,12 +122,12 @@ In Arena the order is therefore: configured crowd favourites, the "Any role" pic
 
 ### Banning a champion
 
-Bans only happen on the player's turn and never in the `PLANNING` phase.
+Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, a role without bans uses the ones for any role, and in a role that the player didn't queue for, the player bans.
 
 1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
-   - A teammate has picked or is showing the champion: the backup ban.
-   - Otherwise: the main ban.
+   - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none: no ban (id 0).
+   - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
 2. Lock in, immediately if `InstaBan` is on, or when the lock delay allows.
 
 ### Lock delay

@@ -47,8 +47,13 @@ namespace LeagueAutoAccept
         public Role? PrimaryRole;
         public Role? SecondaryRole;
 
-        public Choice Ban = new();
-        public Choice BackupBan = new();
+        // In order of priority
+        public List<Choice> TopBans = RolePicks.CreateBans();
+        public List<Choice> JungleBans = RolePicks.CreateBans();
+        public List<Choice> MiddleBans = RolePicks.CreateBans();
+        public List<Choice> BottomBans = RolePicks.CreateBans();
+        public List<Choice> SupportBans = RolePicks.CreateBans();
+        public List<Choice> AnyRoleBans = RolePicks.CreateBans();
 
         public bool Bravery;
         public bool BanCrowdFavourite;
@@ -87,6 +92,16 @@ namespace LeagueAutoAccept
             Role.Bottom => BottomPicks,
             Role.Support => SupportPicks,
             _ => AnyRolePicks
+        };
+
+        public List<Choice> BansFor(Role role) => role switch
+        {
+            Role.Top => TopBans,
+            Role.Jungle => JungleBans,
+            Role.Middle => MiddleBans,
+            Role.Bottom => BottomBans,
+            Role.Support => SupportBans,
+            _ => AnyRoleBans
         };
     }
 }

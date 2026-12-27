@@ -130,6 +130,14 @@ namespace LeagueAutoAccept
                     isComplete &= ReadFields(document.RootElement, oldPicks);
                     oldPicks.CopyTo(data);
                 }
+
+                // Every version with bans for each role writes the ones of all roles
+                if (document.RootElement.TryGetProperty("anyRoleBans", out _) == false)
+                {
+                    var oldBans = new OldBans();
+                    isComplete &= ReadFields(document.RootElement, oldBans);
+                    oldBans.CopyTo(data);
+                }
             }
             catch (JsonException ex)
             {
@@ -171,7 +179,7 @@ namespace LeagueAutoAccept
         }
 
         // The rest of the app counts on every choice having a name and an id, on five crowd favourites, on the
-        // same number of picks for every role, and on junglers having Smite
+        // same number of picks and bans for every role, and on junglers having Smite
         private static void RemoveNulls(SettingsData data)
         {
             data.ChatMessages.RemoveAll(string.IsNullOrEmpty);
@@ -182,6 +190,7 @@ namespace LeagueAutoAccept
                 .ToList();
 
             var allPicks = new List<ChampionPick>();
+            var allBans = new List<Choice>();
             foreach (Role role in Enum.GetValues<Role>())
             {
                 List<ChampionPick> picks = data.PicksFor(role);
@@ -196,12 +205,19 @@ namespace LeagueAutoAccept
                     picks[i].Spell2 ??= new Choice();
                 }
                 allPicks.AddRange(picks);
+
+                List<Choice> bans = data.BansFor(role);
+                bans.AddRange(RolePicks.CreateBans());
+                bans.RemoveRange(RolePicks.BanCount, bans.Count - RolePicks.BanCount);
+                for (int i = 0; i < bans.Count; i++)
+                {
+                    bans[i] ??= new Choice();
+                }
+                allBans.AddRange(bans);
             }
 
-            var choices = typeof(SettingsData).GetFields(BindingFlags.Public | BindingFlags.Instance)
-                .Where(field => field.FieldType == typeof(Choice))
-                .Select(field => (Choice)field.GetValue(data))
-                .Concat(data.CrowdFavourites)
+            var choices = data.CrowdFavourites
+                .Concat(allBans)
                 .Concat(allPicks.SelectMany(pick => new[] { pick.Champion, pick.Runes, pick.Spell1, pick.Spell2 }));
             foreach (Choice choice in choices)
             {

@@ -8,7 +8,7 @@ using Spectre.Console.Rendering;
 namespace LeagueAutoAccept.Screens
 {
     /// <summary>
-    /// The picks in a grid, with a column for each role that the player queues for, or for every role, and the other
+    /// The bans and picks in a grid, with a column for each role that the player queues for, or for every role, and the other
     /// settings below it. Each grid row is one menu item that acts on the selected role, so Up and Down work as in
     /// any menu.
     /// </summary>
@@ -24,6 +24,7 @@ namespace LeagueAutoAccept.Screens
 
         // In the order of the enum
         private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support", "role_any" };
+        private static readonly string[] BanKeys = { "first_ban", "second_ban" };
         private static readonly string[] PickKeys = { "first_pick", "second_pick", "third_pick" };
 
         private readonly IReadOnlyList<MenuItem> rows;
@@ -49,7 +50,7 @@ namespace LeagueAutoAccept.Screens
             this.buttons = buttons;
         }
 
-        private static int GridRows => RolePicks.Count * RowsPerPick;
+        private static int GridRows => RolePicks.BanCount + RolePicks.Count * RowsPerPick;
 
         private bool IsInGrid => SelectedIndex < GridRows;
 
@@ -62,7 +63,7 @@ namespace LeagueAutoAccept.Screens
             // An empty row above the buttons, which only the smallest window has no room for
             int gapAboveButtons = size.Height > AppWindow.MinimumSize.Height ? 1 : 0;
 
-            // The role names, the picks, the rows, the phase and the buttons
+            // The role names, the bans and picks, the rows, the phase and the buttons
             int menuHeight = 1 + GridRows + rows.Count + 1 + gapAboveButtons + 1;
             string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
 
@@ -70,8 +71,9 @@ namespace LeagueAutoAccept.Screens
             int spare = Math.Max(0, size.Height - banner.Length - 1 - menuHeight);
             int gapBelowGrid = Math.Min(spare, 1);
             spare -= gapBelowGrid;
-            int gapBetweenPicks = spare >= RolePicks.Count - 1 ? 1 : 0;
-            spare -= gapBetweenPicks * (RolePicks.Count - 1);
+            // Above every pick, so the first one separates the bans from the picks
+            int gapAbovePicks = spare >= RolePicks.Count ? 1 : 0;
+            spare -= gapAbovePicks * RolePicks.Count;
             int bannerGap = 1 + Math.Min(spare, BannerGap - 1);
             spare -= bannerGap - 1;
 
@@ -82,7 +84,7 @@ namespace LeagueAutoAccept.Screens
             }
             row += bannerGap;
 
-            row = DrawPicks(grid, row, gapBetweenPicks) + gapBelowGrid;
+            row = DrawGrid(grid, row, gapAbovePicks) + gapBelowGrid;
             var (left, width) = DrawRows(grid, rows, row);
 
             // Below auto accept, which is what acts on the phase
@@ -101,8 +103,8 @@ namespace LeagueAutoAccept.Screens
             return grid;
         }
 
-        /// <returns>The row below the picks.</returns>
-        private int DrawPicks(TextGrid grid, int top, int gapBetweenPicks)
+        /// <returns>The row below the bans and picks.</returns>
+        private int DrawGrid(TextGrid grid, int top, int gapAbovePicks)
         {
             Role[] roles = RolePicks.RolesToShow(Settings.Current);
             int selectedColumn = SelectedColumn(roles);
@@ -132,20 +134,18 @@ namespace LeagueAutoAccept.Screens
                 bool isSelectedRole = IsInGrid && column == selectedColumn;
                 grid.Write(cellLeft, top, Strings.Get(RoleKeys[(int)roles[column]]), isSelectedRole ? Theme.Selected : Theme.Heading);
 
-                List<ChampionPick> picks = Settings.Current.PicksFor(roles[column]);
                 for (int item = 0; item < GridRows; item++)
                 {
-                    int row = top + 1 + item + item / RowsPerPick * gapBetweenPicks;
+                    int gapsAbove = item < RolePicks.BanCount ? 0 : 1 + (item - RolePicks.BanCount) / RowsPerPick;
+                    int row = top + 1 + item + gapsAbove * gapAbovePicks;
                     bool isSelected = isSelectedRole && item == SelectedIndex;
                     if (i == 0)
                     {
                         grid.Write(left, row, Items[item].Label(), Theme.Label(IsSelected(Items[item])));
                     }
 
-                    ChampionPick pick = picks[item / RowsPerPick];
-                    string text = Fit(TextOf(pick, item % RowsPerPick), columnWidth - PointerWidth - 1);
-                    bool isMuted = text == Nothing || RolePicks.IsEmpty(pick);
-                    grid.Write(cellLeft, row, text, isSelected ? Theme.Selected : isMuted ? Theme.Muted : Theme.Value);
+                    var (text, isMuted) = CellOf(roles[column], item);
+                    grid.Write(cellLeft, row, Fit(text, columnWidth - PointerWidth - 1), isSelected ? Theme.Selected : isMuted ? Theme.Muted : Theme.Value);
                     if (isSelected)
                     {
                         grid.Write(cellLeft - PointerWidth, row, Pointer, Theme.Pointer);
@@ -154,6 +154,20 @@ namespace LeagueAutoAccept.Screens
                 }
             }
             return bottom;
+        }
+
+        private static (string Text, bool IsMuted) CellOf(Role role, int item)
+        {
+            if (item < RolePicks.BanCount)
+            {
+                Choice ban = Settings.Current.BansFor(role)[item];
+                return (NameOf(ban), ban.IsSelected == false);
+            }
+
+            int pickRow = item - RolePicks.BanCount;
+            ChampionPick pick = Settings.Current.PicksFor(role)[pickRow / RowsPerPick];
+            string text = TextOf(pick, pickRow % RowsPerPick);
+            return (text, text == Nothing || RolePicks.IsEmpty(pick));
         }
 
         private static string TextOf(ChampionPick pick, int part)
@@ -221,6 +235,12 @@ namespace LeagueAutoAccept.Screens
 
         private static IEnumerable<MenuItem> CreateGridItems(RoleSelection selection)
         {
+            for (int i = 0; i < RolePicks.BanCount; i++)
+            {
+                int index = i;
+                yield return MenuItem.Open(BanKeys[i], host => Pickers.Bans(Settings.Current.BansFor(selection.Get())[index]).Open(host));
+            }
+
             for (int i = 0; i < RolePicks.Count; i++)
             {
                 int index = i;
@@ -234,8 +254,6 @@ namespace LeagueAutoAccept.Screens
 
         private static List<MenuItem> CreateRows() => new()
         {
-            MenuItem.Open("select_a_ban", host => Pickers.Bans(Settings.Current.Ban).Open(host), () => Settings.Current.Ban.Name),
-            MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.Current.BackupBan).Open(host), () => Settings.Current.BackupBan.Name),
             MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),

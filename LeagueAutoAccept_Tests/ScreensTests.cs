@@ -65,6 +65,8 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.SecondaryRole = null;
             Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
             Settings.Current.AnyRolePicks = RolePicks.CreateDefault(Role.Any);
+            Settings.Current.JungleBans = RolePicks.CreateBans();
+            Settings.Current.AnyRoleBans = RolePicks.CreateBans();
             Settings.Current.CrowdFavourites[0] = new Choice();
             Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
             Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
@@ -202,7 +204,7 @@ namespace LeagueAutoAccept_Tests
         {
             ClientChanges(true);
             Press(ConsoleKey.UpArrow);
-            Assert.StartsWith("First pick", SelectedRow);
+            Assert.StartsWith("First ban", SelectedRow);
 
             Press(ConsoleKey.DownArrow, 50);
             Assert.EndsWith("-> Info", SelectedRow);
@@ -213,7 +215,7 @@ namespace LeagueAutoAccept_Tests
         {
             ClientChanges(true);
             Press(ConsoleKey.RightArrow);
-            Press(ConsoleKey.DownArrow, 3);
+            Press(ConsoleKey.DownArrow, 5);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
@@ -221,6 +223,28 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("Champion1", Settings.Current.JunglePicks[1].Champion.Name);
             Assert.False(Settings.Current.JunglePicks[0].Champion.IsSelected);
             Assert.Matches("^Second pick .*-> Champion1", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenBansArePicked_ThenTheyAreForTheSelectedRoleInOrder()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            for (int i = 1; i <= 2; i++)
+            {
+                // Past "Unselected" and "None"
+                Press(ConsoleKey.Enter);
+                Press(ConsoleKey.DownArrow, 1 + i);
+                Press(ConsoleKey.Enter);
+                Press(ConsoleKey.DownArrow);
+            }
+
+            Assert.All(Settings.Current.JungleBans, ban => Assert.True(ban.IsSelected));
+            Assert.NotEqual(Settings.Current.JungleBans[0].Id, Settings.Current.JungleBans[1].Id);
+            Assert.All(Settings.Current.AnyRoleBans, ban => Assert.False(ban.IsSelected));
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("First ban"));
+            Assert.Contains(Settings.Current.JungleBans[0].Name, grid.Lines[row]);
+            Assert.Contains(Settings.Current.JungleBans[1].Name, grid.Lines[row + 1]);
         }
 
         private string[] ShownRoles => grid.Lines
@@ -259,6 +283,7 @@ namespace LeagueAutoAccept_Tests
         {
             Settings.selectRoles(Role.Middle, Role.Top);
             ClientChanges(true);
+            Press(ConsoleKey.DownArrow, 2);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
@@ -277,7 +302,7 @@ namespace LeagueAutoAccept_Tests
             Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
             ClientChanges(true);
             Press(ConsoleKey.RightArrow);
-            Press(ConsoleKey.DownArrow, 2);
+            Press(ConsoleKey.DownArrow, 4);
             Press(ConsoleKey.Enter);
             Assert.Contains("Junglers always have Smite", Shown);
             Press(ConsoleKey.Enter);

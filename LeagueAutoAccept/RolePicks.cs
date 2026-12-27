@@ -37,6 +37,9 @@ namespace LeagueAutoAccept
         /// <summary>The first pick and its alternates, for when a champion is banned or taken.</summary>
         public const int Count = 3;
 
+        /// <summary>The first ban and its alternate, for when a champion is banned already or a teammate wants it.</summary>
+        public const int BanCount = 2;
+
         /// <param name="assignedPosition">The position as League names it, which is empty in modes without roles.</param>
         public static Role ParseRole(string assignedPosition) => assignedPosition?.ToLowerInvariant() switch
         {
@@ -47,6 +50,8 @@ namespace LeagueAutoAccept
             "utility" => Role.Support,
             _ => Role.Any
         };
+
+        public static List<Choice> CreateBans() => Enumerable.Range(0, BanCount).Select(_ => new Choice()).ToList();
 
         public static List<ChampionPick> CreateDefault(Role role)
         {
@@ -67,14 +72,15 @@ namespace LeagueAutoAccept
 
         /// <summary>
         /// Whether to use the picks of all roles, instead of only the two that the player queues for. Always so if
-        /// these aren't known yet, or if any role is chosen, in League (as Fill) or by having picks for it.
+        /// these aren't known yet, or if any role is chosen, in League (as Fill) or by having picks or bans for it.
         /// </summary>
         public static bool UsesEveryRole(SettingsData settings)
         {
             return settings.ShowEveryRole
                 || settings.PrimaryRole is null or Role.Any
                 || settings.SecondaryRole is null or Role.Any
-                || settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false);
+                || settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false)
+                || settings.AnyRoleBans.Any(ban => ban.IsSelected);
         }
 
         public static Role[] RolesToShow(SettingsData settings)
@@ -102,6 +108,18 @@ namespace LeagueAutoAccept
             }
             List<ChampionPick> picks = settings.PicksFor(role);
             return picks.Any(pick => IsEmpty(pick) == false) ? picks : settings.PicksFor(Role.Any);
+        }
+
+        /// <summary>The bans to use for a role, in order of priority. They follow the same rules as the picks.</summary>
+        public static IReadOnlyList<Choice> BansFor(SettingsData settings, Role role)
+        {
+            if (IsLeftToPlayer(settings, role))
+            {
+                return Array.Empty<Choice>();
+            }
+
+            List<Choice> bans = settings.BansFor(role);
+            return bans.Any(ban => ban.IsSelected) ? bans : settings.BansFor(Role.Any);
         }
 
         /// <summary>Whether nothing is chosen. Smite on its own doesn't count, because junglers always have it.</summary>

@@ -89,8 +89,8 @@ namespace LeagueAutoAccept
                 ["language"] = (data, value) => data.Language = value
             };
 
-            AddChoice(setters, "ban", data => data.Ban);
-            AddChoice(setters, "backupBan", data => data.BackupBan);
+            AddChoice(setters, "ban", data => data.AnyRoleBans[0]);
+            AddChoice(setters, "backupBan", data => data.AnyRoleBans[1]);
             for (int i = 0; i < SettingsData.CrowdFavouriteCount; i++)
             {
                 int index = i;

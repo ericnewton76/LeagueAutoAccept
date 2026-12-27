@@ -232,8 +232,8 @@ namespace LeagueAutoAccept_Tests
         [InlineData(Lux, Ahri)]
         public void WhenItIsMyTurnToBan_ThenAChampionThatATeammateWantsIsNotBanned(int teammate, int expected)
         {
-            settings.Ban = Chosen(Lux);
-            settings.BackupBan = Chosen(Ahri);
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.AnyRoleBans[1] = Chosen(Ahri);
             league.TeammateChampion = teammate;
             league.IsBanTurn = true;
             Poll();
@@ -245,7 +245,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenChampSelectIsStillInPlanning_ThenNothingIsBanned()
         {
-            settings.Ban = Chosen(Lux);
+            settings.AnyRoleBans[0] = Chosen(Lux);
             league.IsBanTurn = true;
             league.ChampSelectPhase = "PLANNING";
             Poll(2);

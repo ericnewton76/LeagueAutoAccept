@@ -13,6 +13,7 @@ namespace LeagueAutoAccept_Tests
         private const int Viego = 234;
         private const int Ahri = 103;
         private const int Lux = 99;
+        private const int Wukong = 62;
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly FakeLeagueClient league = new() { Spell1 = 4, Spell2 = 14 };
@@ -43,6 +44,10 @@ namespace LeagueAutoAccept_Tests
         {
             settings.InstantHover = false;
             settings.InstaLock = false;
+            settings.BanHoverDelay = 1500;
+            settings.TopBans = RolePicks.CreateBans();
+            settings.JungleBans = RolePicks.CreateBans();
+            settings.AnyRoleBans = RolePicks.CreateBans();
             settings.ShowEveryRole = false;
             settings.PrimaryRole = null;
             settings.SecondaryRole = null;
@@ -236,6 +241,81 @@ namespace LeagueAutoAccept_Tests
             league.Position = "top";
             Poll(2);
             AssertHas(Lux, 6, 14, 4);
+        }
+
+        private void ChooseBans()
+        {
+            settings.BanHoverDelay = -1;
+            settings.JungleBans[0].Set("Viego", Viego.ToString());
+            settings.JungleBans[1].Set("Wukong", Wukong.ToString());
+            settings.AnyRoleBans[0].Set("Lux", Lux.ToString());
+            league.IsBanTurn = true;
+        }
+
+        [Theory]
+        [InlineData("jungle", 0, 0, Viego)]
+        [InlineData("jungle", Viego, 0, Wukong)] // banned already
+        [InlineData("jungle", 0, Viego, Wukong)] // a teammate wants it
+        [InlineData("jungle", Viego, Wukong, 0)]
+        [InlineData("middle", 0, 0, Lux)]        // nothing chosen for the role
+        public void WhenItIsMyTurnToBan_ThenTheFirstUsableBanOfTheRoleIsUsed(string position, int banned, int teammate, int expected)
+        {
+            ChooseBans();
+            league.OtherBans.Add(banned);
+            league.TeammateChampion = teammate;
+            league.Position = position;
+            Poll(2);
+            Assert.Equal(expected, league.BannedChampion);
+        }
+
+        [Fact]
+        public void WhenTheHoveredBanIsBannedByAnotherPlayer_ThenTheNextOneIsUsed()
+        {
+            ChooseBans();
+            league.Position = "jungle";
+            Poll(2);
+            Assert.Equal(Viego, league.BannedChampion);
+
+            league.OtherBans.Add(Viego);
+            league.TimeLeft = 900;
+            Poll();
+            Assert.False(league.IsBanLocked);
+            Poll();
+            Assert.Equal((Wukong, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenThePlayerHoversAnotherBan_ThenItStays()
+        {
+            ChooseBans();
+            league.Position = "jungle";
+            Poll();
+            league.BannedChampion = Ahri;
+            league.OtherBans.Add(Viego);
+            Poll(2);
+            Assert.Equal(Ahri, league.BannedChampion);
+        }
+
+        [Fact]
+        public void WhenTheAssignedRoleWasNotQueuedFor_ThenThePlayerAlsoBans()
+        {
+            ChooseBans();
+            settings.AnyRoleBans[0].Set(Choice.NoName, Choice.NoId);
+            settings.TopBans[0].Set("Ahri", Ahri.ToString());
+            league.PrimaryRole = "MIDDLE";
+            league.SecondaryRole = "JUNGLE";
+            league.Position = "top";
+            Poll(2);
+            league.TimeLeft = 900;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            league.TimeLeft = 20000;
+            league.Position = "jungle";
+            Poll();
+            league.TimeLeft = 900;
+            Poll();
+            Assert.Equal((Viego, true), (league.BannedChampion, league.IsBanLocked));
         }
 
         [Fact]

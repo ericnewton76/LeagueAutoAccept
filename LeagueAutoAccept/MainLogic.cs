@@ -28,6 +28,7 @@ namespace LeagueAutoAccept
         private static Role? currentRole = null;
         // Whether the pick is only marked as done because no champion is chosen for the role
         private static bool leavesPickToPlayer = false;
+        private static bool leavesBanToPlayer = false;
         // Whose runes and spells are used, or null if that isn't known yet
         private static ChampionPick activePick = null;
 
@@ -258,6 +259,7 @@ namespace LeagueAutoAccept
                     pickedSpells = false;
                     currentRole = null;
                     leavesPickToPlayer = false;
+                    leavesBanToPlayer = false;
                     activePick = null;
                     sentChatMessages = false;
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
@@ -303,8 +305,10 @@ namespace LeagueAutoAccept
                         }
                         handlePlayerChampion(currentChampSelect.Value, picks, player?.ChampionId ?? 0);
                     }
-                    if (Settings.Current.Ban.Id == "0")
+                    var bans = RolePicks.BansFor(Settings.Current, role);
+                    if (bans.Any(ban => ban.IsSelected) == false)
                     {
+                        leavesBanToPlayer = true;
                         pickedBan = true;
                         lockedBan = true;
                     }
@@ -338,7 +342,7 @@ namespace LeagueAutoAccept
                     
                     if (isArena || !pickedChamp || !lockedChamp || !pickedBan || !lockedBan)
                     {
-                        handleChampSelectActions(currentChampSelect.Value, currentChampSelect.Value.LocalPlayerCellId, picks);
+                        handleChampSelectActions(currentChampSelect.Value, currentChampSelect.Value.LocalPlayerCellId, picks, bans);
                     }
                     if (!sentChatMessages)
                     {
@@ -357,7 +361,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        /// <summary>Starts over with the picks of another role, unless a champion is locked in already.</summary>
+        /// <summary>Starts over with the picks and bans of another role, except for what is locked in already.</summary>
         private static void handleRoleChange(Role role)
         {
             Log.Info("Role={0}", role);
@@ -369,6 +373,12 @@ namespace LeagueAutoAccept
                 lockedChamp = false;
                 leavesPickToPlayer = false;
                 activePick = null;
+            }
+            if (lockedBan == false || leavesBanToPlayer)
+            {
+                pickedBan = false;
+                lockedBan = false;
+                leavesBanToPlayer = false;
             }
         }
 
@@ -510,7 +520,7 @@ namespace LeagueAutoAccept
 
         }
 
-        internal static void handleChampSelectActions(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks)
+        internal static void handleChampSelectActions(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks, IReadOnlyList<Choice> bans)
         {
             // This logic skips modes that aren't draft
             if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0) return;
@@ -530,7 +540,7 @@ namespace LeagueAutoAccept
                         handlePickAction(actId, championId, ActIsInProgress, currentChampSelect, picks);
                         break;
                     case "ban":
-                        handleBanAction(actId, championId, ActIsInProgress, currentChampSelect);
+                        handleBanAction(actId, championId, ActIsInProgress, currentChampSelect, bans);
                         break;
                 }
             }
@@ -669,13 +679,33 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect)
+        /// <summary>The first ban that isn't banned already and that no teammate wants, or "0" if there is none.</summary>
+        private static string chooseBan(LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        {
+            return bans.FirstOrDefault(ban => ban.IsSelected
+                && isTeammateOnChampion(currentChampSelect, ban.Id) == false
+                && isChampionTaken(currentChampSelect, ParseId(ban.Id)) == false)?.Id ?? Choice.NoId;
+        }
+
+        private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
             string champSelectPhase = currentChampSelect.Timer.Phase;
 
             // make sure it's my turn to pick and that it is not the planning phase anymore
             if (ActIsInProgress == true && champSelectPhase != "PLANNING")
             {
+
+                string nextBan = chooseBan(currentChampSelect, bans);
+
+                // The hovered ban got banned or a teammate wants it now. One that the player chose instead stays.
+                int hoveredIndex = championId > 0 ? bans.ToList().FindIndex(ban => ParseId(ban.Id) == championId) : -1;
+                bool isHoveredUsable = hoveredIndex < 0 || chooseBan(currentChampSelect, new[] { bans[hoveredIndex] }) != Choice.NoId;
+                if (pickedBan && lockedBan == false && isHoveredUsable == false && nextBan != Choice.NoId)
+                {
+                    // Locks in on the next poll at the earliest, because championId is still the old one
+                    hoverChampion(actId, ParseId(nextBan), "ban");
+                    return;
+                }
 
                 if (!pickedBan)
                 {
@@ -685,24 +715,8 @@ namespace LeagueAutoAccept
                     if (currentTime - Settings.Current.BanHoverDelay > champSelectStart) // Check if enough time has passed since planning phase has started
                     {
                         // Ban none if the setting is disabled.
-                        bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(Settings.Current.Ban.Id);
-
-                        string banTargetId;
-                        if (dontBanCrowd)
-                        {
-                            banTargetId = "0";
-                        }
-                        else if (isTeammateOnChampion(currentChampSelect, Settings.Current.Ban.Id))
-                        {
-                            // Avoid banning a champion a teammate already picked or is intent on picking
-                            banTargetId = Settings.Current.BackupBan.Id;
-                        }
-                        else
-                        {
-                            banTargetId = Settings.Current.Ban.Id;
-                        }
-
-                        hoverChampion(actId, ParseId(banTargetId), "ban");
+                        bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(nextBan);
+                        hoverChampion(actId, dontBanCrowd ? 0 : ParseId(nextBan), "ban");
                     }
                 }
 

@@ -57,6 +57,8 @@ namespace LeagueAutoAccept_Tests
                     Spell2 = new Choice { Name = "Smite", Id = "11" }
                 };
             }
+            data.JungleBans[0].Set("Viego", "234");
+            data.JungleBans[1].Set("Wukong", "62");
             data.CrowdFavourites[4] = new Choice { Name = "Kai'Sa", Id = "145" };
 
             SettingsFile.Save(data);
@@ -67,7 +69,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(saved, File.ReadAllText(SettingsFile.FilePath));
             Assert.Contains("Kai'Sa", saved);
             Assert.Equal("Support runes", loaded.SupportPicks[2].Runes.Name);
-            Assert.Equal(data.Ban.Name, loaded.Ban.Name);
+            Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.False(File.Exists(SettingsFile.BeforeRolesPath));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
             Assert.True(loaded.InstaLock);
@@ -86,7 +88,7 @@ namespace LeagueAutoAccept_Tests
             Assert.False(data.InstaLock);
             Assert.True(data.InstaBan);
             Assert.Equal(10000, data.PickHoverDelay);
-            Assert.Equal("Teemo", data.Ban.Name);
+            Assert.Equal("Teemo", data.AnyRoleBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
         }
 
@@ -106,12 +108,13 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheFileHasNulls_ThenTheAppStillGetsUsableValues()
         {
             SettingsData data = SettingsFile.Parse(
-                """{ "ban": null, "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
+                """{ "ban": null, "topBans": [null, { "name": null }, { "name": "Teemo", "id": "17" }], "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
                 out _, out bool hasOldPicks);
 
-            Assert.Equal("Unselected", data.Ban.Name);
+            Assert.Equal("Unselected", data.AnyRoleBans[0].Name);
             Assert.False(hasOldPicks);
-            Assert.All(Enum.GetValues<Role>(), role => Assert.Equal(3, data.PicksFor(role).Count));
+            Assert.All(Enum.GetValues<Role>(), role => Assert.Equal((3, 2), (data.PicksFor(role).Count, data.BansFor(role).Count)));
+            Assert.All(data.TopBans, ban => Assert.Equal("Unselected", ban.Name));
             Assert.Equal("Unselected", data.TopPicks[1].Runes.Name);
             Assert.Equal("Unselected", data.TopPicks[1].Spell1.Name);
             Assert.Equal("Briar", data.JunglePicks[0].Champion.Name);
@@ -138,7 +141,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "Briar", "Viego", "Unselected" }, data.AnyRolePicks.Select(pick => pick.Champion.Name));
             Assert.Equal("Lethal", data.AnyRolePicks[0].Runes.Name);
             Assert.All(data.AnyRolePicks, pick => Assert.Equal("Flash", pick.Spell1.Name));
-            Assert.Equal("Teemo", data.Ban.Name);
+            Assert.Equal("Teemo", data.AnyRoleBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BeforeRolesPath));
 
             SettingsFile.Save(data);
@@ -158,8 +161,8 @@ namespace LeagueAutoAccept_Tests
             Assert.True(File.Exists(SettingsFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsFile.TextPaths[index]));
 
-            SettingsFile.Save(new SettingsData { Ban = new Choice { Name = "Teemo", Id = "17" } });
-            Assert.Equal("Teemo", SettingsFile.Load().Ban.Name);
+            SettingsFile.Save(new SettingsData { AnyRoleBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
+            Assert.Equal("Teemo", SettingsFile.Load().AnyRoleBans[0].Name);
         }
 
         [Fact]
@@ -203,7 +206,7 @@ namespace LeagueAutoAccept_Tests
             Choice[] read =
             {
                 data.AnyRolePicks[0].Champion, data.AnyRolePicks[0].Runes, data.AnyRolePicks[1].Champion, data.AnyRolePicks[1].Runes,
-                data.Ban, data.BackupBan, data.AnyRolePicks[0].Spell1, data.AnyRolePicks[1].Spell2
+                data.AnyRoleBans[0], data.AnyRoleBans[1], data.AnyRolePicks[0].Spell1, data.AnyRolePicks[1].Spell2
             };
             Assert.Equal(new[] { 0, 1, 2, 3, 8, 9, 10, 11 }.Select(i => $"n{i} {i + 1}"), read.Select(choice => $"{choice.Name} {choice.Id}"));
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
