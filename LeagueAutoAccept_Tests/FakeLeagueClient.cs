@@ -70,7 +70,10 @@ namespace LeagueAutoAccept_Tests
             Spell(4, "Flash", "CLASSIC", "ARAM"),
             Spell(11, "Smite", "CLASSIC"),
             Spell(14, "Ignite", "CLASSIC", "ARAM"),
-            Spell(32, "Mark", "ARAM")
+            Spell(32, "Mark", "ARAM"),
+            Spell(714, "Ignite", "JADE"),
+            Spell(74, "Flash", "JADE"),
+            Spell(711, "Smite", "JADE")
         };
 
         public static T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));

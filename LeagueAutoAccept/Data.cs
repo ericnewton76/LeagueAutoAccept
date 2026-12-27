@@ -210,5 +210,43 @@ namespace LeagueAutoAccept
             }
             return true;
         }
+
+        /// <summary>
+        /// The spells to choose from, with each name once. League lists some twice, with another id for modes like
+        /// League Classic. The one for normal games is used if there is one.
+        /// </summary>
+        public static List<spellList> uniqueSpells()
+        {
+            return spellsSorted.GroupBy(spell => spell.name, StringComparer.OrdinalIgnoreCase).Select(normalVersion).ToList();
+        }
+
+        /// <summary>The id of the same spell in normal games, or the given id if it isn't known.</summary>
+        public static int normalSpellId(int id, string name = null)
+        {
+            var versions = versionsOfSpell(id, name);
+            return versions.Count == 0 ? id : toId(normalVersion(versions));
+        }
+
+        /// <param name="name">Only used if the id isn't known, because names are in the language of the client.</param>
+        /// <returns>The id of the same spell in a game mode, or 0 if the mode doesn't have it.</returns>
+        public static int spellIdForMode(int id, string name, string gameMode)
+        {
+            return versionsOfSpell(id, name).Where(spell => spell.gameModes.Contains(gameMode)).Select(toId).DefaultIfEmpty(0).Min();
+        }
+
+        private static List<spellList> versionsOfSpell(int id, string name)
+        {
+            string knownName = spellsSorted.FirstOrDefault(spell => spell.id == id.ToString())?.name ?? name;
+            return id == 0
+                ? new List<spellList>()
+                : spellsSorted.Where(spell => string.Equals(spell.name, knownName, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        private static spellList normalVersion(IEnumerable<spellList> versions)
+        {
+            return versions.OrderByDescending(spell => spell.gameModes.Contains("CLASSIC")).ThenBy(toId).First();
+        }
+
+        private static int toId(spellList spell) => int.TryParse(spell.id, out int id) ? id : int.MaxValue;
     }
 }

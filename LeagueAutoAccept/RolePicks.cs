@@ -168,7 +168,8 @@ namespace LeagueAutoAccept
         /// </summary>
         public static void Select(Choice slot, Choice otherSlot, string name, string id, bool needsSmite)
         {
-            bool isInOtherSlot = id != Choice.NoId && id == otherSlot.Id;
+            // Also by name, because the other slot can have the same spell with the id of another game mode
+            bool isInOtherSlot = id != Choice.NoId && (id == otherSlot.Id || name == otherSlot.Name);
             bool isSmiteLost = needsSmite && slot.Id == SmiteId && id != SmiteId;
             if (isInOtherSlot || isSmiteLost)
             {

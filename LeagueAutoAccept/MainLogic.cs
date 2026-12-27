@@ -442,11 +442,14 @@ namespace LeagueAutoAccept
                 return;
             }
 
-            wanted1 = isSpellAvailable(wanted1.ToString(), gameMode) ? wanted1 : 0;
-            wanted2 = isSpellAvailable(wanted2.ToString(), gameMode) ? wanted2 : 0;
-            bool needsSmite = role == Role.Jungle && isSpellAvailable(SummonerSpells.SmiteId, gameMode);
+            // Worked out with the ids of normal games, because the same spell can have another id in this mode
+            wanted1 = normalIdIfAvailable(activePick.Spell1, gameMode);
+            wanted2 = normalIdIfAvailable(activePick.Spell2, gameMode);
+            bool needsSmite = role == Role.Jungle && Data.spellIdForMode(ParseId(SummonerSpells.SmiteId), null, gameMode) != 0;
             var (current1, current2) = (player?.Spell1Id ?? 0, player?.Spell2Id ?? 0);
-            var (spell1, spell2) = SummonerSpells.Resolve(wanted1, wanted2, current1, current2, needsSmite);
+            var (normal1, normal2) = SummonerSpells.Resolve(wanted1, wanted2, Data.normalSpellId(current1), Data.normalSpellId(current2), needsSmite);
+            int spell1 = idInMode(normal1, gameMode);
+            int spell2 = idInMode(normal2, gameMode);
             if (spell1 == current1 && spell2 == current2)
             {
                 pickedSpells = true;
@@ -458,9 +461,17 @@ namespace LeagueAutoAccept
             pickedSpells = LeagueClients.Current.SelectSpells(spell1 > 0 ? (ulong)spell1 : null, spell2 > 0 ? (ulong)spell2 : null);
         }
 
-        internal static bool isSpellAvailable(string spellId, string gameMode)
+        /// <returns>0 if the spell isn't chosen, or if the game mode doesn't have it.</returns>
+        private static int normalIdIfAvailable(Choice spell, string gameMode)
         {
-            return Data.spellsSorted.Any(spell => spell.id == spellId && spell.gameModes.Contains(gameMode));
+            int id = ParseId(spell.Id);
+            return Data.spellIdForMode(id, spell.Name, gameMode) == 0 ? 0 : Data.normalSpellId(id, spell.Name);
+        }
+
+        private static int idInMode(int normalId, string gameMode)
+        {
+            int id = Data.spellIdForMode(normalId, null, gameMode);
+            return id == 0 ? normalId : id;
         }
 
         private static void handleChampSelectChat(string chatId)

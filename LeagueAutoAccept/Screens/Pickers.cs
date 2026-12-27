@@ -29,7 +29,7 @@ namespace LeagueAutoAccept.Screens
             Name = spell => spell.name,
             IsLoaded = () => Data.spellsSorted.Count > 0,
             Load = Data.loadSpellsList,
-            Items = () => Data.spellsSorted.Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
+            Items = () => Data.uniqueSpells().Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
             FailedKey = "failed_load_spells"
         }, spell => Settings.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
 

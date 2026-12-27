@@ -151,6 +151,8 @@ Once `ChatMessagesDelay` has passed and the champ select chat room exists, each 
 
 Both spells are set with one request, because League refuses the same spell twice. It is retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell that isn't configured or isn't available in the game mode leaves the current one alone.
 
+League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
+
 If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash.
 
 ### Pick order swap

@@ -166,6 +166,39 @@ namespace LeagueAutoAccept_Tests
             AssertHas(0, 5, 11, 4);
         }
 
+        [Theory]
+        [InlineData("CLASSIC", 74, 714, 4UL, 14UL)]
+        [InlineData("JADE", 4, 14, 74UL, 714UL)]
+        [InlineData("JADE", 74, 714, 74UL, 714UL)]
+        [InlineData("ARAM", 14, 74, 14UL, 4UL)]
+        public void WhenASpellHasAnotherIdInTheGameMode_ThenThatOneIsUsed(string gameMode, int saved1, int saved2, ulong spell1, ulong spell2)
+        {
+            Choose(settings.MiddlePicks[0], Ahri, runes: 3, saved1, saved2);
+            league.Position = "middle";
+            (league.Spell1, league.Spell2) = (0, 0);
+            Poll(2, gameMode);
+            AssertHas(Ahri, 3, spell1, spell2);
+        }
+
+        [Fact]
+        public void WhenAJunglerHasTheSpellsOfAnotherMode_ThenSmiteIsTheOneOfThatModeAndFlashIsKept()
+        {
+            Choose(settings.JunglePicks[0], Briar, runes: 1, spell1: 0, spell2: 11);
+            league.Position = "jungle";
+            (league.Spell1, league.Spell2) = (714, 74);
+            Poll(2, "JADE");
+            AssertHas(Briar, 1, 74, 711);
+        }
+
+        [Fact]
+        public void WhenTheSavedIdIsNotKnown_ThenTheSpellIsFoundByName()
+        {
+            settings.MiddlePicks[0].Spell1.Set("Smite", "9999");
+            league.Position = "middle";
+            Poll(2);
+            AssertHas(Ahri, 3, 11, 14);
+        }
+
         [Fact]
         public void WhenTheModeHasNoRoles_ThenThePicksForAnyRoleAreUsed()
         {
