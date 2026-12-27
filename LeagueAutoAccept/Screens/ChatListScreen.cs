@@ -20,7 +20,7 @@ namespace LeagueAutoAccept.Screens
 
         public ScreenPosition? Caret => null;
 
-        private static int RowCount => Config.chatMessages.Count + 1;
+        private static int RowCount => Config.Current.ChatMessages.Count + 1;
 
         public void Open(ScreenHost host)
         {
@@ -36,7 +36,7 @@ namespace LeagueAutoAccept.Screens
             selected = Math.Min(selected, RowCount - 1);
 
             var grid = new TextGrid(size);
-            List<string> messages = Config.chatMessages;
+            List<string> messages = Config.Current.ChatMessages;
             int page = selected / rowsPerPage;
             int first = page * rowsPerPage;
             int end = Math.Min(RowCount, first + rowsPerPage);

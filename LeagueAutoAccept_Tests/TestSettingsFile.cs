@@ -7,15 +7,18 @@ namespace LeagueAutoAccept_Tests
 {
     internal static class TestSettingsFile
     {
-        public static readonly string Path = System.IO.Path.Combine(
-            System.IO.Path.GetTempPath(), "LeagueAutoAccept_Tests." + Guid.NewGuid().ToString("N") + ".txt");
+        private static readonly string Folder = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "LeagueAutoAccept_Tests." + Guid.NewGuid().ToString("N"));
 
-        /// <summary>Runs before any test, so that none can ever touch the real settings file.</summary>
+        public static readonly string Path = System.IO.Path.Combine(Folder, "LeagueAutoAccept.settings.json");
+
+        /// <summary>Runs before any test, so that none can ever touch the real settings files.</summary>
         [ModuleInitializer]
         internal static void Redirect()
         {
-            Settings.configPath = Path;
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => File.Delete(Path);
+            Directory.CreateDirectory(Folder);
+            SettingsFile.folder = Folder;
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => Directory.Delete(Folder, recursive: true);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace LeagueAutoAccept.Screens
         public ChatEditScreen(int index)
         {
             this.index = index;
-            text = index < Config.chatMessages.Count ? Config.chatMessages[index] : "";
+            text = index < Config.Current.ChatMessages.Count ? Config.Current.ChatMessages[index] : "";
         }
 
         public ScreenPosition? Caret { get; private set; }
@@ -87,11 +87,10 @@ namespace LeagueAutoAccept.Screens
             }
         }
 
-        // Keys such as F1, Home or Tab don't type anything visible, and the separator would split
-        // the message in two when the settings are loaded again
+        // Keys such as F1, Home or Tab don't type anything visible
         private static bool CanType(char character)
         {
-            return char.IsControl(character) == false && character != Config.ChatMessageSeparator;
+            return char.IsControl(character) == false;
         }
 
         private void PressButton()
