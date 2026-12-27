@@ -55,7 +55,7 @@ namespace LeagueAutoAccept
                         TryApplyClientLanguage();
 
                         // Check if preload data was enabled last time
-                        if (Settings.preloadData)
+                        if (Settings.Current.PreloadData)
                         {
                             bool championsLoaded = Data.loadChampionsList(AppStatus.Current);
                             bool spellsLoaded = Data.loadSpellsList(AppStatus.Current);
@@ -69,7 +69,7 @@ namespace LeagueAutoAccept
                                 }
                             }
                         }
-                        if (Settings.shouldAutoAcceptbeOn)
+                        if (Settings.Current.AutoAcceptOn)
                         {
                             MainLogic.isAutoAcceptOn = true;
                         }
@@ -339,7 +339,7 @@ namespace LeagueAutoAccept
 
         private static void TryApplyClientLanguage()
         {
-            if (!Settings.languageAutoDetectPending)
+            if (Settings.Current.Language != null)
                 return;
 
             try
@@ -356,14 +356,7 @@ namespace LeagueAutoAccept
                 if (matched == null)
                     return;
 
-                Settings.currentLanguage = matched;
-                Strings.CurrentLanguage = matched;
-                Settings.languageAutoDetectPending = false;
-
-                if (Settings.saveSettings)
-                {
-                    Settings.settingsSave();
-                }
+                Settings.selectLanguage(matched);
             }
             catch (Exception ex)
             {

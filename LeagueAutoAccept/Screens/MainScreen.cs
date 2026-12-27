@@ -61,20 +61,20 @@ namespace LeagueAutoAccept.Screens
 
         private static List<MenuItem> CreateRows() => new()
         {
-            MenuItem.Open("select_primary_champion", host => Pickers.Champions(Settings.currentChamp).Open(host), () => Settings.currentChamp[0]),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.currentChampRunes).Open(host), () => Settings.currentChampRunes[0]),
-            MenuItem.Open("primary_backup_champion", host => Pickers.Champions(Settings.currentBackupChamp).Open(host), () => Settings.currentBackupChamp[0]),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.currentBackupChampRunes).Open(host), () => Settings.currentBackupChampRunes[0]),
-            MenuItem.Open("select_secondary_champion", host => Pickers.Champions(Settings.secondaryChamp).Open(host), () => Settings.secondaryChamp[0]),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.secondaryChampRunes).Open(host), () => Settings.secondaryChampRunes[0]),
-            MenuItem.Open("secondary_backup_champion", host => Pickers.Champions(Settings.secondaryBackupChamp).Open(host), () => Settings.secondaryBackupChamp[0]),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.secondaryBackupChampRunes).Open(host), () => Settings.secondaryBackupChampRunes[0]),
-            MenuItem.Open("select_a_ban", host => Pickers.Bans(Settings.currentBan).Open(host), () => Settings.currentBan[0]),
-            MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.currentBackupBan).Open(host), () => Settings.currentBackupBan[0]),
-            MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.currentSpell1).Open(host), () => Settings.currentSpell1[0]),
-            MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.currentSpell2).Open(host), () => Settings.currentSpell2[0]),
+            MenuItem.Open("select_primary_champion", host => Pickers.Champions(Settings.Current.PrimaryChampion).Open(host), () => Settings.Current.PrimaryChampion.Name),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.PrimaryRunes).Open(host), () => Settings.Current.PrimaryRunes.Name),
+            MenuItem.Open("primary_backup_champion", host => Pickers.Champions(Settings.Current.PrimaryBackupChampion).Open(host), () => Settings.Current.PrimaryBackupChampion.Name),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.PrimaryBackupRunes).Open(host), () => Settings.Current.PrimaryBackupRunes.Name),
+            MenuItem.Open("select_secondary_champion", host => Pickers.Champions(Settings.Current.SecondaryChampion).Open(host), () => Settings.Current.SecondaryChampion.Name),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.SecondaryRunes).Open(host), () => Settings.Current.SecondaryRunes.Name),
+            MenuItem.Open("secondary_backup_champion", host => Pickers.Champions(Settings.Current.SecondaryBackupChampion).Open(host), () => Settings.Current.SecondaryBackupChampion.Name),
+            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.SecondaryBackupRunes).Open(host), () => Settings.Current.SecondaryBackupRunes.Name),
+            MenuItem.Open("select_a_ban", host => Pickers.Bans(Settings.Current.Ban).Open(host), () => Settings.Current.Ban.Name),
+            MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.Current.BackupBan).Open(host), () => Settings.Current.BackupBan.Name),
+            MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.Current.Spell1).Open(host), () => Settings.Current.Spell1.Name),
+            MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.Current.Spell2).Open(host), () => Settings.Current.Spell2.Name),
             MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
-                ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count
+                ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),
             MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", () => MainLogic.isAutoAcceptOn, Settings.toggleAutoAcceptSetting)
         };

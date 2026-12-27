@@ -32,17 +32,17 @@ namespace LeagueAutoAccept_Tests
 
         private static void ResetSettings()
         {
-            Assert.Equal(TestSettingsFile.Path, Settings.configPath);
+            Assert.Equal(TestSettingsFile.Path, SettingsFile.FilePath);
             File.Delete(TestSettingsFile.Path);
             Settings.saveSettings = false;
-            Settings.preloadData = false;
-            Settings.disableUpdateCheck = false;
-            Settings.banCrowdFavourite = false;
-            Settings.pickStartHoverDelay = 10000;
-            Settings.banStartlockDelay = 999999999;
-            Settings.currentLanguage = "en";
-            Settings.crowdFavouraiteChamp1 = new[] { "Unselected", "0" };
-            Settings.currentChampRunes = new[] { "Unselected", "0" };
+            Settings.Current.PreloadData = false;
+            Settings.Current.DisableUpdateCheck = false;
+            Settings.Current.BanCrowdFavourite = false;
+            Settings.Current.PickHoverDelay = 10000;
+            Settings.Current.BanLockDelayStart = 999999999;
+            Settings.Current.Language = "en";
+            Settings.Current.CrowdFavourites[0] = new Choice();
+            Settings.Current.PrimaryRunes = new Choice();
             Data.champsSorted = Enumerable.Range(1, 30)
                 .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
                 .ToList();
@@ -121,12 +121,12 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.True(Settings.saveSettings);
-            Assert.Contains("preloadData:True", File.ReadAllText(TestSettingsFile.Path));
+            Assert.Contains("\"preloadData\": true", File.ReadAllText(TestSettingsFile.Path));
             Assert.Equal(2, grid.Lines.Count(line => line.EndsWith(" Yes")));
 
             Press(ConsoleKey.UpArrow);
             Press(ConsoleKey.Enter);
-            Assert.False(Settings.preloadData);
+            Assert.False(Settings.Current.PreloadData);
             Assert.False(File.Exists(TestSettingsFile.Path));
             Assert.DoesNotContain(" Yes", Shown);
         }
@@ -141,7 +141,7 @@ namespace LeagueAutoAccept_Tests
 
             Settings.saveSettings = true;
             Press(ConsoleKey.Enter);
-            Assert.Contains("banCrowdFavourite:False", File.ReadAllText(TestSettingsFile.Path));
+            Assert.Contains("\"banCrowdFavourite\": false", File.ReadAllText(TestSettingsFile.Path));
         }
 
         [Fact]
@@ -150,11 +150,11 @@ namespace LeagueAutoAccept_Tests
             Open(Menus.Delays());
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
-            Assert.Equal(100005, Settings.pickStartHoverDelay);
+            Assert.Equal(100005, Settings.Current.PickHoverDelay);
             Assert.EndsWith(". 100005", SelectedRow);
 
             Press(ConsoleKey.Backspace, 7, '\b');
-            Assert.Equal(0, Settings.pickStartHoverDelay);
+            Assert.Equal(0, Settings.Current.PickHoverDelay);
         }
 
         [Fact]
@@ -166,7 +166,7 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
 
-            Assert.Equal("pt-BR", Settings.currentLanguage);
+            Assert.Equal("pt-BR", Settings.Current.Language);
             Assert.StartsWith("-> Idioma", SelectedRow);
             Assert.EndsWith("Português (Brasil)", SelectedRow);
         }
@@ -263,7 +263,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
-            Settings.currentChampRunes[0] = new string('x', 80);
+            Settings.Current.PrimaryRunes.Name = new string('x', 80);
             ClientChanges(true);
 
             string row = grid.Lines.Single(line => line.Contains("xxx")).Trim();

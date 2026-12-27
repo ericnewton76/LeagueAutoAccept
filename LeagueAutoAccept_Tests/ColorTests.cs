@@ -16,8 +16,8 @@ namespace LeagueAutoAccept_Tests
     {
         private static readonly Size WindowSize = new(120, 30);
 
-        private readonly bool banCrowdFavourite = Settings.banCrowdFavourite;
-        private readonly string[] crowdFavourite = Settings.crowdFavouraiteChamp1;
+        private readonly bool banCrowdFavourite = Settings.Current.BanCrowdFavourite;
+        private readonly Choice crowdFavourite = Settings.Current.CrowdFavourites[0];
 
         public ColorTests()
         {
@@ -27,8 +27,8 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            Settings.banCrowdFavourite = banCrowdFavourite;
-            Settings.crowdFavouraiteChamp1 = crowdFavourite;
+            Settings.Current.BanCrowdFavourite = banCrowdFavourite;
+            Settings.Current.CrowdFavourites[0] = crowdFavourite;
         }
 
         private static List<Segment> SegmentsOf(IRenderable content)
@@ -59,7 +59,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenASettingIsOnOrOff_ThenItsValueHasTheMatchingColor(bool isOn)
         {
-            Settings.banCrowdFavourite = isOn;
+            Settings.Current.BanCrowdFavourite = isOn;
 
             Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", Menus.Arena()).Last().Style);
         }
@@ -67,10 +67,10 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAChampionIsChosen_ThenItsNameIsNotMutedAnymore()
         {
-            Settings.crowdFavouraiteChamp1 = new[] { "Unselected", "0" };
+            Settings.Current.CrowdFavourites[0] = new Choice();
             Assert.Equal(Theme.Muted, RowWith("Crowd favourite 1st", Menus.Arena()).Last().Style);
 
-            Settings.crowdFavouraiteChamp1 = new[] { "Teemo", "17" };
+            Settings.Current.CrowdFavourites[0] = new Choice { Name = "Teemo", Id = "17" };
             Segment value = RowWith("Crowd favourite 1st", Menus.Arena()).Last();
             Assert.Equal("Teemo", value.Text);
             Assert.Equal(Theme.Value, value.Style);

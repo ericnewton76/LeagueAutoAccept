@@ -15,7 +15,7 @@ flowchart TD
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
     Ok -- "no" --> Wait["Sleep 1 s"]
-    Ok -- "yes" --> Restart["handleQueueRestart<br/>if autoRestartQueue is on"]
+    Ok -- "yes" --> Restart["handleQueueRestart<br/>if AutoRestartQueue is on"]
     Restart --> Phase{"Phase?"}
     Phase -- "Matchmaking" --> Cancel["handleMatchmakingCancel"]
     Phase -- "ReadyCheck" --> Accept["handleMatchmakingAccept"]
@@ -44,9 +44,9 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 
 ## Queue handling
 
-**Restarting a long queue** (`handleQueueRestart`, setting `autoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `queueMaxTime`, it cancels the search, starts a new one and resets the timer.
+**Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTime`, it cancels the search, starts a new one and resets the timer.
 
-**After a dodge** (setting `cancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
+**After a dodge** (setting `CancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
 
 | Phase | Setting off | Setting on, after a dodge | Setting on, normal queue |
 |---|---|---|---|
@@ -103,12 +103,12 @@ flowchart TD
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
     L -- "yes" --> M["Hover bravery, id -3"]
     L -- "no" --> N
-    M --> N{"instaLock on?"}
+    M --> N{"InstaLock on?"}
     N -- "yes" --> O["Lock in"]
     N -- "no" --> P["Lock in when the lock delay allows"]
 ```
 
-It is time to hover when any of these is true: `instantHover` is on, the champ select phase is no longer `PLANNING`, or `pickStartHoverDelay` has passed.
+It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelay` has passed.
 
 If neither can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
@@ -118,18 +118,18 @@ In Arena the order is therefore: configured crowd favourites, main champion, bac
 
 Bans only happen on the player's turn and never in the `PLANNING` phase.
 
-1. Once `banStartHoverDelay` has passed since champ select started, choose the target and hover it:
-   - In Arena with `banCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
+1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
+   - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
    - A teammate has picked or is showing the champion: the backup ban.
    - Otherwise: the main ban.
-2. Lock in, immediately if `instaBan` is on, or when the lock delay allows.
+2. Lock in, immediately if `InstaBan` is on, or when the lock delay allows.
 
 ### Lock delay
 
 `checkLockDelay` locks in when either condition is true, using the client's timer for the current phase:
 
-- Time elapsed is at least `pickStartlockDelay` or `banStartlockDelay`
-- Time remaining is at most `pickEndlockDelay` or `banEndlockDelay`
+- Time elapsed is at least `PickLockDelayStart` or `BanLockDelayStart`
+- Time remaining is at most `PickLockDelayEnd` or `BanLockDelayEnd`
 
 The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
 
@@ -137,7 +137,7 @@ With the defaults (start 999999999 ms, end 1000 ms), it locks in during the last
 
 ### Chat messages
 
-Once `chatMessagesDelay` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
+Once `ChatMessagesDelay` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
 
 ### Summoner spells
 
@@ -145,7 +145,7 @@ Each spell is set with one request and retried on the next poll if that fails. T
 
 ### Pick order swap
 
-`handlePickOrderSwap` runs after `handleChampSelect` when `autoPickOrderTrade` is on and the champion isn't locked. It accepts any ongoing swap that another player started, then clears it.
+`handlePickOrderSwap` runs after `handleChampSelect` when `AutoPickOrderTrade` is on and the champion isn't locked. It accepts any ongoing swap that another player started, then clears it.
 
 ## API calls
 
@@ -168,7 +168,7 @@ Each spell is set with one request and retried on the next poll if that fails. T
 Found while tracing the code. None has been reproduced in a live client.
 
 1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
-2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `instaBan` on, it also tries to lock before the hover delay has passed.
+2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `InstaBan` on, it also tries to lock before the hover delay has passed.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
 5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 215).

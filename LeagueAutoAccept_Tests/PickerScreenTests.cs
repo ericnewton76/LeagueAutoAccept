@@ -322,18 +322,18 @@ namespace LeagueAutoAccept_Tests
                 new() { name = "Special Jinx", id = "10222" },
                 new() { name = "Jinx", id = "222" }
             };
-            string[] ban = { "Unselected", "0" };
+            var ban = new Choice();
 
             ui.Post(() => Pickers.Bans(ban).Open(host));
             Type("jinx");
             Assert.DoesNotContain("Special", Shown);
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "Jinx", "222" }, ban);
+            Assert.Equal(("Jinx", "222"), (ban.Name, ban.Id));
 
             ui.Post(() => Pickers.Bans(ban).Open(host));
             Type("none");
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "None", "-1" }, ban);
+            Assert.Equal(("None", "-1"), (ban.Name, ban.Id));
         }
 
         [Fact]
@@ -345,7 +345,7 @@ namespace LeagueAutoAccept_Tests
                 new() { name = "Jinx", id = "222", free = true }
             };
 
-            ui.Post(() => Pickers.Champions(new string[2]).Open(host));
+            ui.Post(() => Pickers.Champions(new Choice()).Open(host));
             ui.ProcessQueue(0);
 
             Assert.StartsWith("-> Unselected", grid.Lines[0]);
@@ -357,14 +357,15 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAChoiceIsMade_ThenItIsWrittenToTheFileOnlyWhileSavingIsOn()
         {
-            string[] original = (string[])Settings.currentBan.Clone();
-            Settings.select(Settings.currentBan, "Jinx", "222");
+            Choice original = Settings.Current.Ban;
+            Settings.Current.Ban = new Choice();
+            Settings.select(Settings.Current.Ban, "Jinx", "222");
             Assert.False(File.Exists(TestSettingsFile.Path));
 
             Settings.saveSettings = true;
-            Settings.select(Settings.currentBan, "Ahri", "103");
+            Settings.select(Settings.Current.Ban, "Ahri", "103");
             string saved = File.ReadAllText(TestSettingsFile.Path);
-            Settings.currentBan = original;
+            Settings.Current.Ban = original;
 
             Assert.Contains("Ahri", saved);
             Assert.Contains("103", saved);
