@@ -98,6 +98,8 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 
 ## Phase 4: auto-accept logic and LCU client
 
+Steps 4.3 and 4.4, and the rest of 1.2, are planned in `todo/league-client-abstraction-dec2026.md`.
+
 - [ ] 4.1 Group the per-champ-select flags in `MainLogic` (`pickedChamp`, `lockedChamp`, `pickedBan`, ...) into one state object that is replaced when the chat room changes. Use an array for the crowd favourite ids.
 - [ ] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select.
 - [ ] 4.3 Merge the copy-pasted typed and untyped request paths in `LCU.cs`. Pass `Method` instead of parsing strings on every call.
