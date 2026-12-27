@@ -2,9 +2,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using RestSharp;
 
 namespace LeagueAutoAccept
 {
@@ -33,37 +30,47 @@ namespace LeagueAutoAccept
         public static long currentSummonerId = 0;
         public static string currentChatId = "";
 
+        /// <summary>Forgets everything that came from League, because another account may log in next.</summary>
+        public static void clear()
+        {
+            // New lists, because the UI thread may be reading the old ones
+            champsSorted = new List<itemList>();
+            runesList = new List<itemList>();
+            spellsSorted = new List<spellList>();
+            currentSummonerId = 0;
+        }
+
         public static bool loadSummonerId(IStatusDisplay status)
         {
             Log.Debug("currentSummonerId={0}", currentSummonerId);
             if (currentSummonerId == 0)
             {
                 Log.Info("Loading summonerId from service");
-                RestResponse<LCUTypes.LolSummonerV1CurrentSummoner> currentSummoner;
+                ClientResult<LCUTypes.LolSummonerV1CurrentSummoner> currentSummoner;
                 using (status.Show(Strings.Get("getting_summoner_id")))
                 {
-                    currentSummoner = LCU.clientRequestUntilSuccess<LCUTypes.LolSummonerV1CurrentSummoner>("GET", "lol-summoner/v1/current-summoner");
+                    currentSummoner = LeagueClients.Current.GetCurrentSummoner();
                 }
-                if (!currentSummoner.IsSuccessStatusCode || currentSummoner.Data == null)
+                if (currentSummoner.IsSuccess == false)
                 {
-                    Log.Warn("Failed to load summoner id. statusCode={0} responseStatus={1}", currentSummoner.StatusCode, currentSummoner.ResponseStatus);
+                    Log.Warn("Failed to load summoner id. statusCode={0}", currentSummoner.Status);
                     return false;
                 }
-                currentSummonerId = currentSummoner.Data.SummonerId;
+                currentSummonerId = currentSummoner.Value.SummonerId;
             }
             return true;
         }
 
         public static bool loadPlayerChatId()
         {
-            var chatProfileResp = LCU.clientRequest<LCUTypes.LolChatMeV1>("GET", "lol-chat/v1/me");
-            if (!chatProfileResp.IsSuccessStatusCode || chatProfileResp.Data == null)
+            var chatProfileResp = LeagueClients.Current.GetChatProfile();
+            if (chatProfileResp.IsSuccess == false)
             {
-                Log.Warn("Failed to load player chat id. statusCode={0} responseStatus={1}", chatProfileResp.StatusCode, chatProfileResp.ResponseStatus);
+                Log.Warn("Failed to load player chat id. statusCode={0}", chatProfileResp.Status);
                 return false;
             }
-            currentChatId = chatProfileResp.Data.Id;
-            currentSummonerId = chatProfileResp.Data.SummonerId;
+            currentChatId = chatProfileResp.Value.Id;
+            currentSummonerId = chatProfileResp.Value.SummonerId;
             return true;
         }
 
@@ -80,18 +87,18 @@ namespace LeagueAutoAccept
 
                 List<itemList> champs = new List<itemList>();
 
-                RestResponse<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
+                ClientResult<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
                 using (status.Show(Strings.Get("getting_champions_list")))
                 {
-                    ownedChampsResp = LCU.clientRequestUntilSuccess<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]>("GET", $"lol-champions/v1/inventories/{currentSummonerId}/champions-minimal");
+                    ownedChampsResp = LeagueClients.Current.GetChampions(currentSummonerId);
                 }
-                if (!ownedChampsResp.IsSuccessStatusCode || ownedChampsResp.Data == null)
+                if (ownedChampsResp.IsSuccess == false)
                 {
-                    Log.Warn("Failed to load champions list. statusCode={0} responseStatus={1}", ownedChampsResp.StatusCode, ownedChampsResp.ResponseStatus);
+                    Log.Warn("Failed to load champions list. statusCode={0}", ownedChampsResp.Status);
                     return false;
                 }
 
-                champs = ownedChampsResp.Data
+                champs = ownedChampsResp.Value
                     .Where(x => x.Name != "None")
                     .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                     .Select(group => group.OrderBy(x => x.Id).First())
@@ -120,18 +127,18 @@ namespace LeagueAutoAccept
 
                 List<itemList> list = new List<itemList>();
 
-                RestResponse<LCUTypes.LolPerksPagesV1[]> runesResp;
+                ClientResult<LCUTypes.LolPerksPagesV1[]> runesResp;
                 using (status.Show(Strings.Get("getting_runes_list")))
                 {
-                    runesResp = LCU.clientRequestUntilSuccess<LCUTypes.LolPerksPagesV1[]>("GET", "lol-perks/v1/pages");
+                    runesResp = LeagueClients.Current.GetRunePages();
                 }
-                if (!runesResp.IsSuccessStatusCode || runesResp.Data == null)
+                if (runesResp.IsSuccess == false)
                 {
-                    Log.Warn("Failed to load runes list. statusCode={0} responseStatus={1}", runesResp.StatusCode, runesResp.ResponseStatus);
+                    Log.Warn("Failed to load runes list. statusCode={0}", runesResp.Status);
                     return false;
                 }
 
-                runesList = runesResp.Data
+                runesList = runesResp.Value
                     .Where(x => x.IsValid == true)
                     .Select(x => new itemList() { name = (string)x.Name, id = x.Id.ToStringInvariant(), free = true })
                     .ToList();
@@ -145,25 +152,25 @@ namespace LeagueAutoAccept
             Log.Debug("spellsSorted.Count={0}", spellsSorted?.Count);
             if (!spellsSorted.Any())
             {
-                RestResponse<JsonArray> spellsResp;
+                ClientResult<LCUTypes.LolGameDataSummonerSpellV1[]> spellsResp;
                 using (status.Show(Strings.Get("getting_spells_list")))
                 {
-                    spellsResp = LCU.clientRequest<JsonArray>("GET", "lol-game-data/assets/v1/summoner-spells.json");
+                    spellsResp = LeagueClients.Current.GetSummonerSpells();
                 }
-                if (!spellsResp.IsSuccessStatusCode || spellsResp.Data == null)
+                if (spellsResp.IsSuccess == false)
                 {
-                    Log.Warn("Failed to load spells list. statusCode={0} responseStatus={1}", spellsResp.StatusCode, spellsResp.ResponseStatus);
+                    Log.Warn("Failed to load spells list. statusCode={0}", spellsResp.Status);
                     return false;
                 }
 
                 // Add to list with names and available gamemodes
                 var spellsTmp = new List<spellList>(20);
-                foreach (var spell in spellsResp.Data)
+                foreach (var spell in spellsResp.Value)
                 {
                     if (spell == null)
                         continue;
 
-                    var gameModes = spell["gameModes"]?.Deserialize<List<string>>() ?? new List<string>();
+                    var gameModes = spell.GameModes ?? new List<string>();
 
                     // Skip if array is spell has no available gamemodes
                     if (gameModes.Count == 0)
@@ -171,8 +178,8 @@ namespace LeagueAutoAccept
 
                     spellsTmp.Add(new spellList()
                     {
-                        name = (string)spell["name"],
-                        id = spell["id"].ToString(),
+                        name = spell.Name,
+                        id = spell.Id.ToString(),
                         gameModes = gameModes
                     });
                 }

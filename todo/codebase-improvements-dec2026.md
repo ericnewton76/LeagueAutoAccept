@@ -38,7 +38,7 @@ Each item is a small, self-contained change and can be its own commit. Items are
 ### Easy bugs
 
 - [x] 1.1 Key loop dies permanently. `Navigation.cs:22-26` uses `break` where `continue` was meant. Once the window is too small, pressing any key other than Esc ends the key-reading loop for good.
-- [ ] 1.2 Wrap each worker loop in a try/catch that logs and continues: `Navigation.ReadKeys`, `MainLogic.acceptQueue`, `LCU.CheckIfLeagueClientIsOpenTask`, `SizeHandler.SizeReader`. Today an exception kills the task silently and the UI still says auto accept is enabled. Likely throw sites: `ulong.Parse` at `MainLogic.cs:301` and `:309`, null `LocalMember` at `:334`, null `Timer` at `:441`. Partly done: the UI thread now logs and continues, and the resize watcher is gone. Still open for `MainLogic.acceptQueue` and `LCU.CheckIfLeagueClientIsOpenTask`.
+- [x] 1.2 Wrap each worker loop in a try/catch that logs and continues: `Navigation.ReadKeys`, `MainLogic.acceptQueue`, `LCU.CheckIfLeagueClientIsOpenTask`, `SizeHandler.SizeReader`. Today an exception kills the task silently and the UI still says auto accept is enabled. Likely throw sites: `ulong.Parse` at `MainLogic.cs:301` and `:309`, null `LocalMember` at `:334`, null `Timer` at `:441`. Done: the UI thread, `MainLogic.acceptQueue` and `LeagueClientWatcher` log and continue, and the resize watcher is gone.
 - [x] 1.3 Startup crash when the parent process has exited. `Program.cs:27-28` dereferences `parentProc.ProcessName`, but `ParentProcessUtilities.GetParentProcess` can return null.
 - [x] 1.4 Startup crash on a corrupt settings file. Wrap `Settings.loadSettings` in a try/catch that logs and falls back to defaults (`Boolean.Parse` / `Int32.Parse` at `Settings.cs:591-778`). Stopgap until Phase 3.
 - [x] 1.5 Resize doesn't redraw two screens. `UI.reloadWindow` (`UI.cs:114`) has no case for `arenaMenu` or `chatMessagesEdit`. Coming back from "too small" on those leaves the too-small message on screen.
@@ -53,12 +53,12 @@ Each item is a small, self-contained change and can be its own commit. Items are
 
 - [ ] 1.12 Enabling auto accept can take up to 10 seconds to take effect (`MainLogic.cs:113`). Shorten the idle sleep.
 - [x] 1.13 Update check: compare versions properly instead of string equality on the tag, so an older tag isn't reported as an update (`Updater.cs:56`).
-- [ ] 1.14 Start the worker loops as `TaskCreationOptions.LongRunning` tasks instead of thread-pool tasks (`Program.cs:59-66`). Only `MainLogic.acceptQueue` and `LCU.CheckIfLeagueClientIsOpenTask` are left.
+- [ ] 1.14 Start the worker loops as `TaskCreationOptions.LongRunning` tasks instead of thread-pool tasks (`Program.cs:59-66`). Only `MainLogic.acceptQueue` and `LeagueClientWatcher.Run` are left.
 - [ ] 1.15 Update `System.Management` from 4.7.0.
 
 ### Small, but need investigation first
 
-- [ ] 1.16 Suspected instant-ban bug (see OQ2). `handleBanAction` hovers the ban target, then calls `lockChampion` with the `championId` read before the hover (`MainLogic.cs:608`), which is 0 on the first pass. The pick path updates the id after hovering; the ban path doesn't.
+- [ ] 1.16 Suspected instant-ban bug (see OQ2). `handleBanAction` hovers the ban target, then calls `lockChampion` with the `championId` read before the hover (`MainLogic.cs:608`), which is 0 on the first pass. The pick path updates the id after hovering; the ban path doesn't. Confirmed with the fake client: the app does lock champion 0, with instalock ban on or when the ban is hovered in the last second. What League does with that is still OQ2.
 - [x] 1.17 Ban picker filter mismatch. The grid filters with `id < 10000` (`UI.cs:734`); `Settings.saveSelectedChamp` (`Settings.cs:237-250`) doesn't, so the saved champion can differ from the one shown. Phase 2 removes the duplication; fix here only if Phase 2 is delayed. Fixed by the generic picker (2.6).
 - [x] 1.18 Saved summoner spells are often not set. `handleChampSelect` skips them while `Data.spellsSorted` is empty, and that list is only loaded by opening a spell picker or by the "preload data" setting. It is emptied again when League closes. Seen in the log of a real run on 2026-12-26 ("Spell 1 not available for current gamemode or not loaded, skipping"). Fixed: champ select loads the list when it needs it. Still to be seen working in a real champ select.
 
@@ -98,12 +98,12 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 
 ## Phase 4: auto-accept logic and LCU client
 
-Steps 4.3 and 4.4, and the rest of 1.2, are planned in `todo/league-client-abstraction-dec2026.md`.
+Steps 4.3 and 4.4, and the rest of 1.2, were done as part of `todo/league-client-abstraction-dec2026.md`.
 
 - [ ] 4.1 Group the per-champ-select flags in `MainLogic` (`pickedChamp`, `lockedChamp`, `pickedBan`, ...) into one state object that is replaced when the chat room changes. Use an array for the crowd favourite ids.
 - [ ] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select.
-- [ ] 4.3 Merge the copy-pasted typed and untyped request paths in `LCU.cs`. Pass `Method` instead of parsing strings on every call.
-- [ ] 4.4 Guard `S_restClient` with a lock. It is disposed on the watcher thread (`LCU.cs:51`) while the accept loop may be using it.
+- [x] 4.3 Merge the copy-pasted typed and untyped request paths in `LCU.cs`. Pass `Method` instead of parsing strings on every call.
+- [x] 4.4 Guard `S_restClient` with a lock. It is disposed on the watcher thread (`LCU.cs:51`) while the accept loop may be using it.
 
 ## Phase 5: project hygiene
 

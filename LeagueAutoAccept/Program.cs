@@ -56,9 +56,14 @@ namespace LeagueAutoAccept
 
             Updater.initialize();
 
+            var transport = new LcuTransport();
+            LeagueClients.Current = new LeagueClient(transport);
+            var lifecycle = new ClientLifecycle(transport);
+            var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.Closed);
+
             // Start a bunch of task
             new Task(MainLogic.acceptQueue).Start();
-            new Task(LCU.CheckIfLeagueClientIsOpenTask).Start();
+            new Task(watcher.Run).Start();
 
             // The app runs until the user exits
             uiThread.Join();
