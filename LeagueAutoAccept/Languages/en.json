@@ -5,7 +5,7 @@
     "role_middle": "Mid",
     "role_bottom": "Bot",
     "role_support": "Support",
-    "role_any": "Any (Fallback)",
+    "role_any": "Fill/Fallback",
     "first_ban": "First ban",
     "second_ban": "Second ban",
     "first_pick": "First pick",

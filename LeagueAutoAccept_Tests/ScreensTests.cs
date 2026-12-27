@@ -254,7 +254,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheRolesAreKnown_ThenOnlyThoseAndAUsedFallbackAreShownUnlessFillOrTheSettingIsChosen()
         {
-            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Any (Fallback)" };
+            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Fill/Fallback" };
             AppStatus.Current = ui;
             ClientChanges(true);
             Assert.Equal(all, ShownRoles);
@@ -270,7 +270,7 @@ namespace LeagueAutoAccept_Tests
             Settings.selectRoles(Role.Middle, Role.Jungle);
             Settings.Current.AnyRolePicks[0].Champion.Set("Champion1", "1");
             ClientChanges(true);
-            Assert.Equal(new[] { "Mid", "Jungle", "Any (Fallback)" }, ShownRoles);
+            Assert.Equal(new[] { "Mid", "Jungle", "Fill/Fallback" }, ShownRoles);
 
             Settings.Current.AnyRolePicks[0].Champion.Set(Choice.NoName, Choice.NoId);
             Settings.Current.ShowEveryRole = true;
