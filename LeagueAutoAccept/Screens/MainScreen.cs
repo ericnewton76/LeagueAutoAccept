@@ -51,7 +51,7 @@ namespace LeagueAutoAccept.Screens
 
             // Below auto accept, which is what acts on the phase
             Style phaseStyle = MainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
-            DottedRow.Draw(grid, left, menuTop + rows.Count, width, Strings.Get("phase"), PhaseName(MainLogic.currentPhase), Style.Plain, phaseStyle);
+            grid.WriteDotted(left, menuTop + rows.Count, width, Strings.Get("phase"), PhaseName(MainLogic.currentPhase), Style.Plain, phaseStyle);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = buttons.Select(button => button.Label()).ToArray();

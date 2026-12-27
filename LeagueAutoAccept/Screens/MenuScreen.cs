@@ -13,6 +13,8 @@ namespace LeagueAutoAccept.Screens
         protected const string Pointer = "->";
         protected const int PointerWidth = 3;
 
+        private const int MinimumRowWidth = 44;
+
         private readonly IReadOnlyList<MenuItem> items;
         private readonly int rowsAboveCenter;
         private int selected;
@@ -83,15 +85,24 @@ namespace LeagueAutoAccept.Screens
         /// <summary>Draws the first items as rows, and returns where the rows start and how wide they are.</summary>
         protected (int Left, int Width) DrawRows(TextGrid grid, IEnumerable<MenuItem> rows, int top)
         {
-            int width = DottedRow.WidthFor(rows);
+            int width = WidthFor(rows);
             int left = (grid.Size.Width - width) / 2;
             foreach (MenuItem item in rows)
             {
-                DottedRow.Draw(grid, left, top, width, item.Label(), item.Value(), Theme.Label(IsSelected(item)), item.ValueStyle());
+                grid.WriteDotted(left, top, width, item.Label(), item.Value(), Theme.Label(IsSelected(item)), item.ValueStyle());
                 DrawPointer(grid, item, left, top);
                 top++;
             }
             return (left, width);
+        }
+
+        /// <summary>The width at which every label and the room kept for its value fit.</summary>
+        private static int WidthFor(IEnumerable<MenuItem> rows)
+        {
+            int width = rows.Max(item => item.Label().Length + TextGrid.DotsWidth + item.ValueWidth());
+
+            // An even width, so that the rows stay centered in the default window
+            return Math.Max(MinimumRowWidth, width + width % 2);
         }
 
         protected void DrawButton(TextGrid grid, MenuItem item, int column, int row)

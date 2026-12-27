@@ -9,6 +9,9 @@ namespace LeagueAutoAccept.Terminal
     /// <summary>A window-sized grid of styled characters. Text outside of it is dropped.</summary>
     internal sealed class TextGrid : IRenderable
     {
+        /// <summary>What a dotted row needs besides its label and value: a space, at least two dots, and another space.</summary>
+        public const int DotsWidth = 4;
+
         private readonly char[][] rows;
         private readonly Style[][] styles;
 
@@ -57,6 +60,21 @@ namespace LeagueAutoAccept.Terminal
         }
 
         public void WriteCentered(int row, string text, Style? style = null) => Write((Size.Width - text.Length) / 2, row, text, style);
+
+        /// <summary>Writes a row such as "Language ........ English". A value that doesn't fit is cut.</summary>
+        public void WriteDotted(int column, int row, int width, string label, string value, Style labelStyle, Style valueStyle)
+        {
+            int room = Math.Max(1, width - label.Length - DotsWidth);
+            if (value.Length > room)
+            {
+                value = value.Substring(0, room - 1) + "~";
+            }
+            string dots = " " + new string('.', Math.Max(2, width - label.Length - value.Length - 2)) + " ";
+
+            Write(column, row, label, labelStyle);
+            Write(column + label.Length, row, dots, Theme.Muted);
+            Write(column + label.Length + dots.Length, row, value, valueStyle);
+        }
 
         /// <summary>Splits text into lines of at most this width, between words where possible.</summary>
         public static List<string> Wrap(string text, int width)

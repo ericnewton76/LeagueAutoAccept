@@ -312,12 +312,17 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData("Label", "")]
-        [InlineData("Label", "value")]
-        [InlineData("Label", "a value that is far too long to fit in the row")]
-        public void WhenARowIsFormatted_ThenItIsExactlyAsWideAsAsked(string label, string value)
+        [InlineData("", "|Label ............. |")]
+        [InlineData("value", "|Label ........ value|")]
+        [InlineData("a value that is too long", "|Label .. a value th~|")]
+        public void WhenADottedRowIsWritten_ThenItIsExactlyAsWideAsAsked(string value, string expected)
         {
-            Assert.Equal(44, DottedRow.Format(label, value).Length);
+            var row = new TextGrid(new Size(22, 1));
+            row.Write(0, 0, "|");
+            row.Write(21, 0, "|");
+            row.WriteDotted(1, 0, 20, "Label", value, Style.Plain, Style.Plain);
+
+            Assert.Equal(expected, string.Concat(row.Render(null, 22).Select(segment => segment.Text)).TrimEnd('\n'));
         }
     }
 }
