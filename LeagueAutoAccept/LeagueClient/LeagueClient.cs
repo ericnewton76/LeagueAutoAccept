@@ -20,6 +20,8 @@ namespace LeagueAutoAccept
 
         public ClientResult<LolGameflowSessionV1> GetGameflowSession() => transport.Get<LolGameflowSessionV1>("lol-gameflow/v1/session");
 
+        public ClientResult<LolLobbyV2Lobby> GetLobby() => transport.Get<LolLobbyV2Lobby>("lol-lobby/v2/lobby");
+
         public bool AcceptReadyCheck() => transport.Send(HttpMethod.Post, ReadyCheck + "accept");
 
         public bool DeclineReadyCheck() => transport.Send(HttpMethod.Post, ReadyCheck + "decline");

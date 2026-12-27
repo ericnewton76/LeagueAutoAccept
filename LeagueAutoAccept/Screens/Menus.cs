@@ -27,6 +27,8 @@ namespace LeagueAutoAccept.Screens
                 "desc_auto_restart_queue_1", "desc_auto_restart_queue_2"),
             MenuItem.Toggle("cancel_queue_after_dodge", () => Config.Current.CancelQueueAfterDodge, () => Config.toggle(ref Config.Current.CancelQueueAfterDodge),
                 "desc_cancel_queue_dodge"),
+            MenuItem.Toggle("show_every_role", () => Config.Current.ShowEveryRole, () => Config.toggle(ref Config.Current.ShowEveryRole),
+                "desc_show_every_role_1", "desc_show_every_role_2"),
             MenuItem.Open("delay_settings", host => host.Push(Delays()), null, "desc_delay_settings"),
             MenuItem.Open("language", host => host.Push(Languages()), () => Strings.NameForCode(Strings.CurrentLanguage), "desc_language")
         }, rowsAboveCenter: 4);

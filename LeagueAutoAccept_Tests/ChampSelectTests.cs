@@ -43,6 +43,9 @@ namespace LeagueAutoAccept_Tests
         {
             settings.InstantHover = false;
             settings.InstaLock = false;
+            settings.ShowEveryRole = false;
+            settings.PrimaryRole = null;
+            settings.SecondaryRole = null;
             settings.TopPicks = RolePicks.CreateDefault(Role.Top);
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
             settings.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
@@ -175,6 +178,64 @@ namespace LeagueAutoAccept_Tests
             league.PickedChampion = 0;
             Poll(2, "ARAM");
             AssertHas(0, 0, 14, 4);
+        }
+
+        [Theory]
+        [InlineData("MIDDLE", "TOP", false, false)]
+        [InlineData("MIDDLE", "TOP", true, true)]
+        [InlineData("MIDDLE", "JUNGLE", false, true)]
+        [InlineData("FILL", "UNSELECTED", false, true)]
+        public void WhenTheAssignedRoleWasNotQueuedFor_ThenThePlayerTakesOver(string primary, string secondary, bool showsEveryRole, bool isUsed)
+        {
+            settings.ShowEveryRole = showsEveryRole;
+            settings.InstaLock = true;
+            league.IsPickTurn = true;
+            league.PrimaryRole = primary;
+            league.SecondaryRole = secondary;
+            league.Position = "jungle";
+            Poll(3);
+            if (isUsed)
+            {
+                AssertHas(Briar, 1, 11, 4);
+                return;
+            }
+            Assert.Empty(league.Actions);
+
+            // Not even when they hover one of the picks
+            league.PickedChampion = Briar;
+            Poll(3);
+            Assert.Empty(league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheRoleIsSwappedToOneThatWasNotQueuedFor_ThenThePlayerTakesOverUntilItIsSwappedBack()
+        {
+            league.PrimaryRole = "MIDDLE";
+            league.SecondaryRole = "TOP";
+            league.Position = "middle";
+            Poll(2);
+            AssertHas(Ahri, 3, 4, 14);
+
+            league.Actions.Clear();
+            league.Position = "jungle";
+            Poll(3);
+            Assert.Empty(league.Actions);
+
+            league.PickedChampion = 0;
+            league.Position = "middle";
+            Poll(2);
+            AssertHas(Ahri, 3, 4, 14);
+        }
+
+        [Fact]
+        public void WhenThereArePicksForAnyRole_ThenTheyAreUsedInARoleThatWasNotQueuedFor()
+        {
+            Choose(settings.AnyRolePicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
+            league.PrimaryRole = "MIDDLE";
+            league.SecondaryRole = "JUNGLE";
+            league.Position = "top";
+            Poll(2);
+            AssertHas(Lux, 6, 14, 4);
         }
 
         [Fact]

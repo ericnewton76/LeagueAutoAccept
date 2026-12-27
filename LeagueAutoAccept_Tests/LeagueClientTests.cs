@@ -22,6 +22,7 @@ namespace LeagueAutoAccept_Tests
             ["POST lol-matchmaking/v1/ready-check/decline"] = client => client.DeclineReadyCheck(),
             ["POST lol-lobby/v2/lobby/matchmaking/search"] = client => client.StartQueue(),
             ["DELETE lol-lobby/v2/lobby/matchmaking/search"] = client => client.StopQueue(),
+            ["GET lol-lobby/v2/lobby"] = client => client.GetLobby(),
             ["GET lol-champ-select/v1/session"] = client => client.GetChampSelectSession(),
             ["GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list"] = client => client.GetArenaCrowdFavourites(),
             ["PATCH lol-champ-select/v1/session/actions/7 {\"championId\":233}"] = client => client.HoverChampion(7, 233),
@@ -84,6 +85,8 @@ namespace LeagueAutoAccept_Tests
         public void WhenAResponseIsRead_ThenItsFieldsAreFilled()
         {
             Assert.Equal("pt_BR", Create("""{ "locale": "pt_BR", "region": "BR" }""").Client.GetRegionLocale().Value.Locale);
+            Assert.Equal(new LobbyMember("TOP", "UTILITY"),
+                Create("""{ "localMember": { "firstPositionPreference": "TOP", "secondPositionPreference": "UTILITY" } }""").Client.GetLobby().Value.LocalMember);
             Assert.Equal(new LolChampSelectOngoingSwapV1(3, true), Create("""{ "id": 3, "initiatedByLocalPlayer": true }""").Client.GetOngoingSwap().Value);
             Assert.True(Create("""[{ "id": "room@champ-select.pvp.net" }]""").Client.HasChatRoom("room"));
             Assert.False(Create("[]").Client.HasChatRoom("room"));

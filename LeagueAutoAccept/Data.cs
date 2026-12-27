@@ -138,7 +138,11 @@ namespace LeagueAutoAccept
                     return false;
                 }
 
-                runesList = runesResp.Value
+                // Only the pages that the user made. League's own ones can't be edited, and temporary ones disappear.
+                var userPages = runesResp.Value.Where(x => x.IsEditable && x.IsTemporary == false).ToList();
+                Log.Info("Rune pages: {0}, made by the user: {1}", runesResp.Value.Length, userPages.Count);
+
+                runesList = userPages
                     .Where(x => x.IsValid == true)
                     .Select(x => new itemList() { name = (string)x.Name, id = x.Id.ToStringInvariant(), free = true })
                     .ToList();

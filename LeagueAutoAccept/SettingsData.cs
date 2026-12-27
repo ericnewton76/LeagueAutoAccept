@@ -40,6 +40,13 @@ namespace LeagueAutoAccept
         public List<ChampionPick> SupportPicks = RolePicks.CreateDefault(Role.Support);
         public List<ChampionPick> AnyRolePicks = RolePicks.CreateDefault(Role.Any);
 
+        /// <summary>Shows and uses the picks of all roles, instead of only the two that the player queues for.</summary>
+        public bool ShowEveryRole;
+
+        /// <summary>The roles last selected in the lobby, or null if they aren't known yet. Any means Fill.</summary>
+        public Role? PrimaryRole;
+        public Role? SecondaryRole;
+
         public Choice Ban = new();
         public Choice BackupBan = new();
 

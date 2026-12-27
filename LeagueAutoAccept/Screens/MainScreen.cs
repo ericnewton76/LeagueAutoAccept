@@ -8,8 +8,9 @@ using Spectre.Console.Rendering;
 namespace LeagueAutoAccept.Screens
 {
     /// <summary>
-    /// The picks in a grid, with a column for each role, and the other settings below it. Each grid row is one
-    /// menu item that acts on the selected role, so Up and Down work as in any menu.
+    /// The picks in a grid, with a column for each role that the player queues for, or for every role, and the other
+    /// settings below it. Each grid row is one menu item that acts on the selected role, so Up and Down work as in
+    /// any menu.
     /// </summary>
     internal sealed class MainScreen : MenuScreen
     {
@@ -21,13 +22,14 @@ namespace LeagueAutoAccept.Screens
         private const int MaximumColumnWidth = 20;
         private const string Nothing = "-";
 
-        private static readonly Role[] Roles = Enum.GetValues<Role>();
+        // In the order of the enum
         private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support", "role_any" };
         private static readonly string[] PickKeys = { "first_pick", "second_pick", "third_pick" };
 
         private readonly IReadOnlyList<MenuItem> rows;
         private readonly IReadOnlyList<MenuItem> buttons;
-        private int selectedRole;
+        // The role instead of its column, because the columns change with the lobby. Null until the user moves.
+        private Role? selectedRole;
         private int firstColumn;
 
         public MainScreen()
@@ -38,7 +40,11 @@ namespace LeagueAutoAccept.Screens
         private MainScreen(RoleSelection selection, IReadOnlyList<MenuItem> rows, IReadOnlyList<MenuItem> buttons)
             : base(CreateGridItems(selection).Concat(rows).Concat(buttons).ToList(), rowsAboveCenter: 0)
         {
-            selection.Get = () => Roles[selectedRole];
+            selection.Get = () =>
+            {
+                Role[] roles = RolePicks.RolesToShow(Settings.Current);
+                return roles[SelectedColumn(roles)];
+            };
             this.rows = rows;
             this.buttons = buttons;
         }
@@ -46,6 +52,8 @@ namespace LeagueAutoAccept.Screens
         private static int GridRows => RolePicks.Count * RowsPerPick;
 
         private bool IsInGrid => SelectedIndex < GridRows;
+
+        private int SelectedColumn(Role[] roles) => selectedRole == null ? 0 : Math.Max(0, Array.IndexOf(roles, selectedRole.Value));
 
         public override IRenderable Render(Size size)
         {
@@ -96,20 +104,22 @@ namespace LeagueAutoAccept.Screens
         /// <returns>The row below the picks.</returns>
         private int DrawPicks(TextGrid grid, int top, int gapBetweenPicks)
         {
+            Role[] roles = RolePicks.RolesToShow(Settings.Current);
+            int selectedColumn = SelectedColumn(roles);
             int labelWidth = Items.Take(GridRows).Max(item => item.Label().Length) + 1;
-            int visible = Math.Clamp((grid.Size.Width - labelWidth) / MinimumColumnWidth, 1, Roles.Length);
+            int visible = Math.Clamp((grid.Size.Width - labelWidth) / MinimumColumnWidth, 1, roles.Length);
             int columnWidth = Math.Min(MaximumColumnWidth, (grid.Size.Width - labelWidth) / visible);
             int left = Math.Max(0, (grid.Size.Width - labelWidth - visible * columnWidth) / 2);
 
             // Scroll no further than needed to show the selected role
-            firstColumn = Math.Clamp(firstColumn, Math.Max(0, selectedRole - visible + 1), selectedRole);
-            firstColumn = Math.Min(firstColumn, Roles.Length - visible);
+            firstColumn = Math.Clamp(firstColumn, Math.Max(0, selectedColumn - visible + 1), selectedColumn);
+            firstColumn = Math.Min(firstColumn, roles.Length - visible);
 
             if (firstColumn > 0)
             {
                 grid.Write(left, top, "<<", Theme.Pointer);
             }
-            if (firstColumn + visible < Roles.Length)
+            if (firstColumn + visible < roles.Length)
             {
                 grid.Write(left + 3, top, ">>", Theme.Pointer);
             }
@@ -119,10 +129,10 @@ namespace LeagueAutoAccept.Screens
             {
                 int column = firstColumn + i;
                 int cellLeft = left + labelWidth + i * columnWidth + PointerWidth;
-                bool isSelectedRole = IsInGrid && column == selectedRole;
-                grid.Write(cellLeft, top, Strings.Get(RoleKeys[column]), isSelectedRole ? Theme.Selected : Theme.Heading);
+                bool isSelectedRole = IsInGrid && column == selectedColumn;
+                grid.Write(cellLeft, top, Strings.Get(RoleKeys[(int)roles[column]]), isSelectedRole ? Theme.Selected : Theme.Heading);
 
-                List<ChampionPick> picks = Settings.Current.PicksFor(Roles[column]);
+                List<ChampionPick> picks = Settings.Current.PicksFor(roles[column]);
                 for (int item = 0; item < GridRows; item++)
                 {
                     int row = top + 1 + item + item / RowsPerPick * gapBetweenPicks;
@@ -180,7 +190,8 @@ namespace LeagueAutoAccept.Screens
             int firstButton = Items.Count - buttons.Count;
             if (IsInGrid)
             {
-                selectedRole = Math.Clamp(selectedRole + offset, 0, Roles.Length - 1);
+                Role[] roles = RolePicks.RolesToShow(Settings.Current);
+                selectedRole = roles[Math.Clamp(SelectedColumn(roles) + offset, 0, roles.Length - 1)];
             }
             else if (SelectedIndex >= firstButton)
             {

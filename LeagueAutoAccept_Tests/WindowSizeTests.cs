@@ -128,7 +128,7 @@ namespace LeagueAutoAccept_Tests
                 var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
                 ui.ProcessQueue(0);
                 int firstRow = Array.FindIndex(grid.Lines, line => line.Length > 0);
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     output.WriteLine(string.Join('\n', grid.Lines) + "\n----");
                     Assert.Equal(firstRow, Array.FindIndex(grid.Lines, line => line.Length > 0));

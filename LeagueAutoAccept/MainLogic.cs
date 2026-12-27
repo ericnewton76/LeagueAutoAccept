@@ -153,7 +153,24 @@ namespace LeagueAutoAccept
             // Without a lobby or game there is no session
             bool isIdle = session.Status == HttpStatusCode.NotFound;
             setPhase(session.IsSuccess ? session.Value.Phase : isIdle ? "None" : "");
+            if (currentPhase is "Lobby" or "Matchmaking")
+            {
+                loadQueuedRoles();
+            }
             return session;
+        }
+
+        /// <summary>Remembers the two roles that the player queues for. Modes without roles don't change them.</summary>
+        private static void loadQueuedRoles()
+        {
+            var member = LeagueClients.Current.GetLobby().Value?.LocalMember;
+            Role? primary = RolePicks.ParseQueuedRole(member?.FirstPositionPreference);
+            // With Fill, League doesn't ask for a second role
+            Role? secondary = primary == Role.Any ? Role.Any : RolePicks.ParseQueuedRole(member?.SecondPositionPreference);
+            if (primary != null && secondary != null)
+            {
+                Settings.selectRoles(primary.Value, secondary.Value);
+            }
         }
 
         internal static void setPhase(string phase)
@@ -251,6 +268,9 @@ namespace LeagueAutoAccept
                     crowdFavorite3ChampId = "";
                     crowdFavorite4ChampId = "";
                     crowdFavorite5ChampId = "";
+
+                    // In case the app was started after the lobby
+                    loadQueuedRoles();
                 }
                 lastChatRoom = currentChatRoom;
 
@@ -323,6 +343,12 @@ namespace LeagueAutoAccept
                     if (!sentChatMessages)
                     {
                         handleChampSelectChat(currentChatRoom);
+                    }
+
+                    // Not even Smite, in a role that the player didn't queue for
+                    if (RolePicks.IsLeftToPlayer(Settings.Current, role))
+                    {
+                        pickedSpells = true;
                     }
 
                     // Handle Summoner Spell selection

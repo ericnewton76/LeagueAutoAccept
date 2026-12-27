@@ -84,7 +84,11 @@ flowchart TD
 
 **Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Any role" picks, and so do modes without roles.
 
+**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If League assigns another role, the player takes over: the app doesn't pick, and doesn't set runes or spells, not even Smite. It still bans and sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, there are picks for any role, or the two roles aren't known yet.
+
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
+
+**Rune pages:** only the ones that the user made can be chosen. League's own pages aren't listed.
 
 **Runes and spells** (`usePick`) follow the champion that the player has, also if the player chose it. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells.
 
@@ -158,6 +162,7 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 | Purpose | Request |
 |---|---|
 | Current phase | `GET lol-gameflow/v1/session` |
+| Roles that the player queues for | `GET lol-lobby/v2/lobby` |
 | Accept or decline | `POST lol-matchmaking/v1/ready-check/accept` or `/decline` |
 | Stop or start the queue | `DELETE` or `POST lol-lobby/v2/lobby/matchmaking/search` |
 | Champ select state | `GET lol-champ-select/v1/session` |

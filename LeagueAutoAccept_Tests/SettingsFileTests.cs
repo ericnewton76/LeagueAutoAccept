@@ -40,6 +40,7 @@ namespace LeagueAutoAccept_Tests
                 {
                     var type when type == typeof(bool) => true,
                     var type when type == typeof(int) => number,
+                    var type when type == typeof(Role?) => Role.Support,
                     var type when type == typeof(string) => "text" + number,
                     var type when type == typeof(Choice) => new Choice { Name = "a:b,c|\"é'" + number, Id = number.ToString() },
                     _ => field.GetValue(data)
@@ -206,7 +207,9 @@ namespace LeagueAutoAccept_Tests
             };
             Assert.Equal(new[] { 0, 1, 2, 3, 8, 9, 10, 11 }.Select(i => $"n{i} {i + 1}"), read.Select(choice => $"{choice.Name} {choice.Id}"));
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
-            Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(bool)), field => Assert.True((bool)field.GetValue(data)));
+            // The old format is from before there were roles
+            Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(bool) && field.Name != nameof(SettingsData.ShowEveryRole)),
+                field => Assert.True((bool)field.GetValue(data)));
             Assert.Equal(Enumerable.Range(1, 8), new[]
             {
                 data.PickHoverDelay, data.PickLockDelayStart, data.PickLockDelayEnd, data.BanHoverDelay, data.BanLockDelayStart,

@@ -79,6 +79,34 @@ namespace LeagueAutoAccept_Tests
         private static Choice Chosen(int id) => new() { Name = "Name" + id, Id = id.ToString() };
 
         [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenRolesAreSelectedInTheLobby_ThenTheyAreRemembered(bool isOn)
+        {
+            MainLogic.isAutoAcceptOn = isOn;
+            MainLogic.isClientOpen = true;
+            league.Phase = "Lobby";
+            league.PrimaryRole = "UTILITY";
+            league.SecondaryRole = "UNSELECTED";
+            Poll();
+            Assert.Null(settings.PrimaryRole);
+
+            league.SecondaryRole = "TOP";
+            Poll();
+            Assert.Equal((Role.Support, Role.Top), (settings.PrimaryRole, settings.SecondaryRole));
+
+            // A mode without roles
+            league.PrimaryRole = "UNSELECTED";
+            league.SecondaryRole = "UNSELECTED";
+            Poll();
+            Assert.Equal((Role.Support, Role.Top), (settings.PrimaryRole, settings.SecondaryRole));
+
+            league.PrimaryRole = "FILL";
+            Poll();
+            Assert.Equal((Role.Any, Role.Any), (settings.PrimaryRole, settings.SecondaryRole));
+        }
+
+        [Theory]
         [InlineData(true, new[] { "accept" })]
         [InlineData(false, new string[0])]
         public void WhenAGameIsFound_ThenItIsOnlyAcceptedWhileAutoAcceptIsOn(bool isOn, string[] expected)

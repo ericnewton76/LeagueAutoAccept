@@ -28,7 +28,14 @@ namespace LeagueAutoAccept_Tests
                   { "id": 99, "name": "Lux", "ownership": { "owned": false } }
                 ]
                 """),
-            RunePages = FakeLeagueClient.Read<LolPerksPagesV1[]>("""[{ "id": 42, "name": "Lethal", "isValid": true }, { "id": 43, "name": "Broken", "isValid": false }]""")
+            RunePages = FakeLeagueClient.Read<LolPerksPagesV1[]>("""
+                [
+                    { "id": 42, "name": "Lethal", "isValid": true, "isEditable": true },
+                    { "id": 43, "name": "Broken", "isValid": false, "isEditable": true },
+                    { "id": 50, "name": "Made by League", "isValid": true, "isEditable": false },
+                    { "id": 44, "name": "Temporary", "isValid": true, "isEditable": true, "isTemporary": true }
+                ]
+                """)
         };
 
         public ClientLifecycleTests()

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace LeagueAutoAccept
 {
     /// <summary>The roles, in the order that they are shown.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     internal enum Role
     {
         Top,
@@ -56,9 +58,48 @@ namespace LeagueAutoAccept
             return picks;
         }
 
-        /// <summary>The picks to use for a role. A role that nothing is chosen for uses the ones for any role.</summary>
+        /// <summary>Reads a role that the player queues for. Fill is any role, and null means none is selected.</summary>
+        public static Role? ParseQueuedRole(string preference) => preference?.ToUpperInvariant() switch
+        {
+            null or "" or "UNSELECTED" => null,
+            _ => ParseRole(preference)
+        };
+
+        /// <summary>
+        /// Whether to use the picks of all roles, instead of only the two that the player queues for. Always so if
+        /// these aren't known yet, or if any role is chosen, in League (as Fill) or by having picks for it.
+        /// </summary>
+        public static bool UsesEveryRole(SettingsData settings)
+        {
+            return settings.ShowEveryRole
+                || settings.PrimaryRole is null or Role.Any
+                || settings.SecondaryRole is null or Role.Any
+                || settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false);
+        }
+
+        public static Role[] RolesToShow(SettingsData settings)
+        {
+            return UsesEveryRole(settings)
+                ? Enum.GetValues<Role>()
+                : new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct().ToArray();
+        }
+
+        /// <summary>Whether League assigned a role that the player didn't queue for, so that they pick for themselves.</summary>
+        public static bool IsLeftToPlayer(SettingsData settings, Role role)
+        {
+            return role != Role.Any && RolesToShow(settings).Contains(role) == false;
+        }
+
+        /// <summary>
+        /// The picks to use for a role. A role that nothing is chosen for uses the ones for any role. There are none
+        /// if the role is left to the player.
+        /// </summary>
         public static IReadOnlyList<ChampionPick> For(SettingsData settings, Role role)
         {
+            if (IsLeftToPlayer(settings, role))
+            {
+                return Array.Empty<ChampionPick>();
+            }
             List<ChampionPick> picks = settings.PicksFor(role);
             return picks.Any(pick => IsEmpty(pick) == false) ? picks : settings.PicksFor(Role.Any);
         }

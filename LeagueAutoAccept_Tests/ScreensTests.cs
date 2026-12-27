@@ -60,6 +60,11 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.PickHoverDelay = 10000;
             Settings.Current.BanLockDelayStart = 999999999;
             Settings.Current.Language = "en";
+            Settings.Current.ShowEveryRole = false;
+            Settings.Current.PrimaryRole = null;
+            Settings.Current.SecondaryRole = null;
+            Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
+            Settings.Current.AnyRolePicks = RolePicks.CreateDefault(Role.Any);
             Settings.Current.CrowdFavourites[0] = new Choice();
             Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
             Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
@@ -103,7 +108,7 @@ namespace LeagueAutoAccept_Tests
             foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
             {
                 Open(menu);
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     Assert.DoesNotContain("desc_", Shown);
                     Assert.DoesNotContain("~", Shown);
@@ -182,7 +187,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenALanguageIsChosen_ThenTheTranslatedSettingsAreShown()
         {
             Open(Menus.Settings());
-            Press(ConsoleKey.DownArrow, 10);
+            Press(ConsoleKey.DownArrow, 11);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
@@ -216,6 +221,54 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("Champion1", Settings.Current.JunglePicks[1].Champion.Name);
             Assert.False(Settings.Current.JunglePicks[0].Champion.IsSelected);
             Assert.Matches("^Second pick .*-> Champion1", SelectedRow);
+        }
+
+        private string[] ShownRoles => grid.Lines
+            .Select(line => line.Split(new[] { "  " }, StringSplitOptions.RemoveEmptyEntries).Select(part => part.Trim()).ToArray())
+            .First(parts => parts.Any(part => part is "Mid"));
+
+        [Fact]
+        public void WhenTheRolesAreKnown_ThenOnlyThoseAreShownUnlessAnyRoleOrTheSettingIsChosen()
+        {
+            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Any role" };
+            AppStatus.Current = ui;
+            ClientChanges(true);
+            Assert.Equal(all, ShownRoles);
+
+            Settings.selectRoles(Role.Middle, Role.Jungle);
+            ui.ProcessQueue(0);
+            Assert.Equal(new[] { "Mid", "Jungle" }, ShownRoles);
+
+            Settings.selectRoles(Role.Any, Role.Any);
+            ui.ProcessQueue(0);
+            Assert.Equal(all, ShownRoles);
+
+            Settings.selectRoles(Role.Middle, Role.Jungle);
+            Settings.Current.AnyRolePicks[0].Champion.Set("Champion1", "1");
+            ui.ProcessQueue(0);
+            Assert.Equal(all, ShownRoles);
+
+            Settings.Current.AnyRolePicks[0].Champion.Set(Choice.NoName, Choice.NoId);
+            Settings.Current.ShowEveryRole = true;
+            ClientChanges(true);
+            Assert.Equal(all, ShownRoles);
+        }
+
+        [Fact]
+        public void WhenAChampionIsPickedWithTwoRolesShown_ThenItIsForTheSelectedOne()
+        {
+            Settings.selectRoles(Role.Middle, Role.Top);
+            ClientChanges(true);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+            Assert.Equal("Champion1", Settings.Current.MiddlePicks[0].Champion.Name);
+
+            Press(ConsoleKey.RightArrow, 5);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow, 2);
+            Press(ConsoleKey.Enter);
+            Assert.True(Settings.Current.TopPicks[0].Champion.IsSelected);
         }
 
         [Fact]

@@ -10,6 +10,9 @@ namespace LeagueAutoAccept
     {
         ClientResult<LolGameflowSessionV1> GetGameflowSession();
 
+        /// <summary>The lobby that the player is in, with the roles they queue for.</summary>
+        ClientResult<LolLobbyV2Lobby> GetLobby();
+
         bool AcceptReadyCheck();
         bool DeclineReadyCheck();
         bool StartQueue();

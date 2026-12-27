@@ -40,6 +40,10 @@ namespace LeagueAutoAccept_Tests
         public int TotalTime { get; set; } = 30000;
 
         public string Position { get; set; } = "";
+
+        /// <summary>The roles selected in the lobby. There is no lobby if the first one is null.</summary>
+        public string PrimaryRole { get; set; }
+        public string SecondaryRole { get; set; }
         public int[] CrowdFavourites { get; set; } = Array.Empty<int>();
         public LolChampSelectOngoingSwapV1 Swap { get; set; }
 
@@ -99,6 +103,8 @@ namespace LeagueAutoAccept_Tests
             ["phase"] = Phase,
             ["gameData"] = new JsonObject { ["queue"] = new JsonObject { ["gameMode"] = GameMode } }
         }.ToJsonString()));
+
+        public ClientResult<LolLobbyV2Lobby> GetLobby() => Answer(PrimaryRole == null ? null : new LolLobbyV2Lobby(new LobbyMember(PrimaryRole, SecondaryRole)));
 
         public bool AcceptReadyCheck() => Act("accept");
 

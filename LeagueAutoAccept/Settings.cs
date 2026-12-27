@@ -52,6 +52,18 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
+        /// <summary>Remembers the roles that the player queues for.</summary>
+        public static void selectRoles(Role primary, Role secondary)
+        {
+            if (Current.PrimaryRole != primary || Current.SecondaryRole != secondary)
+            {
+                Current.PrimaryRole = primary;
+                Current.SecondaryRole = secondary;
+                AppStatus.Current.Refresh();
+                saveIfEnabled();
+            }
+        }
+
         /// <param name="digit">The digit to add at the end, or -1 to remove the last one.</param>
         public static void editDelay(ref int delay, int digit)
         {
