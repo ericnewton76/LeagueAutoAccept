@@ -679,59 +679,72 @@ namespace LeagueAutoAccept
             }
         }
 
-        /// <summary>The first ban that isn't banned already and that no teammate wants, or "0" if there is none.</summary>
-        private static string chooseBan(LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        /// <summary>The first ban that can be used, or null if there is none.</summary>
+        private static Choice chooseBan(LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
-            return bans.FirstOrDefault(ban => ban.IsSelected
-                && isTeammateOnChampion(currentChampSelect, ban.Id) == false
-                && isChampionTaken(currentChampSelect, ParseId(ban.Id)) == false)?.Id ?? Choice.NoId;
+            return bans.FirstOrDefault(ban => ban.IsSelected && isBanUsable(currentChampSelect, ban));
+        }
+
+        /// <summary>Whether it isn't banned already, and no teammate picked it or intends to.</summary>
+        private static bool isBanUsable(LCUTypes.LolChampSelectSessionV1 currentChampSelect, Choice ban)
+        {
+            // Banning no one, which is id -1, is always possible
+            int champId = ParseId(ban.Id);
+            return champId <= 0
+                || (isTeammateOnChampion(currentChampSelect, ban.Id) == false && isChampionTaken(currentChampSelect, champId) == false);
         }
 
         private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
-            string champSelectPhase = currentChampSelect.Timer.Phase;
-
-            // make sure it's my turn to pick and that it is not the planning phase anymore
-            if (ActIsInProgress == true && champSelectPhase != "PLANNING")
+            // make sure it's my turn to ban and that it is not the planning phase anymore
+            if (lockedBan || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
             {
+                return;
+            }
 
-                string nextBan = chooseBan(currentChampSelect, bans);
+            // The hovered ban got banned, or a teammate wants it now. One that isn't in the list is the player's choice.
+            Choice hoveredBan = bans.FirstOrDefault(ban => championId > 0 && ParseId(ban.Id) == championId);
+            if (hoveredBan != null && isBanUsable(currentChampSelect, hoveredBan) == false)
+            {
+                championId = 0;
+            }
 
-                // The hovered ban got banned or a teammate wants it now. One that the player chose instead stays.
-                int hoveredIndex = championId > 0 ? bans.ToList().FindIndex(ban => ParseId(ban.Id) == championId) : -1;
-                bool isHoveredUsable = hoveredIndex < 0 || chooseBan(currentChampSelect, new[] { bans[hoveredIndex] }) != Choice.NoId;
-                if (pickedBan && lockedBan == false && isHoveredUsable == false && nextBan != Choice.NoId)
+            // Without a usable one, the ban is left to the player
+            Choice nextBan = chooseBan(currentChampSelect, bans);
+
+            // Ban none if the setting is disabled. This is the only time that no champion, which is id 0, is locked in.
+            bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
+
+            // Check if the hover got cleared
+            if (championId == 0 && dontBanCrowd == false) pickedBan = false;
+
+            // Check if enough time has passed since planning phase has started
+            long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelay > champSelectStart)
+            {
+                int banTargetId = dontBanCrowd ? 0 : ParseId(nextBan.Id);
+                hoverChampion(actId, banTargetId, "ban");
+                if (pickedBan)
                 {
-                    // Locks in on the next poll at the earliest, because championId is still the old one
-                    hoverChampion(actId, ParseId(nextBan), "ban");
-                    return;
+                    // The session is from before the hover
+                    championId = banTargetId;
                 }
+            }
 
-                if (!pickedBan)
-                {
-                    // Hover champion when champ select starts
-                    long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            bool isHovered = championId != 0 || (dontBanCrowd && pickedBan);
+            if (isHovered == false)
+            {
+                return;
+            }
 
-                    if (currentTime - Settings.Current.BanHoverDelay > champSelectStart) // Check if enough time has passed since planning phase has started
-                    {
-                        // Ban none if the setting is disabled.
-                        bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(nextBan);
-                        hoverChampion(actId, dontBanCrowd ? 0 : ParseId(nextBan), "ban");
-                    }
-                }
-
-                if (!lockedBan)
-                {
-                    // Check the instaBan setting
-                    if (!Settings.Current.InstaBan)
-                    {
-                        checkLockDelay(actId, championId, currentChampSelect, "ban");
-                    }
-                    else
-                    {
-                        lockChampion(actId, championId, "ban");
-                    }
-                }
+            // Check the instaBan setting
+            if (Settings.Current.InstaBan)
+            {
+                lockChampion(actId, championId, "ban");
+            }
+            else
+            {
+                checkLockDelay(actId, championId, currentChampSelect, "ban");
             }
         }
 

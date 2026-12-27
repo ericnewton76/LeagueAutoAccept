@@ -45,6 +45,7 @@ namespace LeagueAutoAccept_Tests
             settings.InstantHover = false;
             settings.InstaLock = false;
             settings.BanHoverDelay = 1500;
+            settings.InstaBan = false;
             settings.TopBans = RolePicks.CreateBans();
             settings.JungleBans = RolePicks.CreateBans();
             settings.AnyRoleBans = RolePicks.CreateBans();
@@ -279,9 +280,38 @@ namespace LeagueAutoAccept_Tests
             league.OtherBans.Add(Viego);
             league.TimeLeft = 900;
             Poll();
-            Assert.False(league.IsBanLocked);
-            Poll();
             Assert.Equal((Wukong, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenNoBanIsLeft_ThenTheHoveredOneThatATeammateWantsIsNotLockedIn()
+        {
+            ChooseBans();
+            settings.JungleBans[1].Set(Choice.NoName, Choice.NoId);
+            league.Position = "jungle";
+            Poll();
+            Assert.Equal(Viego, league.BannedChampion);
+
+            league.TeammateChampion = Viego;
+            league.TimeLeft = 900;
+            Poll(2);
+            Assert.False(league.IsBanLocked);
+
+            league.BannedChampion = Ahri;
+            Poll();
+            Assert.Equal((Ahri, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenAnotherPlayerBansNoOne_ThenBanningNoOneIsStillPossible()
+        {
+            ChooseBans();
+            settings.JungleBans[0].Set("None", "-1");
+            settings.InstaBan = true;
+            league.OtherBans.Add(-1);
+            league.Position = "jungle";
+            Poll();
+            Assert.Equal((-1, true), (league.BannedChampion, league.IsBanLocked));
         }
 
         [Fact]

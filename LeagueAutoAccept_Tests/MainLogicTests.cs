@@ -242,6 +242,74 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal((expected, true), (league.BannedChampion, league.IsBanLocked));
         }
 
+        [Theory]
+        [InlineData(true, 20000)]
+        [InlineData(false, 900)]
+        public void WhenTheBanIsHoveredAndLockedInTheSamePoll_ThenTheChosenChampionIsLocked(bool instaBan, int timeLeft)
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = instaBan;
+            league.IsBanTurn = true;
+            league.TimeLeft = timeLeft;
+            Poll(2);
+            Assert.Equal(new[] { "hover 6 99", "lock 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheBanCannotBeHoveredYet_ThenNothingIsLocked()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = true;
+            settings.BanHoverDelay = 60000;
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            settings.BanHoverDelay = -1;
+            league.Refused.Add("hover");
+            Poll();
+            Assert.Equal(new[] { "hover 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheHoveredBanIsCleared_ThenItIsHoveredAgain()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            league.IsBanTurn = true;
+            Poll();
+            league.BannedChampion = 0;
+            Poll();
+            Assert.Equal(new[] { "hover 6 99", "hover 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenATeammateWantsTheBanAndThereIsNoBackup_ThenTheBanIsLeftToThePlayer()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = true;
+            league.TeammateChampion = Lux;
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            league.BannedChampion = Ahri;
+            Poll();
+            Assert.Equal(new[] { "lock 6 103" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheBanIsACrowdFavouriteInArena_ThenTheBanIsSkippedOnPurpose()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.BanCrowdFavourite = true;
+            settings.InstaBan = true;
+            league.QueueId = 1700;
+            league.CrowdFavourites = new[] { Lux };
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Equal(new[] { "hover 6 0", "lock 6 0" }, league.Actions.Where(action => action.Contains(" 6 ")));
+        }
+
         [Fact]
         public void WhenChampSelectIsStillInPlanning_ThenNothingIsBanned()
         {

@@ -126,9 +126,11 @@ Bans only happen on the player's turn and never in the `PLANNING` phase. Each ro
 
 1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
-   - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none: no ban (id 0).
+   - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none, the ban is left to the player.
    - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
-2. Lock in, immediately if `InstaBan` is on, or when the lock delay allows.
+2. Lock in the hovered champion, immediately if `InstaBan` is on, or when the lock delay allows. Nothing is locked while nothing is hovered, except for the Arena case above.
+
+If the hover gets cleared, the target is hovered again.
 
 ### Lock delay
 
@@ -178,7 +180,7 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 Found while tracing the code. None has been reproduced in a live client.
 
 1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
-2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `InstaBan` on, it also tries to lock before the hover delay has passed.
+2. **Fixed: instant ban could lock before the target registered.** `handleBanAction` locked with the champion id read before the hover, which was 0 on the first pass. It now locks the champion that it hovered.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
 5. **Fixed: secondary champions depended on the primary being set.** Picks are now per role, and any of them can be empty.
