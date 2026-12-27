@@ -19,8 +19,6 @@ namespace LeagueAutoAccept
 {
     class Program
     {
-        private const string Title = "League Auto Accept";
-
         private static void Main(string[] args)
         {
             //force culture to be invariant for now.
@@ -28,12 +26,12 @@ namespace LeagueAutoAccept
 
             // Double-clicking the app can open the classic console, so move to Windows Terminal if it's there
             if (Debugger.IsAttached == false && AppWindow.IsNeeded(args, AppWindow.IsWindowsTerminal)
-                && AppWindow.TryOpen(Environment.ProcessPath, Title, AppWindow.StartSize.Width, AppWindow.StartSize.Height))
+                && AppWindow.TryOpen(Environment.ProcessPath, MainScreen.Title, AppWindow.StartSize.Width, AppWindow.StartSize.Height))
             {
                 return;
             }
 
-            ConsoleWindow.Initialize(Title);
+            ConsoleWindow.Initialize(MainScreen.Title);
             // Windows Terminal keeps its size, so the app would only draw in a part of it.
             // If it's too small, the UI asks for a larger window.
             if (AppWindow.IsWindowsTerminal == false)
@@ -50,7 +48,8 @@ namespace LeagueAutoAccept
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
             var screens = new RootScreens();
             var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
-            var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen));
+            var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen),
+                () => ConsoleWindow.SetTitle(MainScreen.TitleWithPhase(MainLogic.currentPhase)));
             AppStatus.Current = ui;
             Thread uiThread = ui.Start();
 

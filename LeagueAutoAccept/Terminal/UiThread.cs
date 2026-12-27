@@ -21,14 +21,17 @@ namespace LeagueAutoAccept.Terminal
         private readonly FrameRenderer renderer;
         private readonly ScreenHost host;
         private readonly Action<bool> clientChanged;
+        private readonly Action drawing;
         private Size drawnSize;
 
         /// <param name="clientChanged">Runs on the UI thread with true when League opens, false when it closes.</param>
-        public UiThread(SynchronizedAnsiConsole console, ScreenHost host, Action<bool> clientChanged)
+        /// <param name="drawing">Runs on the UI thread before each draw, to update what is outside the screens.</param>
+        public UiThread(SynchronizedAnsiConsole console, ScreenHost host, Action<bool> clientChanged, Action drawing = null)
         {
             this.console = console ?? throw new ArgumentNullException(nameof(console));
             this.host = host ?? throw new ArgumentNullException(nameof(host));
             this.clientChanged = clientChanged ?? throw new ArgumentNullException(nameof(clientChanged));
+            this.drawing = drawing;
             renderer = new FrameRenderer(console);
             host.Post = Post;
         }
@@ -109,6 +112,7 @@ namespace LeagueAutoAccept.Terminal
 
         private void Draw()
         {
+            drawing?.Invoke();
             Size size = CurrentSize;
             var (content, caret) = host.Render(size);
             renderer.Render(content, caret);

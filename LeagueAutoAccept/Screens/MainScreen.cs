@@ -18,6 +18,8 @@ namespace LeagueAutoAccept.Screens
         private const int BannerGap = 3;
 
         private const int RowsPerPick = 3;
+        public const string Title = "League Auto Accept";
+
         private const int MinimumColumnWidth = 17;
         private const int MaximumColumnWidth = 20;
         private const string Nothing = "-";
@@ -212,6 +214,9 @@ namespace LeagueAutoAccept.Screens
                 Select(Math.Max(firstButton, SelectedIndex + offset));
             }
         }
+
+        /// <summary>The title of the window. There is no phase while League is closed.</summary>
+        internal static string TitleWithPhase(string phase) => phase == "" ? Title : $"{Title}: {PhaseName(phase)}";
 
         /// <param name="phase">The phase as League names it. One that isn't known is shown as it is.</param>
         internal static string PhaseName(string phase) => phase switch

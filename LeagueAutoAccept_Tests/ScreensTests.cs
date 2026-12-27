@@ -49,6 +49,21 @@ namespace LeagueAutoAccept_Tests
             Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
         }
 
+        [Theory]
+        [InlineData("", "League Auto Accept")]
+        [InlineData("None", "League Auto Accept: Not in a lobby")]
+        [InlineData("ChampSelect", "League Auto Accept: Champ select")]
+        public void WhenThePhaseChanges_ThenTheWindowTitleShowsIt(string phase, string expected)
+        {
+            string title = null;
+            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.TitleWithPhase(MainLogic.currentPhase));
+            titled.ProcessQueue(0);
+            AppStatus.Current = titled;
+            MainLogic.setPhase(phase);
+            titled.ProcessQueue(0);
+            Assert.Equal(expected, title);
+        }
+
         private static void ResetSettings()
         {
             Assert.Equal(TestSettingsFile.Path, SettingsFile.FilePath);
