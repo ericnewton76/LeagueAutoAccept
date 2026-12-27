@@ -28,8 +28,6 @@ namespace LeagueAutoAccept
 
         public bool StopQueue() => transport.Send(HttpMethod.Delete, Search);
 
-        public ClientResult<LolLobbyV2Lobby> GetLobby() => transport.Get<LolLobbyV2Lobby>("lol-lobby/v2/lobby");
-
         public ClientResult<LolChampSelectSessionV1> GetChampSelectSession() => transport.Get<LolChampSelectSessionV1>(ChampSelect + "session");
 
         // League itself misspells "favorite" here

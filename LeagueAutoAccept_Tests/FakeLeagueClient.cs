@@ -40,8 +40,6 @@ namespace LeagueAutoAccept_Tests
         public int TotalTime { get; set; } = 30000;
 
         public string Position { get; set; } = "";
-        public string FirstPreference { get; set; } = "";
-        public string SecondPreference { get; set; } = "";
         public int[] CrowdFavourites { get; set; } = Array.Empty<int>();
         public LolChampSelectOngoingSwapV1 Swap { get; set; }
 
@@ -56,8 +54,8 @@ namespace LeagueAutoAccept_Tests
         public int TeammateChampion { get; set; }
         public List<int> OtherBans { get; } = new();
 
-        public ulong Spell1 { get; private set; }
-        public ulong Spell2 { get; private set; }
+        public ulong Spell1 { get; set; }
+        public ulong Spell2 { get; set; }
         public int RunePage { get; private set; }
 
         public LolChampionsInventoriesChampionsMinimalV1[] Champions { get; set; }
@@ -109,15 +107,6 @@ namespace LeagueAutoAccept_Tests
         public bool StartQueue() => Act("start");
 
         public bool StopQueue() => Act("stop");
-
-        public ClientResult<LolLobbyV2Lobby> GetLobby() => Answer(Read<LolLobbyV2Lobby>(new JsonObject
-        {
-            ["localMember"] = new JsonObject
-            {
-                ["firstPositionPreference"] = FirstPreference,
-                ["secondPositionPreference"] = SecondPreference
-            }
-        }.ToJsonString()));
 
         public ClientResult<LolChampSelectSessionV1> GetChampSelectSession()
         {
@@ -183,11 +172,18 @@ namespace LeagueAutoAccept_Tests
 
         public bool SelectRunePage(int pageId) => Act($"runes {pageId}", () => RunePage = pageId);
 
-        public bool SelectSpells(ulong? spell1Id, ulong? spell2Id) => Act($"spells {spell1Id} {spell2Id}", () =>
+        /// <summary>Refuses the same spell twice.</summary>
+        public bool SelectSpells(ulong? spell1Id, ulong? spell2Id)
         {
-            Spell1 = spell1Id ?? Spell1;
-            Spell2 = spell2Id ?? Spell2;
-        });
+            var (spell1, spell2) = (spell1Id ?? Spell1, spell2Id ?? Spell2);
+            return Act($"spells {spell1Id} {spell2Id}", () =>
+            {
+                if (spell1 != spell2)
+                {
+                    (Spell1, Spell2) = (spell1, spell2);
+                }
+            }) && spell1 != spell2;
+        }
 
         public ClientResult<LolChampSelectOngoingSwapV1> GetOngoingSwap() => Answer(Swap);
 

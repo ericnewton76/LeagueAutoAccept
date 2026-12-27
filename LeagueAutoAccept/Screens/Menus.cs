@@ -59,6 +59,18 @@ namespace LeagueAutoAccept.Screens
             }))
             .ToArray(), rowsAboveCenter: 2);
 
+        /// <summary>The two summoner spells of a pick.</summary>
+        public static MenuScreen Spells(ChampionPick pick, Role role)
+        {
+            bool isJungle = role == Role.Jungle;
+            string[] description = isJungle ? new[] { "desc_spells_swap", "desc_jungle_smite" } : new[] { "desc_spells_swap" };
+            return new(new[]
+            {
+                MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(pick.Spell1, pick.Spell2, isJungle).Open(host), () => pick.Spell1.Name, description),
+                MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(pick.Spell2, pick.Spell1, isJungle).Open(host), () => pick.Spell2.Name, description)
+            }, rowsAboveCenter: 2);
+        }
+
         public static MenuScreen Arena() => new(new[]
         {
             MenuItem.Toggle("enable_bravery", () => Config.Current.Bravery, () => Config.toggle(ref Config.Current.Bravery),

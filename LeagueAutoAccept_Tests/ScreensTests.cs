@@ -42,7 +42,9 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.BanLockDelayStart = 999999999;
             Settings.Current.Language = "en";
             Settings.Current.CrowdFavourites[0] = new Choice();
-            Settings.Current.PrimaryRunes = new Choice();
+            Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
+            Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
+            Data.spellsSorted = new List<spellList>();
             Data.champsSorted = Enumerable.Range(1, 30)
                 .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
                 .ToList();
@@ -176,9 +178,53 @@ namespace LeagueAutoAccept_Tests
         {
             ClientChanges(true);
             Press(ConsoleKey.UpArrow);
-            Assert.StartsWith("-> Select primary champion", SelectedRow);
+            Assert.StartsWith("First pick", SelectedRow);
 
             Press(ConsoleKey.DownArrow, 50);
+            Assert.EndsWith("-> Info", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenAChampionIsPicked_ThenItIsForTheSelectedRoleAndPick()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            Press(ConsoleKey.DownArrow, 3);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+
+            Assert.Equal("Champion1", Settings.Current.JunglePicks[1].Champion.Name);
+            Assert.False(Settings.Current.JunglePicks[0].Champion.IsSelected);
+            Assert.Matches("^Second pick .*-> Champion1", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenAJunglerChoosesFlashInsteadOfSmite_ThenBothAreShown()
+        {
+            Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            Press(ConsoleKey.DownArrow, 2);
+            Press(ConsoleKey.Enter);
+            Assert.Contains("Junglers always have Smite", Shown);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.Escape);
+
+            Assert.Matches("^Summoners .*-> Flash/Smite", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenMovingSidewaysOnTheButtons_ThenTheSelectionStaysOnThem()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.DownArrow, 50);
+            Press(ConsoleKey.LeftArrow, 5);
+            Assert.Contains("-> Settings", SelectedRow);
+
+            Press(ConsoleKey.RightArrow, 5);
             Assert.EndsWith("-> Info", SelectedRow);
         }
 
@@ -186,7 +232,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenACrowdFavouriteIsPicked_ThenTheSameArenaItemIsSelected()
         {
             ClientChanges(true);
-            Press(ConsoleKey.DownArrow, 15);
+            Press(ConsoleKey.DownArrow, 14);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow, 2);
             Press(ConsoleKey.Enter);
@@ -263,12 +309,11 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
-            Settings.Current.PrimaryRunes.Name = new string('x', 80);
+            Settings.Current.TopPicks[0].Runes.Set(new string('x', 80), "1");
             ClientChanges(true);
 
             string row = grid.Lines.Single(line => line.Contains("xxx")).Trim();
-            Assert.StartsWith("Rune page .. xxx", row);
-            Assert.EndsWith("x~", row);
+            Assert.Matches(@"^Runes +x+~ ", row);
         }
 
         [Theory]

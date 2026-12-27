@@ -15,7 +15,6 @@ namespace LeagueAutoAccept
         bool StartQueue();
         bool StopQueue();
 
-        ClientResult<LolLobbyV2Lobby> GetLobby();
         ClientResult<LolChampSelectSessionV1> GetChampSelectSession();
 
         /// <summary>The champions that the crowd likes in Arena. Can be fewer than five.</summary>

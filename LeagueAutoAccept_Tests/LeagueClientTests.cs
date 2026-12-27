@@ -22,7 +22,6 @@ namespace LeagueAutoAccept_Tests
             ["POST lol-matchmaking/v1/ready-check/decline"] = client => client.DeclineReadyCheck(),
             ["POST lol-lobby/v2/lobby/matchmaking/search"] = client => client.StartQueue(),
             ["DELETE lol-lobby/v2/lobby/matchmaking/search"] = client => client.StopQueue(),
-            ["GET lol-lobby/v2/lobby"] = client => client.GetLobby(),
             ["GET lol-champ-select/v1/session"] = client => client.GetChampSelectSession(),
             ["GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list"] = client => client.GetArenaCrowdFavourites(),
             ["PATCH lol-champ-select/v1/session/actions/7 {\"championId\":233}"] = client => client.HoverChampion(7, 233),

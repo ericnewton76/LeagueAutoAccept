@@ -50,7 +50,7 @@ namespace LeagueAutoAccept.Screens
             return item.DescriptionKeys.SelectMany(key => TextGrid.Wrap(Strings.Get(key), width - 2)).ToList();
         }
 
-        public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
+        public virtual void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
             switch (key.Key)
             {
@@ -108,6 +108,10 @@ namespace LeagueAutoAccept.Screens
             }
         }
 
-        private bool IsSelected(MenuItem item) => ReferenceEquals(item, items[selected]);
+        protected bool IsSelected(MenuItem item) => ReferenceEquals(item, items[selected]);
+
+        protected void Select(int index) => selected = Math.Clamp(index, 0, items.Count - 1);
+
+        protected int SelectedIndex => selected;
     }
 }

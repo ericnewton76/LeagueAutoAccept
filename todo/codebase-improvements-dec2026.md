@@ -101,7 +101,7 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 Steps 4.3 and 4.4, and the rest of 1.2, were done as part of `todo/league-client-abstraction-dec2026.md`.
 
 - [ ] 4.1 Group the per-champ-select flags in `MainLogic` (`pickedChamp`, `lockedChamp`, `pickedBan`, ...) into one state object that is replaced when the chat room changes. Use an array for the crowd favourite ids.
-- [ ] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select.
+- [x] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select. Gone: picks are per role, and the role is in the champ select session.
 - [x] 4.3 Merge the copy-pasted typed and untyped request paths in `LCU.cs`. Pass `Method` instead of parsing strings on every call.
 - [x] 4.4 Guard `S_restClient` with a lock. It is disposed on the watcher thread (`LCU.cs:51`) while the accept loop may be using it.
 

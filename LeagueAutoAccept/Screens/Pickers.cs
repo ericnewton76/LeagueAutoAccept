@@ -22,14 +22,16 @@ namespace LeagueAutoAccept.Screens
             FailedKey = "failed_load_runes"
         }, rune => Settings.select(setting, rune.name, rune.id));
 
-        public static PickerScreen<spellList> Spells(Choice setting) => new(new PickerSource<spellList>
+        /// <param name="otherSetting">The spell in the other slot, which is swapped if it's the same one.</param>
+        /// <param name="needsSmite">Whether one of the two has to be Smite.</param>
+        public static PickerScreen<spellList> Spells(Choice setting, Choice otherSetting, bool needsSmite) => new(new PickerSource<spellList>
         {
             Name = spell => spell.name,
             IsLoaded = () => Data.spellsSorted.Count > 0,
             Load = Data.loadSpellsList,
             Items = () => Data.spellsSorted.Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
             FailedKey = "failed_load_spells"
-        }, spell => Settings.select(setting, spell.name, spell.id));
+        }, spell => Settings.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
 
         private static itemList Unselected => new() { name = "Unselected", id = "0" };
 

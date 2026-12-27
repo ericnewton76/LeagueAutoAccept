@@ -1,14 +1,27 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace LeagueAutoAccept
 {
     /// <summary>A chosen champion, rune page or summoner spell.</summary>
     internal sealed class Choice
     {
-        public string Name { get; set; } = "Unselected";
+        public const string NoName = "Unselected";
+        public const string NoId = "0";
 
-        public string Id { get; set; } = "0";
+        public string Name { get; set; } = NoName;
+
+        public string Id { get; set; } = NoId;
+
+        [JsonIgnore]
+        public bool IsSelected => Id != NoId;
+
+        public void Set(string name, string id)
+        {
+            Name = name;
+            Id = id;
+        }
     }
 
     /// <summary>
@@ -19,18 +32,16 @@ namespace LeagueAutoAccept
     {
         public const int CrowdFavouriteCount = 5;
 
-        public Choice PrimaryChampion = new();
-        public Choice PrimaryRunes = new();
-        public Choice PrimaryBackupChampion = new();
-        public Choice PrimaryBackupRunes = new();
-        public Choice SecondaryChampion = new();
-        public Choice SecondaryRunes = new();
-        public Choice SecondaryBackupChampion = new();
-        public Choice SecondaryBackupRunes = new();
+        // One field for each role, so that a value that can't be read only loses that role
+        public List<ChampionPick> TopPicks = RolePicks.CreateDefault(Role.Top);
+        public List<ChampionPick> JunglePicks = RolePicks.CreateDefault(Role.Jungle);
+        public List<ChampionPick> MiddlePicks = RolePicks.CreateDefault(Role.Middle);
+        public List<ChampionPick> BottomPicks = RolePicks.CreateDefault(Role.Bottom);
+        public List<ChampionPick> SupportPicks = RolePicks.CreateDefault(Role.Support);
+        public List<ChampionPick> AnyRolePicks = RolePicks.CreateDefault(Role.Any);
+
         public Choice Ban = new();
         public Choice BackupBan = new();
-        public Choice Spell1 = new();
-        public Choice Spell2 = new();
 
         public bool Bravery;
         public bool BanCrowdFavourite;
@@ -60,5 +71,15 @@ namespace LeagueAutoAccept
         public int BanLockDelayEnd = 1000;
         public int MaxQueueTime = 300000;
         public int ChatMessagesDelay = 100;
+
+        public List<ChampionPick> PicksFor(Role role) => role switch
+        {
+            Role.Top => TopPicks,
+            Role.Jungle => JunglePicks,
+            Role.Middle => MiddlePicks,
+            Role.Bottom => BottomPicks,
+            Role.Support => SupportPicks,
+            _ => AnyRolePicks
+        };
     }
 }

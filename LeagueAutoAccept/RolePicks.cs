@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LeagueAutoAccept
+{
+    /// <summary>The roles, in the order that they are shown.</summary>
+    internal enum Role
+    {
+        Top,
+        Jungle,
+        Middle,
+        Bottom,
+        Support,
+
+        /// <summary>For modes that don't assign a role, and for roles that nothing is chosen for.</summary>
+        Any
+    }
+
+    /// <summary>A champion, with the rune page and summoner spells to play it with.</summary>
+    internal sealed class ChampionPick
+    {
+        public Choice Champion { get; set; } = new();
+
+        public Choice Runes { get; set; } = new();
+
+        public Choice Spell1 { get; set; } = new();
+
+        public Choice Spell2 { get; set; } = new();
+    }
+
+    /// <summary>Decides what to play in a role.</summary>
+    internal static class RolePicks
+    {
+        /// <summary>The first pick and its alternates, for when a champion is banned or taken.</summary>
+        public const int Count = 3;
+
+        /// <param name="assignedPosition">The position as League names it, which is empty in modes without roles.</param>
+        public static Role ParseRole(string assignedPosition) => assignedPosition?.ToLowerInvariant() switch
+        {
+            "top" => Role.Top,
+            "jungle" => Role.Jungle,
+            "middle" => Role.Middle,
+            "bottom" => Role.Bottom,
+            "utility" => Role.Support,
+            _ => Role.Any
+        };
+
+        public static List<ChampionPick> CreateDefault(Role role)
+        {
+            var picks = Enumerable.Range(0, Count).Select(_ => new ChampionPick()).ToList();
+            if (role == Role.Jungle)
+            {
+                picks.ForEach(SummonerSpells.AddSmite);
+            }
+            return picks;
+        }
+
+        /// <summary>The picks to use for a role. A role that nothing is chosen for uses the ones for any role.</summary>
+        public static IReadOnlyList<ChampionPick> For(SettingsData settings, Role role)
+        {
+            List<ChampionPick> picks = settings.PicksFor(role);
+            return picks.Any(pick => IsEmpty(pick) == false) ? picks : settings.PicksFor(Role.Any);
+        }
+
+        /// <summary>Whether nothing is chosen. Smite on its own doesn't count, because junglers always have it.</summary>
+        public static bool IsEmpty(ChampionPick pick)
+        {
+            return pick.Champion.IsSelected == false
+                && pick.Runes.IsSelected == false
+                && new[] { pick.Spell1, pick.Spell2 }.All(spell => spell.IsSelected == false || spell.Id == SummonerSpells.SmiteId);
+        }
+
+        /// <summary>The runes and spells for a champion that isn't one of the picks.</summary>
+        public static ChampionPick WithoutChampion(IEnumerable<ChampionPick> picks)
+        {
+            return picks.FirstOrDefault(pick => pick.Champion.IsSelected == false && IsEmpty(pick) == false) ?? new ChampionPick();
+        }
+    }
+
+    internal static class SummonerSpells
+    {
+        public const string SmiteId = "11";
+
+        private const int Smite = 11;
+        private const int Flash = 4;
+
+        /// <summary>
+        /// Chooses a spell. If the other slot has it already, the slots are swapped. A jungler's Smite moves to the
+        /// other slot instead of being replaced.
+        /// </summary>
+        public static void Select(Choice slot, Choice otherSlot, string name, string id, bool needsSmite)
+        {
+            bool isInOtherSlot = id != Choice.NoId && id == otherSlot.Id;
+            bool isSmiteLost = needsSmite && slot.Id == SmiteId && id != SmiteId;
+            if (isInOtherSlot || isSmiteLost)
+            {
+                otherSlot.Set(slot.Name, slot.Id);
+            }
+            slot.Set(name, id);
+        }
+
+        /// <summary>Makes sure that one of the spells is Smite. Keeps Flash if there is a choice.</summary>
+        public static void AddSmite(ChampionPick pick)
+        {
+            if (pick.Spell1.Id == SmiteId || pick.Spell2.Id == SmiteId)
+            {
+                return;
+            }
+
+            bool isFirst = SlotForSmite(ToInt(pick.Spell1.Id), ToInt(pick.Spell2.Id), ToInt(pick.Spell1.Id), ToInt(pick.Spell2.Id)) == 1;
+            (isFirst ? pick.Spell1 : pick.Spell2).Set("Smite", SmiteId);
+        }
+
+        /// <summary>Works out both spells, because League doesn't allow the same one twice. 0 means none.</summary>
+        /// <param name="wanted1">The chosen spell, or 0 to keep the current one.</param>
+        /// <param name="wanted2">The chosen spell, or 0 to keep the current one.</param>
+        public static (int Spell1, int Spell2) Resolve(int wanted1, int wanted2, int current1, int current2, bool needsSmite)
+        {
+            if (wanted1 == wanted2)
+            {
+                wanted2 = 0;
+            }
+
+            int spell1 = wanted1 != 0 ? wanted1 : current1;
+            int spell2 = wanted2 != 0 ? wanted2 : current2;
+            if (spell1 == spell2)
+            {
+                // The chosen spell is currently in the other slot, so swap them
+                if (wanted1 != 0)
+                {
+                    spell2 = current1;
+                }
+                else
+                {
+                    spell1 = current2;
+                }
+            }
+
+            // With only Smite chosen, it must not cost the player Flash
+            if (wanted1 == Smite && wanted2 == 0 && current1 == Flash)
+            {
+                spell2 = Flash;
+            }
+            else if (wanted2 == Smite && wanted1 == 0 && current2 == Flash)
+            {
+                spell1 = Flash;
+            }
+
+            if (needsSmite && spell1 != Smite && spell2 != Smite)
+            {
+                if (SlotForSmite(wanted1, wanted2, spell1, spell2) == 1)
+                {
+                    spell1 = Smite;
+                }
+                else
+                {
+                    spell2 = Smite;
+                }
+            }
+            return (spell1, spell2);
+        }
+
+        // A slot that nothing is chosen for goes first, and then the one that isn't Flash
+        private static int SlotForSmite(int wanted1, int wanted2, int spell1, int spell2)
+        {
+            if ((wanted1 == 0) != (wanted2 == 0))
+            {
+                return wanted1 == 0 ? 1 : 2;
+            }
+            return spell1 == Flash ? 2 : 1;
+        }
+
+        private static int ToInt(string id) => int.TryParse(id, out int value) ? value : 0;
+    }
+}

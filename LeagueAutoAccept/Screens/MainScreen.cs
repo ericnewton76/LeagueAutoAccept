@@ -7,71 +7,199 @@ using Spectre.Console.Rendering;
 
 namespace LeagueAutoAccept.Screens
 {
+    /// <summary>
+    /// The picks in a grid, with a column for each role, and the other settings below it. Each grid row is one
+    /// menu item that acts on the selected role, so Up and Down work as in any menu.
+    /// </summary>
     internal sealed class MainScreen : MenuScreen
     {
         // Empty rows between the banner and the menu, if there is room
         private const int BannerGap = 3;
 
+        private const int RowsPerPick = 3;
+        private const int MinimumColumnWidth = 17;
+        private const int MaximumColumnWidth = 20;
+        private const string Nothing = "-";
+
+        private static readonly Role[] Roles = Enum.GetValues<Role>();
+        private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support", "role_any" };
+        private static readonly string[] PickKeys = { "first_pick", "second_pick", "third_pick" };
+
         private readonly IReadOnlyList<MenuItem> rows;
         private readonly IReadOnlyList<MenuItem> buttons;
+        private int selectedRole;
+        private int firstColumn;
 
         public MainScreen()
-            : this(CreateRows(), CreateButtons())
+            : this(new RoleSelection(), CreateRows(), CreateButtons())
         {
         }
 
-        private MainScreen(IReadOnlyList<MenuItem> rows, IReadOnlyList<MenuItem> buttons)
-            : base(rows.Concat(buttons).ToList(), rowsAboveCenter: 0)
+        private MainScreen(RoleSelection selection, IReadOnlyList<MenuItem> rows, IReadOnlyList<MenuItem> buttons)
+            : base(CreateGridItems(selection).Concat(rows).Concat(buttons).ToList(), rowsAboveCenter: 0)
         {
+            selection.Get = () => Roles[selectedRole];
             this.rows = rows;
             this.buttons = buttons;
         }
+
+        private static int GridRows => RolePicks.Count * RowsPerPick;
+
+        private bool IsInGrid => SelectedIndex < GridRows;
 
         public override IRenderable Render(Size size)
         {
             var grid = new TextGrid(size);
 
-            // The rows, an empty one and the buttons
-            int menuHeight = rows.Count + 2;
+            // The role names, the picks, the rows, an empty one and the buttons
+            int menuHeight = 1 + GridRows + rows.Count + 2;
             string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
-            int gap = Math.Clamp(size.Height - menuHeight - banner.Length, 1, BannerGap);
-            int top = Math.Max(0, (size.Height - banner.Length - gap - menuHeight) / 2);
-            for (int i = 0; i < banner.Length; i++)
-            {
-                grid.WriteCentered(top + i, banner[i], Theme.Logo);
-            }
 
-            int menuTop = top + banner.Length + gap;
-            var (left, width) = DrawRows(grid, rows, menuTop);
+            // What is left after one empty row below the banner goes to the most useful places first
+            int spare = Math.Max(0, size.Height - banner.Length - 1 - menuHeight);
+            int gapBelowGrid = Math.Min(spare, 1);
+            spare -= gapBelowGrid;
+            int gapBetweenPicks = spare >= RolePicks.Count - 1 ? 1 : 0;
+            spare -= gapBetweenPicks * (RolePicks.Count - 1);
+            int bannerGap = 1 + Math.Min(spare, BannerGap - 1);
+            spare -= bannerGap - 1;
+
+            int row = spare / 2;
+            foreach (string line in banner)
+            {
+                grid.WriteCentered(row++, line, Theme.Logo);
+            }
+            row += bannerGap;
+
+            row = DrawPicks(grid, row, gapBetweenPicks) + gapBelowGrid;
+            var (left, width) = DrawRows(grid, rows, row);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = buttons.Select(button => button.Label()).ToArray();
             int[] columns = { left, (size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawButton(grid, buttons[i], columns[i], menuTop + rows.Count + 1);
+                DrawButton(grid, buttons[i], columns[i], row + rows.Count + 1);
             }
 
             grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
             return grid;
         }
 
+        /// <returns>The row below the picks.</returns>
+        private int DrawPicks(TextGrid grid, int top, int gapBetweenPicks)
+        {
+            int labelWidth = Items.Take(GridRows).Max(item => item.Label().Length) + 1;
+            int visible = Math.Clamp((grid.Size.Width - labelWidth) / MinimumColumnWidth, 1, Roles.Length);
+            int columnWidth = Math.Min(MaximumColumnWidth, (grid.Size.Width - labelWidth) / visible);
+            int left = Math.Max(0, (grid.Size.Width - labelWidth - visible * columnWidth) / 2);
+
+            // Scroll no further than needed to show the selected role
+            firstColumn = Math.Clamp(firstColumn, Math.Max(0, selectedRole - visible + 1), selectedRole);
+            firstColumn = Math.Min(firstColumn, Roles.Length - visible);
+
+            if (firstColumn > 0)
+            {
+                grid.Write(left, top, "<<", Theme.Pointer);
+            }
+            if (firstColumn + visible < Roles.Length)
+            {
+                grid.Write(left + 3, top, ">>", Theme.Pointer);
+            }
+
+            int bottom = top;
+            for (int i = 0; i < visible; i++)
+            {
+                int column = firstColumn + i;
+                int cellLeft = left + labelWidth + i * columnWidth + PointerWidth;
+                bool isSelectedRole = IsInGrid && column == selectedRole;
+                grid.Write(cellLeft, top, Strings.Get(RoleKeys[column]), isSelectedRole ? Theme.Selected : Theme.Heading);
+
+                List<ChampionPick> picks = Settings.Current.PicksFor(Roles[column]);
+                for (int item = 0; item < GridRows; item++)
+                {
+                    int row = top + 1 + item + item / RowsPerPick * gapBetweenPicks;
+                    bool isSelected = isSelectedRole && item == SelectedIndex;
+                    if (i == 0)
+                    {
+                        grid.Write(left, row, Items[item].Label(), Theme.Label(IsSelected(Items[item])));
+                    }
+
+                    ChampionPick pick = picks[item / RowsPerPick];
+                    string text = Fit(TextOf(pick, item % RowsPerPick), columnWidth - PointerWidth - 1);
+                    bool isMuted = text == Nothing || RolePicks.IsEmpty(pick);
+                    grid.Write(cellLeft, row, text, isSelected ? Theme.Selected : isMuted ? Theme.Muted : Theme.Value);
+                    if (isSelected)
+                    {
+                        grid.Write(cellLeft - PointerWidth, row, Pointer, Theme.Pointer);
+                    }
+                    bottom = row + 1;
+                }
+            }
+            return bottom;
+        }
+
+        private static string TextOf(ChampionPick pick, int part)
+        {
+            return part switch
+            {
+                0 => NameOf(pick.Champion),
+                1 => NameOf(pick.Runes),
+                _ => pick.Spell1.IsSelected || pick.Spell2.IsSelected ? NameOf(pick.Spell1) + "/" + NameOf(pick.Spell2) : Nothing
+            };
+        }
+
+        private static string NameOf(Choice choice) => choice.IsSelected ? choice.Name : Nothing;
+
+        private static string Fit(string text, int width)
+        {
+            return text.Length <= width ? text : text.Substring(0, width - 1) + "~";
+        }
+
+        public override void HandleKey(ConsoleKeyInfo key, ScreenHost host)
+        {
+            int offset = key.Key switch
+            {
+                ConsoleKey.LeftArrow => -1,
+                ConsoleKey.RightArrow => 1,
+                _ => 0
+            };
+            if (offset == 0)
+            {
+                base.HandleKey(key, host);
+                return;
+            }
+
+            int firstButton = Items.Count - buttons.Count;
+            if (IsInGrid)
+            {
+                selectedRole = Math.Clamp(selectedRole + offset, 0, Roles.Length - 1);
+            }
+            else if (SelectedIndex >= firstButton)
+            {
+                Select(Math.Max(firstButton, SelectedIndex + offset));
+            }
+        }
+
         protected override void OnEscape(ScreenHost host) => host.Push(new ExitScreen());
+
+        private static IEnumerable<MenuItem> CreateGridItems(RoleSelection selection)
+        {
+            for (int i = 0; i < RolePicks.Count; i++)
+            {
+                int index = i;
+                ChampionPick Pick() => Settings.Current.PicksFor(selection.Get())[index];
+
+                yield return MenuItem.Open(PickKeys[i], host => Pickers.Champions(Pick().Champion).Open(host));
+                yield return MenuItem.Open("runes", host => Pickers.Runes(Pick().Runes).Open(host));
+                yield return MenuItem.Open("summoners", host => host.Push(Menus.Spells(Pick(), selection.Get())));
+            }
+        }
 
         private static List<MenuItem> CreateRows() => new()
         {
-            MenuItem.Open("select_primary_champion", host => Pickers.Champions(Settings.Current.PrimaryChampion).Open(host), () => Settings.Current.PrimaryChampion.Name),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.PrimaryRunes).Open(host), () => Settings.Current.PrimaryRunes.Name),
-            MenuItem.Open("primary_backup_champion", host => Pickers.Champions(Settings.Current.PrimaryBackupChampion).Open(host), () => Settings.Current.PrimaryBackupChampion.Name),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.PrimaryBackupRunes).Open(host), () => Settings.Current.PrimaryBackupRunes.Name),
-            MenuItem.Open("select_secondary_champion", host => Pickers.Champions(Settings.Current.SecondaryChampion).Open(host), () => Settings.Current.SecondaryChampion.Name),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.SecondaryRunes).Open(host), () => Settings.Current.SecondaryRunes.Name),
-            MenuItem.Open("secondary_backup_champion", host => Pickers.Champions(Settings.Current.SecondaryBackupChampion).Open(host), () => Settings.Current.SecondaryBackupChampion.Name),
-            MenuItem.Open("rune_page", host => Pickers.Runes(Settings.Current.SecondaryBackupRunes).Open(host), () => Settings.Current.SecondaryBackupRunes.Name),
             MenuItem.Open("select_a_ban", host => Pickers.Bans(Settings.Current.Ban).Open(host), () => Settings.Current.Ban.Name),
             MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.Current.BackupBan).Open(host), () => Settings.Current.BackupBan.Name),
-            MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.Current.Spell1).Open(host), () => Settings.Current.Spell1.Name),
-            MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.Current.Spell2).Open(host), () => Settings.Current.Spell2.Name),
             MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),
@@ -84,5 +212,11 @@ namespace LeagueAutoAccept.Screens
             MenuItem.Open("nav_arena", host => host.Push(Menus.Arena())),
             MenuItem.Open("nav_info", host => host.Push(new InfoScreen()))
         };
+
+        // The items are created before the screen that knows which role is selected
+        private sealed class RoleSelection
+        {
+            public Func<Role> Get { get; set; }
+        }
     }
 }

@@ -62,8 +62,15 @@ namespace LeagueAutoAccept
         /// <param name="setting">One of the choices in <see cref="Current"/>.</param>
         public static void select(Choice setting, string name, string id)
         {
-            setting.Name = name;
-            setting.Id = id;
+            setting.Set(name, id);
+            saveIfEnabled();
+        }
+
+        /// <param name="slot">Spell1 or Spell2 of a pick.</param>
+        /// <param name="otherSlot">The other one of the same pick.</param>
+        public static void selectSpell(Choice slot, Choice otherSlot, string name, string id, bool needsSmite)
+        {
+            SummonerSpells.Select(slot, otherSlot, name, id, needsSmite);
             saveIfEnabled();
         }
 
