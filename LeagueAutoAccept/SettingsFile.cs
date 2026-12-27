@@ -25,8 +25,11 @@ namespace LeagueAutoAccept
         // The League client watcher can save the language while the UI thread saves a setting
         private static readonly object Lock = new();
 
+        /// <summary>The environment variable that names another settings folder, so that branches don't share one file.</summary>
+        private const string FolderVariable = "LEAGUEAUTOACCEPT_SETTINGS_DIR";
+
         // Tests point this at a temporary folder
-        internal static string folder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        internal static string folder = ChooseFolder(Environment.GetEnvironmentVariable(FolderVariable));
 
         internal static string FilePath => Path.Combine(folder, "LeagueAutoAccept.settings.json");
 
@@ -45,11 +48,17 @@ namespace LeagueAutoAccept
             Path.Combine(folder, "Leauge Auto Accept Config.txt")
         };
 
+        /// <param name="requested">The value of the environment variable, or null if it isn't set.</param>
+        internal static string ChooseFolder(string requested) => string.IsNullOrWhiteSpace(requested)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
+            : Path.GetFullPath(requested);
+
         /// <returns>Null if there are no saved settings.</returns>
         public static SettingsData Load()
         {
             lock (Lock)
             {
+                Log.Info("The settings file is {0}.", FilePath);
                 try
                 {
                     return File.Exists(FilePath) ? Read() : Import();
@@ -66,6 +75,7 @@ namespace LeagueAutoAccept
         {
             lock (Lock)
             {
+                Directory.CreateDirectory(folder);
                 // Written next to the real file first, so that a crash halfway can't leave a partial one
                 File.WriteAllText(TemporaryPath, JsonSerializer.Serialize(data, Options));
                 File.Move(TemporaryPath, FilePath, overwrite: true);
@@ -77,6 +87,12 @@ namespace LeagueAutoAccept
         {
             lock (Lock)
             {
+                // File.Delete ignores a missing file, but not a missing folder
+                if (Directory.Exists(folder) == false)
+                {
+                    return;
+                }
+
                 foreach (string path in TextPaths.Append(FilePath).Append(BrokenPath).Append(BeforeRolesPath).Append(TemporaryPath))
                 {
                     File.Delete(path);

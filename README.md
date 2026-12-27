@@ -32,5 +32,8 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - Feel free to suggest stuff
 - If it looks like I don't know what I'm doing that's probably because I don't know what I'm doing
 
+## Development
+Every build uses the same settings file in `%AppData%`. To run several branches at once, set the environment variable `LEAGUEAUTOACCEPT_SETTINGS_DIR` to a different folder for each one, so that they don't overwrite each other's settings. The folder is created when the settings are saved.
+
 ## License
 Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

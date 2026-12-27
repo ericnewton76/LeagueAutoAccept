@@ -27,6 +27,44 @@ namespace LeagueAutoAccept_Tests
             Assert.False(File.Exists(SettingsFile.FilePath));
         }
 
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void WhenNoOtherFolderIsRequested_ThenTheSettingsAreInAppData(string requested)
+        {
+            Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), SettingsFile.ChooseFolder(requested));
+        }
+
+        [Fact]
+        public void WhenAnotherFolderIsRequested_ThenItsFullPathIsUsed()
+        {
+            string fullPath = Path.Combine(Path.GetTempPath(), "other");
+
+            Assert.Equal(fullPath, SettingsFile.ChooseFolder(fullPath));
+            Assert.Equal(Path.Combine(Environment.CurrentDirectory, "other"), SettingsFile.ChooseFolder("other"));
+        }
+
+        [Fact]
+        public void WhenTheFolderIsMissing_ThenDeletingDoesNothingAndSavingCreatesIt()
+        {
+            string testFolder = SettingsFile.folder;
+            SettingsFile.folder = Path.Combine(testFolder, "missing", "nested");
+            try
+            {
+                SettingsFile.Delete();
+                Assert.Null(SettingsFile.Load());
+                Assert.False(Directory.Exists(SettingsFile.folder));
+
+                SettingsFile.Save(new SettingsData { InstaLock = true });
+                Assert.True(SettingsFile.Load().InstaLock);
+            }
+            finally
+            {
+                SettingsFile.folder = testFolder;
+            }
+        }
+
         [Fact]
         public void WhenSettingsAreSaved_ThenEveryFieldIsLoadedAgain()
         {
