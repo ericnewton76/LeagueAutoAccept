@@ -24,17 +24,30 @@ namespace LeagueAutoAccept.Screens
             this.rowsAboveCenter = rowsAboveCenter;
         }
 
+        internal IReadOnlyList<MenuItem> Items => items;
+
         public virtual IRenderable Render(Size size)
         {
             var grid = new TextGrid(size);
-            DrawRows(grid, items);
 
-            int row = grid.CenterRow - rowsAboveCenter + items.Count + 2;
-            foreach (string key in items[selected].DescriptionKeys)
+            // Moves up in a low window, by the same amount whichever item is selected
+            int descriptionHeight = items.Max(item => DescriptionOf(item, size.Width).Count);
+            int height = items.Count + (descriptionHeight == 0 ? 0 : 1 + descriptionHeight);
+            int top = Math.Clamp(size.Height - height, 0, Math.Max(0, grid.CenterRow - rowsAboveCenter));
+            DrawRows(grid, items, top);
+
+            List<string> description = DescriptionOf(items[selected], size.Width);
+            int row = Math.Min(top + items.Count + 2, size.Height - descriptionHeight);
+            foreach (string line in description)
             {
-                grid.WriteCentered(row++, Strings.Get(key));
+                grid.WriteCentered(row++, line);
             }
             return grid;
+        }
+
+        private static List<string> DescriptionOf(MenuItem item, int width)
+        {
+            return item.DescriptionKeys.SelectMany(key => TextGrid.Wrap(Strings.Get(key), width - 2)).ToList();
         }
 
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
@@ -68,11 +81,10 @@ namespace LeagueAutoAccept.Screens
         protected virtual void OnEscape(ScreenHost host) => host.Back();
 
         /// <summary>Draws the first items as rows, and returns where the rows start and how wide they are.</summary>
-        protected (int Left, int Width) DrawRows(TextGrid grid, IEnumerable<MenuItem> rows)
+        protected (int Left, int Width) DrawRows(TextGrid grid, IEnumerable<MenuItem> rows, int top)
         {
             int width = DottedRow.WidthFor(rows);
             int left = (grid.Size.Width - width) / 2;
-            int top = grid.CenterRow - rowsAboveCenter;
             foreach (MenuItem item in rows)
             {
                 DottedRow.Draw(grid, left, top, width, item.Label(), item.Value(), Theme.Label(IsSelected(item)), item.ValueStyle());

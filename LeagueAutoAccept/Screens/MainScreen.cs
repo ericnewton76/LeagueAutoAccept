@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LeagueAutoAccept.Terminal;
@@ -8,17 +9,8 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class MainScreen : MenuScreen
     {
-        private static readonly string[] Logo =
-        {
-            @"  _                                                 _                                     _   ",
-            @" | |                                     /\        | |            /\                     | |  ",
-            @" | |     ___  __ _  __ _ _   _  ___     /  \  _   _| |_ ___      /  \   ___ ___ ___ _ __ | |_ ",
-            @" | |    / _ \/ _` |/ _` | | | |/ _ \   / /\ \| | | | __/ _ \    / /\ \ / __/ __/ _ \ '_ \| __|",
-            @" | |___|  __/ (_| | (_| | |_| |  __/  / ____ \ |_| | || (_) |  / ____ \ (_| (_|  __/ |_) | |_ ",
-            @" |______\___|\__,_|\__, |\__,_|\___| /_/    \_\__,_|\__\___/  /_/    \_\___\___\___| .__/ \__|",
-            @"                    __/ |                                                          | |        ",
-            @"                   |___/                                                           |_|        "
-        };
+        // Empty rows between the banner and the menu, if there is room
+        private const int BannerGap = 3;
 
         private readonly IReadOnlyList<MenuItem> rows;
         private readonly IReadOnlyList<MenuItem> buttons;
@@ -29,7 +21,7 @@ namespace LeagueAutoAccept.Screens
         }
 
         private MainScreen(IReadOnlyList<MenuItem> rows, IReadOnlyList<MenuItem> buttons)
-            : base(rows.Concat(buttons).ToList(), rowsAboveCenter: 1)
+            : base(rows.Concat(buttons).ToList(), rowsAboveCenter: 0)
         {
             this.rows = rows;
             this.buttons = buttons;
@@ -38,19 +30,26 @@ namespace LeagueAutoAccept.Screens
         public override IRenderable Render(Size size)
         {
             var grid = new TextGrid(size);
-            for (int i = 0; i < Logo.Length; i++)
+
+            // The rows, an empty one and the buttons
+            int menuHeight = rows.Count + 2;
+            string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
+            int gap = Math.Clamp(size.Height - menuHeight - banner.Length, 1, BannerGap);
+            int top = Math.Max(0, (size.Height - banner.Length - gap - menuHeight) / 2);
+            for (int i = 0; i < banner.Length; i++)
             {
-                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i], Theme.Logo);
+                grid.WriteCentered(top + i, banner[i], Theme.Logo);
             }
 
-            var (left, width) = DrawRows(grid, rows);
+            int menuTop = top + banner.Length + gap;
+            var (left, width) = DrawRows(grid, rows, menuTop);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = buttons.Select(button => button.Label()).ToArray();
             int[] columns = { left, (size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawButton(grid, buttons[i], columns[i], grid.CenterRow + rows.Count);
+                DrawButton(grid, buttons[i], columns[i], menuTop + rows.Count + 1);
             }
 
             grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);

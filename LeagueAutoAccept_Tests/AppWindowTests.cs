@@ -6,16 +6,22 @@ namespace LeagueAutoAccept_Tests
     public class AppWindowTests
     {
         [Fact]
-        public void WhenStartedByTheUser_ThenItIsNotTheOwnWindow()
+        public void WhenStartedOutsideWindowsTerminal_ThenANewWindowIsNeeded()
         {
-            Assert.False(AppWindow.IsOwnWindow(new string[0]));
+            Assert.True(AppWindow.IsNeeded(new string[0], isWindowsTerminal: false));
         }
 
         [Fact]
-        public void WhenStartedWithEitherTerminal_ThenItIsTheOwnWindow()
+        public void WhenStartedInWindowsTerminal_ThenItStaysThere()
         {
-            Assert.True(AppWindow.IsOwnWindow(AppWindow.WindowsTerminalArguments(@"C:\app.exe", "App", 120, 30)));
-            Assert.True(AppWindow.IsOwnWindow(AppWindow.ConhostArguments(@"C:\app.exe")));
+            Assert.False(AppWindow.IsNeeded(new string[0], isWindowsTerminal: true));
+        }
+
+        [Fact]
+        public void WhenStartedAgainInEitherConsole_ThenNoOtherWindowIsNeeded()
+        {
+            Assert.False(AppWindow.IsNeeded(AppWindow.WindowsTerminalArguments(@"C:\app.exe", "App", 120, 30), isWindowsTerminal: false));
+            Assert.False(AppWindow.IsNeeded(AppWindow.ConhostArguments(@"C:\app.exe"), isWindowsTerminal: false));
         }
 
         [Fact]
