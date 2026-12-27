@@ -611,53 +611,52 @@ namespace LeagueAutoAccept
 
         private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect)
         {
-            string champSelectPhase = currentChampSelect.Timer.Phase;
-
-            // make sure it's my turn to pick and that it is not the planning phase anymore
-            if (ActIsInProgress == true && champSelectPhase != "PLANNING")
+            // make sure it's my turn to ban and that it is not the planning phase anymore
+            if (lockedBan || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
             {
+                return;
+            }
 
-                if (!pickedBan)
+            // Ban none if the setting is disabled. This is the only time that no champion, which is id 0, is locked in.
+            bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(Settings.Current.Ban.Id);
+
+            // Check if the hover got cleared
+            if (championId == 0 && dontBanCrowd == false) pickedBan = false;
+
+            // Check if enough time has passed since planning phase has started
+            long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            if (pickedBan == false && currentTime - Settings.Current.BanHoverDelay > champSelectStart)
+            {
+                // Avoid banning a champion a teammate already picked or is intent on picking
+                bool useBackup = isTeammateOnChampion(currentChampSelect, Settings.Current.Ban.Id);
+                int banTargetId = dontBanCrowd ? 0 : ParseId(useBackup ? Settings.Current.BackupBan.Id : Settings.Current.Ban.Id);
+
+                // Without a backup, the ban is left to the player
+                if (banTargetId != 0 || dontBanCrowd)
                 {
-                    // Hover champion when champ select starts
-                    long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-
-                    if (currentTime - Settings.Current.BanHoverDelay > champSelectStart) // Check if enough time has passed since planning phase has started
+                    hoverChampion(actId, banTargetId, "ban");
+                    if (pickedBan)
                     {
-                        // Ban none if the setting is disabled.
-                        bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(Settings.Current.Ban.Id);
-
-                        string banTargetId;
-                        if (dontBanCrowd)
-                        {
-                            banTargetId = "0";
-                        }
-                        else if (isTeammateOnChampion(currentChampSelect, Settings.Current.Ban.Id))
-                        {
-                            // Avoid banning a champion a teammate already picked or is intent on picking
-                            banTargetId = Settings.Current.BackupBan.Id;
-                        }
-                        else
-                        {
-                            banTargetId = Settings.Current.Ban.Id;
-                        }
-
-                        hoverChampion(actId, ParseId(banTargetId), "ban");
+                        // The session is from before the hover
+                        championId = banTargetId;
                     }
                 }
+            }
 
-                if (!lockedBan)
-                {
-                    // Check the instaBan setting
-                    if (!Settings.Current.InstaBan)
-                    {
-                        checkLockDelay(actId, championId, currentChampSelect, "ban");
-                    }
-                    else
-                    {
-                        lockChampion(actId, championId, "ban");
-                    }
-                }
+            bool isHovered = championId != 0 || (dontBanCrowd && pickedBan);
+            if (isHovered == false)
+            {
+                return;
+            }
+
+            // Check the instaBan setting
+            if (Settings.Current.InstaBan)
+            {
+                lockChampion(actId, championId, "ban");
+            }
+            else
+            {
+                checkLockDelay(actId, championId, currentChampSelect, "ban");
             }
         }
 
