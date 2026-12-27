@@ -82,7 +82,7 @@ flowchart TD
 
 ### Picking a champion
 
-**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Any role" picks, and so do modes without roles.
+**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Any (Fallback)" picks, and so do modes without roles.
 
 **Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If League assigns another role, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, there are picks or bans for any role, or the two roles aren't known yet.
 
@@ -118,7 +118,7 @@ It is time to hover when any of these is true: `InstantHover` is on, the champ s
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
-In Arena the order is therefore: configured crowd favourites, the "Any role" picks, then bravery.
+In Arena the order is therefore: configured crowd favourites, the "Any (Fallback)" picks, then bravery.
 
 ### Banning a champion
 

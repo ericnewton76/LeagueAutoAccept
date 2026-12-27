@@ -97,14 +97,17 @@ namespace LeagueAutoAccept_Tests
             Assert.DoesNotContain(">>", header);
         }
 
-        [Fact]
-        public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection()
+        [Theory]
+        [InlineData("en")]
+        [InlineData("pt-BR")]
+        public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection(string language)
         {
+            Strings.CurrentLanguage = language;
             var grid = new GridConsole(Minimum.Width, Minimum.Height);
             var host = new ScreenHost(new MainScreen(), () => Minimum);
             var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
             ui.ProcessQueue(0);
-            Assert.Contains(grid.Lines, line => line.Contains(">>") && line.Contains("Top"));
+            Assert.Contains(grid.Lines, line => line.Contains(">>") && line.Contains(Strings.Get("role_top")));
 
             for (int i = 0; i < 5; i++)
             {
@@ -112,7 +115,7 @@ namespace LeagueAutoAccept_Tests
             }
             ui.ProcessQueue(0);
             output.WriteLine(string.Join('\n', grid.Lines));
-            Assert.Contains(grid.Lines, line => line.Contains("<<") && line.Contains("Any role") && line.Contains(">>") == false);
+            Assert.Contains(grid.Lines, line => line.Contains("<<") && line.Contains(Strings.Get("role_any")) && line.Contains(">>") == false);
         }
 
         [Theory]

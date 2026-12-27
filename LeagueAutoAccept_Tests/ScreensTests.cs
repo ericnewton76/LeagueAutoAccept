@@ -254,7 +254,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheRolesAreKnown_ThenOnlyThoseAreShownUnlessAnyRoleOrTheSettingIsChosen()
         {
-            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Any role" };
+            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Any (Fallback)" };
             AppStatus.Current = ui;
             ClientChanges(true);
             Assert.Equal(all, ShownRoles);
