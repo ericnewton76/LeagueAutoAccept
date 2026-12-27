@@ -29,15 +29,20 @@ namespace LeagueAutoAccept
             //force culture to be invariant for now.
             Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
 
-            // The app needs a window of its own, because it depends on the size
-            if (Debugger.IsAttached == false && AppWindow.IsOwnWindow(args) == false
+            // Double-clicking the app can open the classic console, so move to Windows Terminal if it's there
+            if (Debugger.IsAttached == false && AppWindow.IsNeeded(args, AppWindow.IsWindowsTerminal)
                 && AppWindow.TryOpen(Environment.ProcessPath, Title, MinimumWindowSize.Width, MinimumWindowSize.Height))
             {
                 return;
             }
 
             ConsoleWindow.Initialize(Title);
-            ConsoleWindow.TryResize(MinimumWindowSize.Width, MinimumWindowSize.Height);
+            // Windows Terminal keeps its size, so the app would only draw in a part of it.
+            // If it's too small, the UI asks for a larger window.
+            if (AppWindow.IsWindowsTerminal == false)
+            {
+                ConsoleWindow.TryResize(MinimumWindowSize.Width, MinimumWindowSize.Height);
+            }
 
             // Before anything is shown, so that the first message is already translated
             Strings.LoadLanguages();

@@ -15,9 +15,13 @@ namespace LeagueAutoAccept.Terminal
 
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        public static bool IsOwnWindow(string[] args)
+        /// <summary>Whether the app runs in Windows Terminal, which sets this variable for everything started in it.</summary>
+        public static bool IsWindowsTerminal => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) == false;
+
+        /// <summary>Whether to start again in a new window, rather than stay in this one.</summary>
+        public static bool IsNeeded(string[] args, bool isWindowsTerminal)
         {
-            return args.Contains(InWindowArgument);
+            return isWindowsTerminal == false && args.Contains(InWindowArgument) == false;
         }
 
         /// <summary>Opens the app in Windows Terminal, or in the classic console if that isn't installed.</summary>
