@@ -1,5 +1,7 @@
 # Recommended rune pages
 
+**Status: decided against (2026-12-27).** League does hand out recommended runes, but they raise too many other issues, such as each player's own preferences. The findings are kept in case this comes up again.
+
 ## Problem statement
 
 A pick can only use a rune page that the user made. League also recommends rune pages for each champion and role, and the app doesn't offer them:
