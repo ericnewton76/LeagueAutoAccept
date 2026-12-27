@@ -75,18 +75,27 @@ namespace LeagueAutoAccept.Screens
             int top = grid.CenterRow - rowsAboveCenter;
             foreach (MenuItem item in rows)
             {
-                DrawItem(grid, item, left, top++, DottedRow.Format(item.Label(), item.Value(), width));
+                DottedRow.Draw(grid, left, top, width, item.Label(), item.Value(), Theme.Label(IsSelected(item)), item.ValueStyle());
+                DrawPointer(grid, item, left, top);
+                top++;
             }
             return (left, width);
         }
 
-        protected void DrawItem(TextGrid grid, MenuItem item, int column, int row, string text)
+        protected void DrawButton(TextGrid grid, MenuItem item, int column, int row)
         {
-            grid.Write(column, row, text);
-            if (ReferenceEquals(item, items[selected]))
+            grid.Write(column, row, item.Label(), Theme.Label(IsSelected(item)));
+            DrawPointer(grid, item, column, row);
+        }
+
+        private void DrawPointer(TextGrid grid, MenuItem item, int column, int row)
+        {
+            if (IsSelected(item))
             {
-                grid.Write(column - PointerWidth, row, Pointer);
+                grid.Write(column - PointerWidth, row, Pointer, Theme.Pointer);
             }
         }
+
+        private bool IsSelected(MenuItem item) => ReferenceEquals(item, items[selected]);
     }
 }

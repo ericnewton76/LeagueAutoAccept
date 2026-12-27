@@ -6,15 +6,17 @@ using Spectre.Console.Rendering;
 
 namespace LeagueAutoAccept.Terminal
 {
-    /// <summary>A window-sized grid of characters. Text outside of it is dropped.</summary>
+    /// <summary>A window-sized grid of styled characters. Text outside of it is dropped.</summary>
     internal sealed class TextGrid : IRenderable
     {
         private readonly char[][] rows;
+        private readonly Style[][] styles;
 
         public TextGrid(Size size)
         {
             Size = size;
             rows = Enumerable.Range(0, size.Height).Select(_ => new char[size.Width]).ToArray();
+            styles = Enumerable.Range(0, size.Height).Select(_ => new Style[size.Width]).ToArray();
             Clear();
         }
 
@@ -30,9 +32,14 @@ namespace LeagueAutoAccept.Terminal
             {
                 Array.Fill(row, ' ');
             }
+            foreach (Style[] row in styles)
+            {
+                Array.Fill(row, Style.Plain);
+            }
         }
 
-        public void Write(int column, int row, string text)
+        /// <param name="style">How the text looks, or null for the default color.</param>
+        public void Write(int column, int row, string text, Style? style = null)
         {
             if (row < 0 || row >= rows.Length)
             {
@@ -44,19 +51,29 @@ namespace LeagueAutoAccept.Terminal
                 if (column + i >= 0 && column + i < Size.Width)
                 {
                     rows[row][column + i] = text[i];
+                    styles[row][column + i] = style ?? Style.Plain;
                 }
             }
         }
 
-        public void WriteCentered(int row, string text) => Write((Size.Width - text.Length) / 2, row, text);
+        public void WriteCentered(int row, string text, Style? style = null) => Write((Size.Width - text.Length) / 2, row, text, style);
 
         public Measurement Measure(RenderOptions options, int maxWidth) => new(Size.Width, Size.Width);
 
         public IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
         {
-            foreach (char[] row in rows)
+            for (int row = 0; row < rows.Length; row++)
             {
-                yield return new Segment(new string(row));
+                // One segment for each run of characters with the same style
+                int start = 0;
+                for (int end = 1; end <= Size.Width; end++)
+                {
+                    if (end == Size.Width || styles[row][end].Equals(styles[row][start]) == false)
+                    {
+                        yield return new Segment(new string(rows[row], start, end - start), styles[row][start]);
+                        start = end;
+                    }
+                }
                 yield return Segment.LineBreak;
             }
         }

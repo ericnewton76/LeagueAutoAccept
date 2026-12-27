@@ -124,7 +124,7 @@ namespace LeagueAutoAccept.Terminal
                 List<SegmentLine> laidOut = lines
                     .SelectMany(line => line.Length == 0
                         ? new List<SegmentLine> { new() }
-                        : Segment.SplitLines(((IRenderable)new Text(line).Centered()).Render(options, maxWidth)))
+                        : Segment.SplitLines(((IRenderable)new Text(line, Theme.Notice).Centered()).Render(options, maxWidth)))
                     .ToList();
 
                 int top = Math.Max(0, (options.ConsoleSize.Height - laidOut.Count) / 2);

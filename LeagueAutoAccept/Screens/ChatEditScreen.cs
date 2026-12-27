@@ -36,8 +36,8 @@ namespace LeagueAutoAccept.Screens
 
             string firstLine = text.Substring(0, Math.Min(LineLength, text.Length));
             string secondLine = text.Substring(firstLine.Length);
-            grid.WriteCentered(top, firstLine);
-            grid.WriteCentered(top + 1, secondLine);
+            grid.WriteCentered(top, firstLine, Theme.Value);
+            grid.WriteCentered(top + 1, secondLine, Theme.Value);
 
             string lastLine = secondLine.Length > 0 ? secondLine : firstLine;
             Caret = new ScreenPosition(
@@ -47,9 +47,9 @@ namespace LeagueAutoAccept.Screens
             int left = (size.Width - ButtonColumns[^1] - Strings.Get(ButtonKeys[^1]).Length) / 2;
             for (int i = 0; i < ButtonKeys.Length; i++)
             {
-                grid.Write(left + ButtonColumns[i], top + 3, Strings.Get(ButtonKeys[i]));
+                grid.Write(left + ButtonColumns[i], top + 3, Strings.Get(ButtonKeys[i]), Theme.Label(i == selected));
             }
-            grid.Write(left + ButtonColumns[selected] - PointerWidth, top + 3, "->");
+            grid.Write(left + ButtonColumns[selected] - PointerWidth, top + 3, "->", Theme.Pointer);
             return grid;
         }
 

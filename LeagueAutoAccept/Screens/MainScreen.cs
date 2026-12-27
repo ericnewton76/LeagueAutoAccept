@@ -40,7 +40,7 @@ namespace LeagueAutoAccept.Screens
             var grid = new TextGrid(size);
             for (int i = 0; i < Logo.Length; i++)
             {
-                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i]);
+                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i], Theme.Logo);
             }
 
             var (left, width) = DrawRows(grid, rows);
@@ -50,10 +50,10 @@ namespace LeagueAutoAccept.Screens
             int[] columns = { left, (size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawItem(grid, buttons[i], columns[i], grid.CenterRow + rows.Count, labels[i]);
+                DrawButton(grid, buttons[i], columns[i], grid.CenterRow + rows.Count);
             }
 
-            grid.Write(0, size.Height - 1, "v" + Updater.appVersion);
+            grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
             return grid;
         }
 
@@ -73,9 +73,9 @@ namespace LeagueAutoAccept.Screens
             MenuItem.Open("backup_ban", host => Pickers.Bans(Settings.currentBackupBan).Open(host), () => Settings.currentBackupBan[0]),
             MenuItem.Open("select_summoner_spell_1", host => Pickers.Spells(Settings.currentSpell1).Open(host), () => Settings.currentSpell1[0]),
             MenuItem.Open("select_summoner_spell_2", host => Pickers.Spells(Settings.currentSpell2).Open(host), () => Settings.currentSpell2[0]),
-            MenuItem.Open("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
+            MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count
-                : Strings.Get("disabled")),
+                : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),
             MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", () => MainLogic.isAutoAcceptOn, Settings.toggleAutoAcceptSetting)
         };
 
