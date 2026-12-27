@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using LeagueAutoAccept.Terminal;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Screens
 {
     /// <summary>One row of a menu. Texts are read on every draw, so they follow the settings and the language.</summary>
     internal sealed class MenuItem
     {
+        private const string Unselected = "Unselected";
         private const int LongestDelay = 9;
         private const int LongestChampionName = 15;
 
@@ -18,6 +20,8 @@ namespace LeagueAutoAccept.Screens
         public Func<string> Label { get; }
 
         public Func<string> Value { get; private init; } = () => "";
+
+        public Func<Style> ValueStyle { get; private init; } = () => Theme.Value;
 
         /// <summary>Room to keep for the value, so that the menu doesn't change width when it changes.</summary>
         public Func<int> ValueWidth { get; private init; } = () => 0;
@@ -36,8 +40,21 @@ namespace LeagueAutoAccept.Screens
             return new MenuItem(() => Strings.Get(labelKey))
             {
                 Value = value ?? (() => ""),
+                ValueStyle = () => value == null || value() == Unselected ? Theme.Muted : Theme.Value,
                 ValueWidth = () => value == null ? 0 : LongestChampionName,
                 DescriptionKeys = descriptionKeys,
+                OnEnter = open
+            };
+        }
+
+        /// <summary>An item that opens the details of something that can be on or off.</summary>
+        public static MenuItem OpenOnOff(string labelKey, Action<ScreenHost> open, Func<string> value, Func<bool> isOn)
+        {
+            return new MenuItem(() => Strings.Get(labelKey))
+            {
+                Value = value,
+                ValueStyle = () => Theme.OnOff(isOn()),
+                ValueWidth = () => LongestChampionName,
                 OnEnter = open
             };
         }
@@ -52,6 +69,7 @@ namespace LeagueAutoAccept.Screens
             return new MenuItem(() => Strings.Get(labelKey))
             {
                 Value = () => Strings.Get(isOn() ? onKey : offKey),
+                ValueStyle = () => Theme.OnOff(isOn()),
                 ValueWidth = () => Math.Max(Strings.Get(onKey).Length, Strings.Get(offKey).Length),
                 DescriptionKeys = descriptionKeys,
                 OnEnter = _ => toggle()
@@ -74,6 +92,7 @@ namespace LeagueAutoAccept.Screens
             return new MenuItem(() => label)
             {
                 Value = () => isSelected() ? Strings.Get("selected") : "",
+                ValueStyle = () => Theme.On,
                 ValueWidth = () => Strings.Get("selected").Length,
                 OnEnter = choose
             };

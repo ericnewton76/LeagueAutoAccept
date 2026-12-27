@@ -45,19 +45,20 @@ namespace LeagueAutoAccept.Screens
                 int row = TopRow + i - first;
                 if (i == selected)
                 {
-                    grid.Write(PointerColumn, row, "->");
+                    grid.Write(PointerColumn, row, "->", Theme.Pointer);
                 }
                 string text = i < messages.Count ? Fit(messages[i], size.Width - TextColumn * 2) : Strings.Get("new_message");
-                grid.Write(TextColumn, row, text);
+                Style style = i < messages.Count ? Theme.Label(i == selected) : Theme.On;
+                grid.Write(TextColumn, row, text, style);
             }
 
             int pages = (RowCount + rowsPerPage - 1) / rowsPerPage;
             if (pages > 1)
             {
                 int row = size.Height - 2;
-                grid.WriteCentered(row, Strings.Get("current_page") + (page + 1) + " / " + pages);
-                grid.Write(TextColumn, row, Strings.Get("previous_page"));
-                grid.Write(size.Width - 17, row, Strings.Get("next_page"));
+                grid.WriteCentered(row, Strings.Get("current_page") + (page + 1) + " / " + pages, Theme.Muted);
+                grid.Write(TextColumn, row, Strings.Get("previous_page"), Theme.Muted);
+                grid.Write(size.Width - 17, row, Strings.Get("next_page"), Theme.Muted);
             }
             return grid;
         }
