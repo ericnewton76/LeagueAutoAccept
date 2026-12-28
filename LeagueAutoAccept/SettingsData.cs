@@ -60,7 +60,6 @@ namespace LeagueAutoAccept
 
         public List<string> ChatMessages = new();
 
-        public bool AutoAcceptOn;
         public bool PreloadData;
         public bool InstaLock;
         public bool InstaBan;

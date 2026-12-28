@@ -74,7 +74,8 @@ namespace LeagueAutoAccept
             {
                 ["arenaBravery"] = (data, value) => data.Bravery = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite = bool.Parse(value),
-                ["autoAcceptOn"] = (data, value) => data.AutoAcceptOn = bool.Parse(value),
+                // No longer a setting, but without its key it would become part of the value before it
+                ["autoAcceptOn"] = (_, _) => { },
                 ["preloadData"] = (data, value) => data.PreloadData = bool.Parse(value),
                 ["instaLock"] = (data, value) => data.InstaLock = bool.Parse(value),
                 ["instaBan"] = (data, value) => data.InstaBan = bool.Parse(value),

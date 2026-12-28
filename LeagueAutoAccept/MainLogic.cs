@@ -11,7 +11,8 @@ namespace LeagueAutoAccept
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        public static bool isAutoAcceptOn = false;
+        /// <summary>Whether the user paused everything that the app does in League. Not saved, so the app always starts unpaused.</summary>
+        internal static bool isPaused = false;
         internal static bool isClientOpen = false;
 
         /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
@@ -63,7 +64,7 @@ namespace LeagueAutoAccept
                 }
                 catch (Exception ex)
                 {
-                    // Without this, one unexpected answer would stop auto accept while the UI still says it's on
+                    // Without this, one unexpected answer would stop the app while the UI still says it's on
                     Log.Error(ex, "Handling the game phase failed.");
                     sleep(1000);
                 }
@@ -72,7 +73,7 @@ namespace LeagueAutoAccept
 
         internal static void poll()
         {
-            if (isAutoAcceptOn)
+            if (isClientOpen && isPaused == false)
             {
                 var gameSessionResp = getGameflowSession();
 
@@ -147,7 +148,19 @@ namespace LeagueAutoAccept
                 {
                     getGameflowSession();
                 }
+                forgetQueue();
                 sleep(2000);
+            }
+        }
+
+        /// <summary>What happened before a pause must not cancel or restart the queue after it.</summary>
+        private static void forgetQueue()
+        {
+            lastPhase = "";
+            // Kept during a champ select, and while the phase isn't known, to continue there without repeating anything
+            if (currentPhase is not ("" or "ChampSelect"))
+            {
+                lastChatRoom = "";
             }
         }
 

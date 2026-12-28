@@ -26,7 +26,7 @@ namespace LeagueAutoAccept_Tests
         {
             LeagueClients.Current = league;
             MainLogic.sleep = _ => { };
-            MainLogic.isAutoAcceptOn = true;
+            MainLogic.isClientOpen = true;
             Data.clear();
             ResetSettings();
 
@@ -44,7 +44,7 @@ namespace LeagueAutoAccept_Tests
             Forget();
             LeagueClients.Current = originalClient;
             MainLogic.sleep = Thread.Sleep;
-            MainLogic.isAutoAcceptOn = false;
+            MainLogic.isPaused = false;
             MainLogic.isClientOpen = false;
             MainLogic.setPhase("");
             Data.clear();
@@ -83,10 +83,9 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void WhenRolesAreSelectedInTheLobby_ThenTheyAreRemembered(bool isOn)
+        public void WhenRolesAreSelectedInTheLobby_ThenTheyAreRemembered(bool isPaused)
         {
-            MainLogic.isAutoAcceptOn = isOn;
-            MainLogic.isClientOpen = true;
+            MainLogic.isPaused = isPaused;
             league.Phase = "Lobby";
             league.PrimaryRole = "UTILITY";
             league.SecondaryRole = "UNSELECTED";
@@ -110,11 +109,11 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData(true, new[] { "accept" })]
-        [InlineData(false, new string[0])]
-        public void WhenAGameIsFound_ThenItIsOnlyAcceptedWhileAutoAcceptIsOn(bool isOn, string[] expected)
+        [InlineData(false, new[] { "accept" })]
+        [InlineData(true, new string[0])]
+        public void WhenAGameIsFound_ThenItIsOnlyAcceptedWhileNotPaused(bool isPaused, string[] expected)
         {
-            MainLogic.isAutoAcceptOn = isOn;
+            MainLogic.isPaused = isPaused;
             league.Phase = "ReadyCheck";
             Poll();
             Assert.Equal(expected, league.Actions);
@@ -150,6 +149,61 @@ namespace LeagueAutoAccept_Tests
             Assert.Empty(league.Actions);
             Poll();
             Assert.Equal(new[] { "stop", "start" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenPausedInChampSelectAndResumedInTheNextQueue_ThenTheQueueIsNotCancelled()
+        {
+            settings.CancelQueueAfterDodge = true;
+            Poll();
+            MainLogic.isPaused = true;
+            Poll();
+            league.Phase = "Matchmaking";
+            Poll();
+            league.Actions.Clear();
+
+            MainLogic.isPaused = false;
+            Poll();
+            Assert.Empty(league.Actions);
+            league.Phase = "ReadyCheck";
+            Poll();
+            Assert.Equal(new[] { "accept" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenPausedAndResumedInTheQueue_ThenItsTimeStartsAgain()
+        {
+            settings.AutoRestartQueue = true;
+            settings.MaxQueueTime = -1;
+            league.Phase = "Matchmaking";
+            Poll();
+            MainLogic.isPaused = true;
+            Poll();
+            MainLogic.isPaused = false;
+            Poll();
+            Assert.Empty(league.Actions);
+            Poll();
+            Assert.Equal(new[] { "stop", "start" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenPausedAndResumedInTheSameChampSelect_ThenItContinuesWithoutRepeatingAnything()
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.InstaLock = true;
+            settings.ChatMessages = new List<string> { "hi" };
+            Poll(2);
+            Assert.Contains("chat me hi", league.Actions);
+            league.Actions.Clear();
+
+            MainLogic.isPaused = true;
+            league.IsPickTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            MainLogic.isPaused = false;
+            Poll(2);
+            Assert.Equal(new[] { "lock 7 233" }, league.Actions);
         }
 
         [Fact]
@@ -393,10 +447,9 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void WhenThePhaseChanges_ThenItIsKnownWhetherOrNotAutoAcceptIsOn(bool isOn)
+        public void WhenThePhaseChanges_ThenItIsKnownWhetherOrNotTheAppIsPaused(bool isPaused)
         {
-            MainLogic.isClientOpen = true;
-            MainLogic.isAutoAcceptOn = isOn;
+            MainLogic.isPaused = isPaused;
             league.Phase = "Matchmaking";
             Poll();
             Assert.Equal("Matchmaking", MainLogic.currentPhase);

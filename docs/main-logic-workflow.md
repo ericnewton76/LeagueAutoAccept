@@ -6,12 +6,12 @@ This describes the code as of commit `8bbbee2`. It was written from reading the 
 
 ## Main loop
 
-`acceptQueue` runs forever on its own task, started from `Program.cs`. `isAutoAcceptOn` switches it on and off. The user's toggle sets that flag, and so does `ClientLifecycle`, which turns it off when League closes and restores the saved setting when League opens. An unexpected error in one pass is logged, and the loop goes on.
+`acceptQueue` runs forever on its own task, started from `Program.cs`. It only acts while League is open (`isClientOpen`, set by `ClientLifecycle`) and the user hasn't paused it (`isPaused`, set with Space or Enter in the main menu). A pause covers everything below, lasts when League restarts, and isn't saved, so the app always starts unpaused. It applies from the next pass. An unexpected error in one pass is logged, and the loop goes on.
 
 ```mermaid
 flowchart TD
-    Start(["acceptQueue"]) --> On{"isAutoAcceptOn?"}
-    On -- "no" --> Idle["GET gameflow session, only to show the phase<br/>Sleep 2 s"] --> On
+    Start(["acceptQueue"]) --> On{"League open<br/>and not paused?"}
+    On -- "no" --> Idle["GET gameflow session if League is open, only to show the phase<br/>Forget the queue<br/>Sleep 2 s"] --> On
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
     Ok -- "no" --> Wait["Sleep 1 s"]
@@ -40,13 +40,15 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
-| Auto accept is off | Show the phase | 2 s |
+| Paused, or League is closed | Show the phase | 2 s |
 
 ## Queue handling
 
 **Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTime`, it cancels the search, starts a new one and resets the timer.
 
 **After a dodge** (setting `CancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
+
+**After a pause** (`forgetQueue`): the queue time starts again, and a champ select that ended during the pause doesn't count as a dodge. Resuming in the same champ select continues where it was.
 
 | Phase | Setting off | Setting on, after a dodge | Setting on, normal queue |
 |---|---|---|---|

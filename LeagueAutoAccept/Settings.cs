@@ -162,13 +162,6 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
-        public static void toggleAutoAcceptSetting()
-        {
-            MainLogic.isAutoAcceptOn = MainLogic.isAutoAcceptOn == false;
-            Current.AutoAcceptOn = MainLogic.isAutoAcceptOn;
-            saveIfEnabled();
-        }
-
         public static void loadSettings()
         {
             SettingsData saved = SettingsFile.Load();

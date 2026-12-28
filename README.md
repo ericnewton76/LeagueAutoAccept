@@ -20,6 +20,7 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - Choose one of your own rune pages, or one that League recommends for the champion, and summoner spells for each champion (junglers always get Smite)
 - Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it
 - Can instalock
+- Press Space in the main menu to pause everything the app does in League, and again to resume. The window title shows when it's paused. A pause isn't saved, so the app always starts enabled
 - Send a chat message when entering lobby
 
 ## Planned

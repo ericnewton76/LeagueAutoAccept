@@ -49,7 +49,7 @@ namespace LeagueAutoAccept
             var screens = new RootScreens();
             var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
             var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen),
-                () => ConsoleWindow.SetTitle(MainScreen.TitleWithPhase(MainLogic.currentPhase)));
+                () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused)));
             AppStatus.Current = ui;
             Thread uiThread = ui.Start();
 

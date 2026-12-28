@@ -92,7 +92,7 @@ namespace LeagueAutoAccept.Screens
             row = DrawGrid(grid, row, gapAbovePicks) + gapBelowGrid;
             var (left, width) = DrawRows(grid, rows, row);
 
-            // Below auto accept, which is what acts on the phase
+            // Below the automation, which is what acts on the phase
             Style phaseStyle = MainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
             grid.WriteDotted(left, row + rows.Count, width, Strings.Get("phase"), PhaseName(MainLogic.currentPhase), Style.Plain, phaseStyle);
 
@@ -194,6 +194,12 @@ namespace LeagueAutoAccept.Screens
 
         public override void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
+            if (key.Key == ConsoleKey.Spacebar)
+            {
+                TogglePause();
+                return;
+            }
+
             int offset = key.Key switch
             {
                 ConsoleKey.LeftArrow => -1,
@@ -219,7 +225,13 @@ namespace LeagueAutoAccept.Screens
         }
 
         /// <summary>The title of the window. There is no phase while League is closed.</summary>
-        internal static string TitleWithPhase(string phase) => phase == "" ? Title : $"{Title}: {PhaseName(phase)}";
+        internal static string WindowTitle(string phase, bool isPaused)
+        {
+            string title = phase == "" ? Title : $"{Title}: {PhaseName(phase)}";
+            return isPaused ? $"{title} ({Strings.Get("paused")})" : title;
+        }
+
+        private static void TogglePause() => MainLogic.isPaused = MainLogic.isPaused == false;
 
         /// <param name="phase">The phase as League names it. One that isn't known is shown as it is.</param>
         internal static string PhaseName(string phase) => phase switch
@@ -266,7 +278,7 @@ namespace LeagueAutoAccept.Screens
             MenuItem.OpenOnOff("instant_chat_messages", host => new ChatListScreen().Open(host), () => Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), () => Settings.chatMessagesEnabled),
-            MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", () => MainLogic.isAutoAcceptOn, Settings.toggleAutoAcceptSetting)
+            MenuItem.OnOff("automation", "automation_enabled", "paused", () => MainLogic.isPaused == false, TogglePause)
         };
 
         private static List<MenuItem> CreateButtons() => new()

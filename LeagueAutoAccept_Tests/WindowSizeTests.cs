@@ -65,7 +65,7 @@ namespace LeagueAutoAccept_Tests
             string[] lines = Draw(new MainScreen(), Minimum.Width, Minimum.Height);
 
             Assert.Contains(lines, line => line.StartsWith(Strings.Get("first_pick")) || line.Contains(" " + Strings.Get("first_pick")));
-            Assert.Contains(lines, line => line.Contains(Strings.Get("enable_auto_accept")));
+            Assert.Contains(lines, line => line.Contains(Strings.Get("automation")));
             Assert.Contains(lines, line => line.Contains(Strings.Get("phase") + " .."));
             Assert.EndsWith(" Info", lines[^1]);
             Assert.DoesNotContain(lines, line => line.Contains('~'));
@@ -80,7 +80,7 @@ namespace LeagueAutoAccept_Tests
 
                 int phase = Array.FindIndex(lines, line => line.Contains("Phase .."));
                 int buttons = Array.FindIndex(lines, line => line.EndsWith(" Info"));
-                Assert.Contains("Enable auto accept", lines[phase - 1]);
+                Assert.Contains("Automation (Space)", lines[phase - 1]);
                 Assert.Equal(height == Minimum.Height ? 1 : 2, buttons - phase);
             }
         }

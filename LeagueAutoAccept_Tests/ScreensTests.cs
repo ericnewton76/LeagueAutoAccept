@@ -32,36 +32,74 @@ namespace LeagueAutoAccept_Tests
         {
             AppStatus.Current = AppStatus.None;
             MainLogic.setPhase("");
+            MainLogic.isPaused = false;
             ResetSettings();
         }
 
         [Theory]
         [InlineData("ChampSelect", "Champ select")]
         [InlineData("SomethingNew", "SomethingNew")]
-        public void WhenThePhaseChanges_ThenItIsRedrawnBelowAutoAccept(string phase, string expected)
+        public void WhenThePhaseChanges_ThenItIsRedrawnBelowTheAutomation(string phase, string expected)
         {
             ClientChanges(true);
             AppStatus.Current = ui;
             MainLogic.setPhase(phase);
             ui.ProcessQueue(0);
 
-            int row = Array.FindIndex(grid.Lines, line => line.Contains("Enable auto accept"));
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("Automation (Space)"));
             Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
         }
 
         [Theory]
-        [InlineData("", "League Auto Accept")]
-        [InlineData("None", "League Auto Accept: Not in a lobby")]
-        [InlineData("ChampSelect", "League Auto Accept: Champ select")]
-        public void WhenThePhaseChanges_ThenTheWindowTitleShowsIt(string phase, string expected)
+        [InlineData("", false, "League Auto Accept")]
+        [InlineData("None", false, "League Auto Accept: Not in a lobby")]
+        [InlineData("ChampSelect", false, "League Auto Accept: Champ select")]
+        [InlineData("Matchmaking", true, "League Auto Accept: In queue (Paused)")]
+        [InlineData("", true, "League Auto Accept (Paused)")]
+        public void WhenThePhaseChangesOrSpaceIsPressed_ThenTheWindowTitleShowsIt(string phase, bool pressesSpace, string expected)
         {
             string title = null;
-            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.TitleWithPhase(MainLogic.currentPhase));
+            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused));
             titled.ProcessQueue(0);
             AppStatus.Current = titled;
             MainLogic.setPhase(phase);
             titled.ProcessQueue(0);
+            if (pressesSpace)
+            {
+                titled.Post(() => new MainScreen().HandleKey(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), host));
+                titled.ProcessQueue(0);
+            }
             Assert.Equal(expected, title);
+        }
+
+        [Theory]
+        [InlineData(0)] // the bans and picks
+        [InlineData(11)] // a row
+        [InlineData(50)] // the buttons
+        public void WhenSpaceIsPressedInTheMainMenu_ThenTheAppPausesOrResumesAndTheSelectionStays(int moves)
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.DownArrow, moves);
+            string selected = SelectedRow;
+
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.True(MainLogic.isPaused);
+            Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Paused"));
+            Assert.Equal(selected, SelectedRow);
+
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.False(MainLogic.isPaused);
+            Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Enabled"));
+        }
+
+        [Fact]
+        public void WhenPaused_ThenItIsNotSaved()
+        {
+            Settings.saveSettings = true;
+            ClientChanges(true);
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.True(MainLogic.isPaused);
+            Assert.False(File.Exists(TestSettingsFile.Path));
         }
 
         private static void ResetSettings()
