@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -38,9 +39,8 @@ namespace LeagueAutoAccept
         public List<ChampionPick> MiddlePicks = RolePicks.CreateDefault(Role.Middle);
         public List<ChampionPick> BottomPicks = RolePicks.CreateDefault(Role.Bottom);
         public List<ChampionPick> SupportPicks = RolePicks.CreateDefault(Role.Support);
-        public List<ChampionPick> AnyRolePicks = RolePicks.CreateDefault(Role.Any);
 
-        /// <summary>Shows and uses the picks of all roles, instead of only the two that the player queues for.</summary>
+        /// <summary>Shows the picks of all roles, instead of only the two that the player queues for.</summary>
         public bool ShowEveryRole;
 
         /// <summary>The roles last selected in the lobby, or null if they aren't known yet. Any means Fill.</summary>
@@ -53,7 +53,6 @@ namespace LeagueAutoAccept
         public List<Choice> MiddleBans = RolePicks.CreateBans();
         public List<Choice> BottomBans = RolePicks.CreateBans();
         public List<Choice> SupportBans = RolePicks.CreateBans();
-        public List<Choice> AnyRoleBans = RolePicks.CreateBans();
 
         public bool Bravery;
         public bool BanCrowdFavourite;
@@ -91,7 +90,7 @@ namespace LeagueAutoAccept
             Role.Middle => MiddlePicks,
             Role.Bottom => BottomPicks,
             Role.Support => SupportPicks,
-            _ => AnyRolePicks
+            _ => throw new ArgumentOutOfRangeException(nameof(role), role, null)
         };
 
         public List<Choice> BansFor(Role role) => role switch
@@ -101,7 +100,7 @@ namespace LeagueAutoAccept
             Role.Middle => MiddleBans,
             Role.Bottom => BottomBans,
             Role.Support => SupportBans,
-            _ => AnyRoleBans
+            _ => throw new ArgumentOutOfRangeException(nameof(role), role, null)
         };
     }
 }

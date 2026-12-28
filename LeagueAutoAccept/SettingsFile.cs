@@ -151,9 +151,11 @@ namespace LeagueAutoAccept
                 }
 
                 isComplete = ReadFields(document.RootElement, data);
+                // The old picks and bans are copied into these, so they must be complete
+                RemoveNulls(data);
 
                 // Every version with roles writes the picks of all roles
-                if (document.RootElement.TryGetProperty("primaryChampion", out _) && document.RootElement.TryGetProperty("anyRolePicks", out _) == false)
+                if (document.RootElement.TryGetProperty("primaryChampion", out _) && document.RootElement.TryGetProperty("junglePicks", out _) == false)
                 {
                     hasOldPicks = true;
                     var oldPicks = new OldPicks();
@@ -162,7 +164,7 @@ namespace LeagueAutoAccept
                 }
 
                 // Every version with bans for each role writes the ones of all roles
-                if (document.RootElement.TryGetProperty("anyRoleBans", out _) == false)
+                if (document.RootElement.TryGetProperty("jungleBans", out _) == false)
                 {
                     var oldBans = new OldBans();
                     isComplete &= ReadFields(document.RootElement, oldBans);
@@ -221,7 +223,7 @@ namespace LeagueAutoAccept
 
             var allPicks = new List<ChampionPick>();
             var allBans = new List<Choice>();
-            foreach (Role role in Enum.GetValues<Role>())
+            foreach (Role role in RolePicks.Roles)
             {
                 List<ChampionPick> picks = data.PicksFor(role);
                 picks.AddRange(Enumerable.Repeat<ChampionPick>(null, RolePicks.Count));
@@ -261,10 +263,10 @@ namespace LeagueAutoAccept
             RemoveSmiteOutsideJungle(data);
         }
 
-        // Only junglers can have it. The fallback doesn't need it, because a jungler gets it anyway
+        // Only junglers can have it
         private static void RemoveSmiteOutsideJungle(SettingsData data)
         {
-            foreach (Role role in Enum.GetValues<Role>().Where(role => role != Role.Jungle))
+            foreach (Role role in RolePicks.Roles.Where(role => role != Role.Jungle))
             {
                 data.PicksFor(role).ForEach(SummonerSpells.RemoveSmite);
             }

@@ -74,7 +74,7 @@ A pick can only use a rune page that the user made. League also recommends rune 
 4. Which page do the runes go in? Recommended: one page of our own, with a fixed name such as "Auto Accept", that is changed every time. It never touches the user's pages, and uses one slot at most. A temporary page (`isTemporary`) would be better if League lets us create one.
 5. What if there is no free slot for that page? Recommended: leave the runes as they are and log it. Never delete or change a page that the user made.
 6. How does the user choose it? Recommended: "Recommended" as an entry in the rune picker, right after "Unselected". The first recommended page is used. Choosing between the three can come later. **Decided:** each page is its own entry, after the user's pages, because the user wants to choose between them.
-7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else `NONE`, which returns the champion's default role. **Decided:** the role of the column that the pick is in, and `NONE` for the fallback, so that the player gets the page they chose.
+7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else `NONE`, which returns the champion's default role. **No longer applies:** there is no such column anymore. The role of the column that the pick is in is asked for.
 8. Should it also use the recommended `summonerSpellIds`? Recommended: no, not at first. The user chooses spells for each pick already.
 9. Does League's own automatic selection (`rune-recommender-auto-select`) get in the way, or would turning it on be enough?
 

@@ -25,7 +25,7 @@ namespace LeagueAutoAccept
         public static bool IsRecommended(Choice runes) => runes.Id.StartsWith(IdPrefix, StringComparison.Ordinal);
 
         /// <summary>The pages to choose from, or none if League doesn't answer.</summary>
-        /// <param name="role">The fallback gets the ones for the usual role of the champion.</param>
+        /// <param name="role">League returns the ones for the usual role of the champion if it has none for this one.</param>
         public static List<itemList> Load(string championId, Role role)
         {
             string position = PositionOf(role);

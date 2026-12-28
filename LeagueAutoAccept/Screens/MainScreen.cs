@@ -25,7 +25,7 @@ namespace LeagueAutoAccept.Screens
         private const string Nothing = "-";
 
         // In the order of the enum
-        private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support", "role_any" };
+        private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support" };
         private static readonly string[] BanKeys = { "first_ban", "second_ban" };
         private static readonly string[] PickKeys = { "first_pick", "second_pick", "third_pick" };
 

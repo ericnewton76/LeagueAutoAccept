@@ -82,9 +82,9 @@ flowchart TD
 
 ### Picking a champion
 
-**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Fill/Fallback" picks, and so do modes without roles.
+**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. Modes without roles use the first role that the player queues for.
 
-**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If there are picks or bans in the "Fill/Fallback" column, it's shown next to them. If League assigns another role, the fallback is used, even if something is saved for that role. If the fallback is empty, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet.
+**Two roles or all of them:** normally only the two roles that the player queues for are shown. They are read from the lobby and remembered (`loadQueuedRoles`). Every role is shown (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet. There are no separate picks for Fill: whichever role League assigns, the picks and bans of that role are used, also if it isn't shown. If the role isn't shown and nothing is chosen for it, the player takes over (`IsLeftToPlayer`): the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages.
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 
@@ -118,11 +118,11 @@ It is time to hover when any of these is true: `InstantHover` is on, the champ s
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
-In Arena the order is therefore: configured crowd favourites, the "Fill/Fallback" picks, then bravery.
+In Arena the order is therefore: configured crowd favourites, the picks of the first role that the player queues for, then bravery.
 
 ### Banning a champion
 
-Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, a role without bans uses the ones for any role, and in a role that the player didn't queue for, the player bans.
+Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, they are used for whichever role League assigns. Without any, the player bans.
 
 1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
@@ -153,7 +153,7 @@ Both spells are set with one request, because League refuses the same spell twic
 
 League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
 
-If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash. Smite can't be chosen for the other roles or the fallback, and is cleared there when the settings are loaded (`SettingsFile`).
+If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash. Smite can't be chosen for the other roles, and is cleared there when the settings are loaded (`SettingsFile`).
 
 ### Pick order swap
 

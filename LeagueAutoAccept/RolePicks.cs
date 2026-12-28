@@ -15,7 +15,7 @@ namespace LeagueAutoAccept
         Bottom,
         Support,
 
-        /// <summary>For modes that don't assign a role, and for roles that nothing is chosen for.</summary>
+        /// <summary>Queued as Fill, or in a mode that doesn't assign roles. Nothing can be chosen for it.</summary>
         Any
     }
 
@@ -39,6 +39,9 @@ namespace LeagueAutoAccept
 
         /// <summary>The first ban and its alternate, for when a champion is banned already or a teammate wants it.</summary>
         public const int BanCount = 2;
+
+        /// <summary>The roles that have picks and bans, which is all of them except Any.</summary>
+        public static readonly Role[] Roles = { Role.Top, Role.Jungle, Role.Middle, Role.Bottom, Role.Support };
 
         /// <param name="assignedPosition">The position as League names it, which is empty in modes without roles.</param>
         public static Role ParseRole(string assignedPosition) => assignedPosition?.ToLowerInvariant() switch
@@ -71,7 +74,7 @@ namespace LeagueAutoAccept
         };
 
         /// <summary>
-        /// Whether to use the picks of all roles, instead of only the two that the player queues for. Always so if
+        /// Whether to show the picks of all roles, instead of only the two that the player queues for. Always so if
         /// these aren't known yet, or if the player queues as Fill.
         /// </summary>
         public static bool UsesEveryRole(SettingsData settings)
@@ -81,63 +84,47 @@ namespace LeagueAutoAccept
                 || settings.SecondaryRole is null or Role.Any;
         }
 
-        private static bool HasFallback(SettingsData settings)
-        {
-            return settings.AnyRolePicks.Any(pick => IsEmpty(pick) == false)
-                || settings.AnyRoleBans.Any(ban => ban.IsSelected);
-        }
-
-        /// <summary>Every role, or the two that the player queues for. The fallback is added to those if it's in use.</summary>
+        /// <summary>Every role, or the two that the player queues for.</summary>
         public static Role[] RolesToShow(SettingsData settings)
         {
-            if (UsesEveryRole(settings))
-            {
-                return Enum.GetValues<Role>();
-            }
+            return UsesEveryRole(settings) ? Roles : new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct().ToArray();
+        }
 
-            IEnumerable<Role> roles = new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct();
-            return (HasFallback(settings) ? roles.Append(Role.Any) : roles).ToArray();
+        /// <summary>The assigned role, or the first one that the player queues for in modes without roles.</summary>
+        /// <returns>Null if that isn't known, or if it is Fill.</returns>
+        private static Role? RoleToUse(SettingsData settings, Role role)
+        {
+            Role? used = role == Role.Any ? settings.PrimaryRole : role;
+            return used == Role.Any ? null : used;
         }
 
         /// <summary>
-        /// Whether League assigned a role that the player didn't queue for and there is no fallback, so that they pick
-        /// for themselves.
+        /// Whether the player picks and bans for themselves, because League assigned a role that they didn't queue for
+        /// and that nothing is chosen for.
         /// </summary>
         public static bool IsLeftToPlayer(SettingsData settings, Role role)
         {
-            return role != Role.Any && HasFallback(settings) == false && RolesToShow(settings).Contains(role) == false;
-        }
-
-        // What is saved for a role that isn't shown isn't used either
-        private static Role RoleOrFallback(SettingsData settings, Role role)
-        {
-            return RolesToShow(settings).Contains(role) ? role : Role.Any;
+            if (RoleToUse(settings, role) is not Role used)
+            {
+                return true;
+            }
+            return RolesToShow(settings).Contains(used) == false
+                && settings.PicksFor(used).All(IsEmpty)
+                && settings.BansFor(used).Any(ban => ban.IsSelected) == false;
         }
 
         /// <summary>
-        /// The picks to use for a role. A role that nothing is chosen for uses the ones for any role. There are none
-        /// if the role is left to the player.
+        /// The picks to use for a role, also if it isn't shown. There are none if the role is left to the player.
         /// </summary>
         public static IReadOnlyList<ChampionPick> For(SettingsData settings, Role role)
         {
-            if (IsLeftToPlayer(settings, role))
-            {
-                return Array.Empty<ChampionPick>();
-            }
-            List<ChampionPick> picks = settings.PicksFor(RoleOrFallback(settings, role));
-            return picks.Any(pick => IsEmpty(pick) == false) ? picks : settings.PicksFor(Role.Any);
+            return IsLeftToPlayer(settings, role) ? Array.Empty<ChampionPick>() : settings.PicksFor(RoleToUse(settings, role).Value);
         }
 
         /// <summary>The bans to use for a role, in order of priority. They follow the same rules as the picks.</summary>
         public static IReadOnlyList<Choice> BansFor(SettingsData settings, Role role)
         {
-            if (IsLeftToPlayer(settings, role))
-            {
-                return Array.Empty<Choice>();
-            }
-
-            List<Choice> bans = settings.BansFor(RoleOrFallback(settings, role));
-            return bans.Any(ban => ban.IsSelected) ? bans : settings.BansFor(Role.Any);
+            return IsLeftToPlayer(settings, role) ? Array.Empty<Choice>() : settings.BansFor(RoleToUse(settings, role).Value);
         }
 
         /// <summary>Whether nothing is chosen. Smite on its own doesn't count, because junglers always have it.</summary>

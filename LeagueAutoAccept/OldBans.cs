@@ -6,11 +6,14 @@ namespace LeagueAutoAccept
         public Choice Ban = new();
         public Choice BackupBan = new();
 
-        /// <summary>Uses them for any role, which is when they were used.</summary>
+        /// <summary>Uses them for every role, which is when they were used.</summary>
         public void CopyTo(SettingsData data)
         {
-            data.AnyRoleBans[0].Set(Ban.Name, Ban.Id);
-            data.AnyRoleBans[1].Set(BackupBan.Name, BackupBan.Id);
+            foreach (Role role in RolePicks.Roles)
+            {
+                data.BansFor(role)[0].Set(Ban.Name, Ban.Id);
+                data.BansFor(role)[1].Set(BackupBan.Name, BackupBan.Id);
+            }
         }
     }
 }

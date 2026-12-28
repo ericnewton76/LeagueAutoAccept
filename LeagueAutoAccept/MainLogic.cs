@@ -353,7 +353,7 @@ namespace LeagueAutoAccept
                         handleChampSelectChat(currentChatRoom);
                     }
 
-                    // Not even Smite, in a role that the player didn't queue for
+                    // Not even Smite, in a role that the player didn't queue for and has nothing chosen for
                     if (RolePicks.IsLeftToPlayer(Settings.Current, role))
                     {
                         pickedSpells = true;
@@ -408,7 +408,7 @@ namespace LeagueAutoAccept
                 else if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0)
                 {
                     // Modes without picking, such as ARAM, only use the spells
-                    activePick = picks[0];
+                    activePick = picks.FirstOrDefault() ?? new ChampionPick();
                 }
             }
         }

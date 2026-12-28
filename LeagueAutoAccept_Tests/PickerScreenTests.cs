@@ -372,15 +372,15 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAChoiceIsMade_ThenItIsWrittenToTheFileOnlyWhileSavingIsOn()
         {
-            Choice original = Settings.Current.AnyRoleBans[0];
-            Settings.Current.AnyRoleBans[0] = new Choice();
-            Settings.select(Settings.Current.AnyRoleBans[0], "Jinx", "222");
+            Choice original = Settings.Current.TopBans[0];
+            Settings.Current.TopBans[0] = new Choice();
+            Settings.select(Settings.Current.TopBans[0], "Jinx", "222");
             Assert.False(File.Exists(TestSettingsFile.Path));
 
             Settings.saveSettings = true;
-            Settings.select(Settings.Current.AnyRoleBans[0], "Ahri", "103");
+            Settings.select(Settings.Current.TopBans[0], "Ahri", "103");
             string saved = File.ReadAllText(TestSettingsFile.Path);
-            Settings.Current.AnyRoleBans[0] = original;
+            Settings.Current.TopBans[0] = original;
 
             Assert.Contains("Ahri", saved);
             Assert.Contains("103", saved);
