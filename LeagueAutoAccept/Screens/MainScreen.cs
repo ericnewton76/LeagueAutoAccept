@@ -254,8 +254,8 @@ namespace LeagueAutoAccept.Screens
                 int index = i;
                 ChampionPick Pick() => Settings.Current.PicksFor(selection.Get())[index];
 
-                yield return MenuItem.Open(PickKeys[i], host => Pickers.Champions(Pick().Champion).Open(host));
-                yield return MenuItem.Open("runes", host => Pickers.Runes(Pick().Runes).Open(host));
+                yield return MenuItem.Open(PickKeys[i], host => Pickers.Champions(Pick()).Open(host));
+                yield return MenuItem.Open("runes", host => Pickers.Runes(Pick(), selection.Get()).Open(host));
                 yield return MenuItem.Open("summoners", host => host.Push(Menus.Spells(Pick(), selection.Get())));
             }
         }

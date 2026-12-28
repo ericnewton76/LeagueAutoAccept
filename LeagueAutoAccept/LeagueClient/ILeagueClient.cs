@@ -31,6 +31,17 @@ namespace LeagueAutoAccept
 
         bool SelectRunePage(int pageId);
 
+        /// <returns>False also if the player has no free rune page.</returns>
+        bool CreateRunePage(RunePageContent content);
+        bool UpdateRunePage(int pageId, RunePageContent content);
+
+        /// <summary>
+        /// The pages that League recommends on Summoner's Rift. If it has none for the position, they are the ones for
+        /// the usual position of the champion.
+        /// </summary>
+        /// <param name="position">TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY or NONE.</param>
+        ClientResult<LolPerksRecommendedPagesV1[]> GetRecommendedRunePages(int championId, string position);
+
         /// <summary>Null leaves that spell as it is.</summary>
         bool SelectSpells(ulong? spell1Id, ulong? spell2Id);
 

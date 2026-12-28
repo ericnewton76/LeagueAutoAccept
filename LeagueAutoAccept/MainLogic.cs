@@ -31,6 +31,9 @@ namespace LeagueAutoAccept
         private static bool leavesBanToPlayer = false;
         // Whose runes and spells are used, or null if that isn't known yet
         private static ChampionPick activePick = null;
+        // How often to still try to set the runes of that pick, or 0 when done
+        private const int RuneAttempts = 3;
+        private static int runeAttemptsLeft = 0;
 
         // Arena
         private static bool isArena = false;
@@ -261,6 +264,7 @@ namespace LeagueAutoAccept
                     leavesPickToPlayer = false;
                     leavesBanToPlayer = false;
                     activePick = null;
+                    runeAttemptsLeft = 0;
                     sentChatMessages = false;
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
@@ -285,7 +289,7 @@ namespace LeagueAutoAccept
                     handleRoleChange(role);
                 }
 
-                if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && sentChatMessages)
+                if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
                 {
                     // Sleep a little if we already did everything we needed to do
                     Log.Debug("Sleep 1000");
@@ -355,6 +359,8 @@ namespace LeagueAutoAccept
                         pickedSpells = true;
                     }
 
+                    handleRunes();
+
                     // Handle Summoner Spell selection
                     handleSpells(role, gameMode, player);
                 }
@@ -373,6 +379,7 @@ namespace LeagueAutoAccept
                 lockedChamp = false;
                 leavesPickToPlayer = false;
                 activePick = null;
+                runeAttemptsLeft = 0;
             }
             if (lockedBan == false || leavesBanToPlayer)
             {
@@ -406,7 +413,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        /// <summary>Sets the runes and summoner spells of a pick, once</summary>
+        /// <summary>Lets this poll set the runes and summoner spells of a pick, once</summary>
         private static void usePick(ChampionPick pick)
         {
             if (ReferenceEquals(pick, activePick))
@@ -417,7 +424,7 @@ namespace LeagueAutoAccept
             activePick = pick;
             // In arena mode runes and spells are disabled
             pickedSpells = isArena;
-            handleRunes(ParseId(pick.Runes.Id));
+            runeAttemptsLeft = RuneAttempts;
         }
 
         private static void handleSpells(Role role, string gameMode, LCUTypes.MyTeam player)
@@ -774,15 +781,27 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handleRunes(int currentRunesId)
+        private static void handleRunes()
         {
-            if (currentRunesId <= 0)
+            if (runeAttemptsLeft == 0 || activePick == null)
             {
                 return;
             }
 
-            Log.Info("handleRunes: currentRunesId={0}", currentRunesId);
-            LeagueClients.Current.SelectRunePage(currentRunesId);
+            if (RecommendedRunes.IsRecommended(activePick.Runes) && isArena == false)
+            {
+                Log.Info("handleRunes: recommended={0}", activePick.Runes.Name);
+                runeAttemptsLeft = RecommendedRunes.Apply(activePick) ? 0 : runeAttemptsLeft - 1;
+                return;
+            }
+
+            runeAttemptsLeft = 0;
+            int runesId = ParseId(activePick.Runes.Id);
+            if (runesId > 0)
+            {
+                Log.Info("handleRunes: runesId={0}", runesId);
+                LeagueClients.Current.SelectRunePage(runesId);
+            }
         }
 
         private static void lockChampion(int actId, int championId, string actType)

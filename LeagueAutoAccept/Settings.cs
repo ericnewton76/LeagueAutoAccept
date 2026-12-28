@@ -78,6 +78,16 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
+        /// <summary>Also clears recommended runes, because they are for the champion that was chosen before.</summary>
+        public static void selectChampion(ChampionPick pick, string name, string id)
+        {
+            if (pick.Champion.Id != id && RecommendedRunes.IsRecommended(pick.Runes))
+            {
+                pick.Runes.Set(Choice.NoName, Choice.NoId);
+            }
+            select(pick.Champion, name, id);
+        }
+
         /// <param name="slot">Spell1 or Spell2 of a pick.</param>
         /// <param name="otherSlot">The other one of the same pick.</param>
         public static void selectSpell(Choice slot, Choice otherSlot, string name, string id, bool needsSmite)

@@ -64,6 +64,9 @@ namespace LeagueAutoAccept_Tests
 
         public LolChampionsInventoriesChampionsMinimalV1[] Champions { get; set; }
         public LolPerksPagesV1[] RunePages { get; set; }
+
+        /// <summary>By position, for whichever champion is asked for. The one for NONE is used if there is no other.</summary>
+        public Dictionary<string, LolPerksRecommendedPagesV1[]> RecommendedPages { get; } = new();
         public string Locale { get; set; } = "en_US";
         public LolGameDataSummonerSpellV1[] Spells { get; set; } =
         {
@@ -180,6 +183,27 @@ namespace LeagueAutoAccept_Tests
         }
 
         public bool SelectRunePage(int pageId) => Act($"runes {pageId}", () => RunePage = pageId);
+
+        public bool CreateRunePage(RunePageContent content) => Act("create " + content.Name, () => RunePages = RunePages.Append(Page(900 + RunePages.Length, content)).ToArray());
+
+        public bool UpdateRunePage(int pageId, RunePageContent content) => Act("update " + pageId, () =>
+            RunePages = RunePages.Select(page => page.Id == pageId ? Page(pageId, content) : page).ToArray());
+
+        public static LolPerksPagesV1 Page(int id, RunePageContent content) => Read<LolPerksPagesV1>(new JsonObject
+        {
+            ["id"] = id,
+            ["name"] = content.Name,
+            ["isEditable"] = true,
+            ["isValid"] = true,
+            ["primaryStyleId"] = content.PrimaryStyleId,
+            ["subStyleId"] = content.SubStyleId,
+            ["selectedPerkIds"] = JsonSerializer.SerializeToNode(content.SelectedPerkIds)
+        }.ToJsonString());
+
+        public ClientResult<LolPerksRecommendedPagesV1[]> GetRecommendedRunePages(int championId, string position)
+        {
+            return Answer(RecommendedPages.GetValueOrDefault(position) ?? RecommendedPages.GetValueOrDefault("NONE"));
+        }
 
         /// <summary>Refuses the same spell twice.</summary>
         public bool SelectSpells(ulong? spell1Id, ulong? spell2Id)

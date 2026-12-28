@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -9,18 +10,46 @@ namespace LeagueAutoAccept.Screens
         // League's champions with higher ids only exist in special game modes
         private const int FirstSpecialChampionId = 10000;
 
-        public static PickerScreen<itemList> Champions(Choice setting) => Champions(setting, isBan: false);
+        // Room for the names of recommended runes
+        private const int RuneColumnWidth = 90;
 
-        public static PickerScreen<itemList> Bans(Choice setting) => Champions(setting, isBan: true);
+        public static PickerScreen<itemList> Champions(Choice setting) => Champions(isBan: false, champion => Settings.select(setting, champion.name, champion.id));
 
-        public static PickerScreen<itemList> Runes(Choice setting) => new(new PickerSource<itemList>
+        /// <summary>The champion of a pick, instead of one without runes.</summary>
+        public static PickerScreen<itemList> Champions(ChampionPick pick) => Champions(isBan: false, champion => Settings.selectChampion(pick, champion.name, champion.id));
+
+        public static PickerScreen<itemList> Bans(Choice setting) => Champions(isBan: true, champion => Settings.select(setting, champion.name, champion.id));
+
+        /// <summary>The pages that the user made, and then the ones that League recommends for the champion.</summary>
+        public static PickerScreen<itemList> Runes(ChampionPick pick, Role role)
         {
-            Name = rune => rune.name,
-            IsLoaded = () => Data.runesList.Count > 0,
-            Load = Data.loadRunesList,
-            Items = () => Data.runesList.Prepend(Unselected).ToList(),
-            FailedKey = "failed_load_runes"
-        }, rune => Settings.select(setting, rune.name, rune.id));
+            // Asked for each time, because they are only for this champion and change with patches
+            bool hasChampion = pick.Champion.IsSelected;
+            var recommended = new List<itemList>();
+            return new(new PickerSource<itemList>
+            {
+                Name = rune => recommended.Contains(rune) ? Strings.Get("recommended") + ": " + rune.name : rune.name,
+                IsLoaded = () => hasChampion == false && Data.runesList.Count > 0,
+                Load = status =>
+                {
+                    if (Data.loadRunesList(status) == false)
+                    {
+                        return false;
+                    }
+                    if (hasChampion)
+                    {
+                        using (status.Show(Strings.Get("getting_runes_list")))
+                        {
+                            recommended = RecommendedRunes.Load(pick.Champion.Id, role);
+                        }
+                    }
+                    return true;
+                },
+                Items = () => Data.runesList.Prepend(Unselected).Concat(recommended).ToList(),
+                FailedKey = "failed_load_runes",
+                MaximumColumnWidth = RuneColumnWidth
+            }, rune => Settings.select(pick.Runes, rune.name, rune.id));
+        }
 
         /// <param name="otherSetting">The spell in the other slot, which is swapped if it's the same one.</param>
         /// <param name="needsSmite">Whether one of the two has to be Smite. It isn't offered otherwise.</param>
@@ -35,14 +64,14 @@ namespace LeagueAutoAccept.Screens
 
         private static itemList Unselected => new() { name = "Unselected", id = "0" };
 
-        private static PickerScreen<itemList> Champions(Choice setting, bool isBan) => new(new PickerSource<itemList>
+        private static PickerScreen<itemList> Champions(bool isBan, Action<itemList> choose) => new(new PickerSource<itemList>
         {
             Name = champion => champion.name,
             IsLoaded = () => Data.champsSorted.Count > 0,
             Load = Data.loadChampionsList,
             Items = () => GetChampions(isBan),
             FailedKey = "failed_load_champions"
-        }, champion => Settings.select(setting, champion.name, champion.id));
+        }, choose);
 
         private static List<itemList> GetChampions(bool isBan)
         {

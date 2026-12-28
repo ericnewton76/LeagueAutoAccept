@@ -88,7 +88,7 @@ flowchart TD
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 
-**Rune pages:** only the ones that the user made can be chosen. League's own pages aren't listed.
+**Rune pages:** the picker lists the ones that the user made, and then the ones that League recommends for the champion in that role (`RecommendedRunes`). Without a recommendation for the role, League returns the ones for the champion's usual role. League can't select a recommended page itself, so it is copied to one page called "Auto Accept", which is created if needed and changed after that. The user's own pages are never changed. If that fails, for example because there is no free page, it is tried three times and the runes stay as they are. If League has replaced the chosen one since, the one with the same name is used, or else the first.
 
 **Runes and spells** (`usePick`) follow the champion that the player has, also if the player chose it. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells.
 
@@ -173,6 +173,8 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 | Crowd favourites | `GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list` (misspelled in the API) |
 | Hover or lock in | `PATCH lol-champ-select/v1/session/actions/{id}` |
 | Rune page | `PUT lol-perks/v1/currentpage` |
+| Recommended rune pages | `GET lol-perks/v1/recommended-pages/champion/{championId}/position/{position}/map/11` |
+| The app's own rune page | `GET` and `POST lol-perks/v1/pages`, `PUT lol-perks/v1/pages/{id}` |
 | Summoner spells | `PATCH lol-champ-select/v1/session/my-selection` |
 | Chat | `GET lol-chat/v1/conversations`, `GET lol-chat/v1/me`, `POST lol-chat/v1/conversations/{id}/messages` |
 | Pick order swap | `GET lol-champ-select/v1/ongoing-swap`, `POST .../session/swaps/{id}/accept`, `POST .../ongoing-swap/{id}/clear` |
