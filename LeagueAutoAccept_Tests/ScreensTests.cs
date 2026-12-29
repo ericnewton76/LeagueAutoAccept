@@ -30,7 +30,8 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            AppStatus.Current = AppStatus.None;
+            MainLogic.PhaseChanged -= ui.Redraw;
+            SettingsStore.RolesChanged -= ui.Redraw;
             MainLogic.setPhase("");
             MainLogic.isPaused = false;
             ResetSettings();
@@ -42,7 +43,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenThePhaseChanges_ThenItIsRedrawnBelowTheAutomation(string phase, string expected)
         {
             ClientChanges(true);
-            AppStatus.Current = ui;
+            MainLogic.PhaseChanged += ui.Redraw;
             MainLogic.setPhase(phase);
             ui.ProcessQueue(0);
 
@@ -61,8 +62,9 @@ namespace LeagueAutoAccept_Tests
             string title = null;
             var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused));
             titled.ProcessQueue(0);
-            AppStatus.Current = titled;
+            MainLogic.PhaseChanged += titled.Redraw;
             MainLogic.setPhase(phase);
+            MainLogic.PhaseChanged -= titled.Redraw;
             titled.ProcessQueue(0);
             if (pressesSpace)
             {
@@ -355,7 +357,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheRolesAreKnown_ThenOnlyThoseAreShownUnlessFillOrTheSettingIsChosen()
         {
             string[] all = { "Top", "Jungle", "Mid", "Bot", "Support" };
-            AppStatus.Current = ui;
+            SettingsStore.RolesChanged += ui.Redraw;
             ClientChanges(true);
             Assert.Equal(all, ShownRoles);
 
@@ -493,7 +495,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenAnsweringTheExitPrompt_ThenOnlyYesExits()
         {
             int exits = 0;
-            Open(new ExitScreen(() => exits++));
+            Open(RootScreens.ExitPrompt(() => exits++));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.UpArrow);
             Press(ConsoleKey.Enter);
@@ -518,7 +520,7 @@ namespace LeagueAutoAccept_Tests
         {
             Strings.CurrentLanguage = language;
             int exits = 0;
-            var prompt = new ExitScreen(() => exits++);
+            var prompt = RootScreens.ExitPrompt(() => exits++);
             Open(prompt);
             Assert.Contains(language == "en" ? "-> Yes (Y)" : "-> Sim (S)", SelectedRow);
 

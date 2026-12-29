@@ -23,6 +23,9 @@ namespace LeagueAutoAccept
 
         public static bool saveSettings = false;
 
+        /// <summary>Raised on the thread that noticed it, which is never the UI thread.</summary>
+        public static event Action RolesChanged;
+
         public static bool chatMessagesEnabled => Current.ChatMessages.Count > 0;
 
         public static void toggleSaveSettings()
@@ -70,7 +73,7 @@ namespace LeagueAutoAccept
             {
                 Current.PrimaryRole = primary;
                 Current.SecondaryRole = secondary;
-                AppStatus.Current.Refresh();
+                RolesChanged?.Invoke();
                 saveIfEnabled();
             }
         }
@@ -177,12 +180,13 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
-        public static void loadSettings()
+        /// <returns>Whether they were imported from the text file of an older version.</returns>
+        public static bool loadSettings()
         {
-            Settings saved = SettingsJsonFile.Load();
+            Settings saved = SettingsJsonFile.Load(out bool isImported);
             if (saved == null)
             {
-                return;
+                return false;
             }
 
             // Its file can be gone or renamed. Without a language, the app uses the one of League again.
@@ -197,6 +201,7 @@ namespace LeagueAutoAccept
             {
                 Strings.CurrentLanguage = saved.Language;
             }
+            return isImported;
         }
     }
 }

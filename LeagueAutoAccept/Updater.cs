@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.Json.Nodes;
+using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept
 {
@@ -17,7 +18,7 @@ namespace LeagueAutoAccept
 
         public static string appVersion;
 
-        public static void initialize()
+        public static void initialize(IAppUi ui)
         {
             string version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
             appVersion = shortVersion(version);
@@ -26,25 +27,22 @@ namespace LeagueAutoAccept
             {
                 if (SettingsStore.Current.DisableUpdateCheck.Value == false)
                 {
-                    versionCheck();
+                    versionCheck(ui);
                 }
             }
         }
 
-        private static void versionCheck()
+        private static void versionCheck(IAppUi ui)
         {
             string releaseResp;
-            using (AppStatus.Current.Show(Strings.Get("checking_for_update")))
+            using (ui.ShowWhile(Strings.Get("checking_for_update")))
             {
                 releaseResp = webRequest("https://api.github.com/repos/sweetriverfish/LeagueAutoAccept/releases/latest");
             }
             if (releaseResp == null)
             {
                 // Network error
-                showFor(1500,
-                    Strings.Get("failed_check_update"),
-                    Strings.Get("disable_check_in_settings"),
-                    Strings.Get("app_launch_shortly"));
+                showFailure(ui, timeoutSeconds: 2);
             }
             else
             {
@@ -57,30 +55,31 @@ namespace LeagueAutoAccept
                     if (isNewer(latestTag, Assembly.GetExecutingAssembly().GetName().Version, isPrerelease: appVersion.Contains('-')) == false)
                     {
                         // Running the latest version, or one that isn't released yet
-                        showFor(178, Strings.Get("no_update_found"));
+                        using (ui.ShowWhile(Strings.Get("no_update_found")))
+                        {
+                            Thread.Sleep(178);
+                        }
                         return;
                     }
                     else
                     {
                         // Running an older version than the latest release, suggest an update
-                        showFor(5000,
+                        ui.ShowMessage(new[]
+                        {
                             Strings.Get("update_found"),
                             string.Format(Strings.Get("current_latest_version_format"), appVersion, latestTag),
                             "",
                             Strings.Get("latest_version_found_at"),
                             "github.com/sweetriverfish/LeagueAutoAccept/releases/latest",
                             "",
-                            Strings.Get("disable_check_in_settings"),
-                            Strings.Get("app_launch_5_seconds"));
+                            Strings.Get("disable_check_in_settings")
+                        }, MessageBoxButtons.OK, timeoutSeconds: 5);
                     }
                 }
                 catch
                 {
                     // Default case, in case github changes the json format or something idk
-                    showFor(5000,
-                        Strings.Get("failed_check_update"),
-                        Strings.Get("disable_check_in_settings"),
-                        Strings.Get("app_launch_5_seconds"));
+                    showFailure(ui, timeoutSeconds: 5);
                 }
             }
         }
@@ -111,12 +110,10 @@ namespace LeagueAutoAccept
             return new Version(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
         }
 
-        private static void showFor(int milliseconds, params string[] lines)
+        private static void showFailure(IAppUi ui, int timeoutSeconds)
         {
-            using (AppStatus.Current.Show(lines))
-            {
-                Thread.Sleep(milliseconds);
-            }
+            ui.ShowMessage(new[] { Strings.Get("failed_check_update"), Strings.Get("disable_check_in_settings") },
+                MessageBoxButtons.OK, timeoutSeconds);
         }
 
         /// <returns>Null if the request failed.</returns>

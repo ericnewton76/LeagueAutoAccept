@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
@@ -13,6 +12,7 @@ namespace LeagueAutoAccept.Terminal
     internal sealed class ScreenHost
     {
         private readonly Stack<IScreen> screens = new();
+        private readonly List<MessageScreen> statuses = new();
         private readonly Func<Size> getMinimumSize;
 
         public ScreenHost(IScreen root, Func<Size> getMinimumSize)
@@ -31,8 +31,16 @@ namespace LeagueAutoAccept.Terminal
         /// </summary>
         public Action<Action> Post { get; set; } = _ => throw new InvalidOperationException("There is no UI thread yet.");
 
-        /// <summary>Message lines covering the current screen, or null for none.</summary>
-        public IReadOnlyList<string> Status { get; set; }
+        /// <summary>The message covering the current screen, or null for none.</summary>
+        public MessageScreen Status => statuses.Count == 0 ? null : statuses[^1];
+
+        /// <summary>Covers the current screen, and any earlier message until this one is hidden.</summary>
+        public void ShowStatus(MessageScreen message)
+        {
+            statuses.Add(message ?? throw new ArgumentNullException(nameof(message)));
+        }
+
+        public void HideStatus(MessageScreen message) => statuses.Remove(message);
 
         public void Push(IScreen screen)
         {
@@ -59,9 +67,9 @@ namespace LeagueAutoAccept.Terminal
         public void HandleKey(ConsoleKeyInfo key)
         {
             // Keys must not act on a screen that the user can't see
-            if (Status == null && GetTooSmallMessage() == null)
+            if (GetTooSmallMessage() == null)
             {
-                Current.HandleKey(key, this);
+                (Status ?? Current).HandleKey(key, this);
             }
         }
 
@@ -69,14 +77,10 @@ namespace LeagueAutoAccept.Terminal
         {
             Size = windowSize;
 
-            IReadOnlyList<string> message = GetTooSmallMessage() ?? Status;
-            if (message != null)
-            {
-                return (new CenteredMessage(message), null);
-            }
-
-            IRenderable content = Current.Render(windowSize);
-            return (content, Current.Caret);
+            string[] tooSmall = GetTooSmallMessage();
+            IScreen screen = tooSmall != null ? new MessageScreen(() => tooSmall) : Status ?? Current;
+            IRenderable content = screen.Render(windowSize);
+            return (content, screen.Caret);
         }
 
         private string[] GetTooSmallMessage()
@@ -105,43 +109,6 @@ namespace LeagueAutoAccept.Terminal
                 };
             }
             return null;
-        }
-
-        private sealed class CenteredMessage : IRenderable
-        {
-            private readonly IReadOnlyList<string> lines;
-
-            public CenteredMessage(IReadOnlyList<string> lines)
-            {
-                this.lines = lines;
-            }
-
-            public Measurement Measure(RenderOptions options, int maxWidth) => new(maxWidth, maxWidth);
-
-            public IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
-            {
-                // Long text wraps, so the lines have to be laid out before they can be centered vertically
-                List<SegmentLine> laidOut = lines
-                    .SelectMany(line => line.Length == 0
-                        ? new List<SegmentLine> { new() }
-                        : Segment.SplitLines(((IRenderable)new Text(line, Theme.Notice).Centered()).Render(options, maxWidth)))
-                    .ToList();
-
-                int top = Math.Max(0, (options.ConsoleSize.Height - laidOut.Count) / 2);
-                for (int row = 0; row < top; row++)
-                {
-                    yield return Segment.LineBreak;
-                }
-
-                foreach (SegmentLine line in laidOut)
-                {
-                    foreach (Segment segment in line)
-                    {
-                        yield return segment;
-                    }
-                    yield return Segment.LineBreak;
-                }
-            }
         }
     }
 }

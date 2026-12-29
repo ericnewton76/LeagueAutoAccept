@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Spectre.Console;
 
 namespace LeagueAutoAccept.Terminal
@@ -9,7 +11,7 @@ namespace LeagueAutoAccept.Terminal
     /// The only thread that changes screens or draws. Everything else, including key presses, reaches
     /// it through a queue.
     /// </summary>
-    internal sealed class UiThread : IAppStatus
+    internal sealed class UiThread : IAppUi
     {
         private const int ResizePollMilliseconds = 200;
         private const int KeyErrorDelayMilliseconds = 1000;
@@ -23,6 +25,7 @@ namespace LeagueAutoAccept.Terminal
         private readonly Action<bool> clientChanged;
         private readonly Action drawing;
         private Size drawnSize;
+        private volatile int threadId;
 
         /// <param name="clientChanged">Runs on the UI thread with true when League opens, false when it closes.</param>
         /// <param name="drawing">Runs on the UI thread before each draw, to update what is outside the screens.</param>
@@ -55,20 +58,65 @@ namespace LeagueAutoAccept.Terminal
 
         public void ClientClosed() => Post(() => clientChanged(false));
 
-        // Any action makes the screen redraw
-        public void Refresh() => Post(() => { });
+        /// <summary>Draws again, after something changed that a screen shows. Any thread may use it.</summary>
+        public void Redraw() => Post(() => { });
 
-        public IDisposable Show(params string[] lines)
+        public IDisposable ShowWhile(params string[] lines)
         {
-            var message = new StatusMessage(this, lines);
-            Post(() => host.Status = lines);
-            return message;
+            var message = new MessageScreen(() => lines);
+            Post(() => host.ShowStatus(message));
+            return new ShownMessage(this, message);
+        }
+
+        public DialogResult ShowMessage(IReadOnlyList<string> lines, MessageBoxButtons buttons, int? timeoutSeconds = null)
+        {
+            if (buttons == MessageBoxButtons.None)
+            {
+                throw new ArgumentException("A message without buttons can't be answered.", nameof(buttons));
+            }
+            if (timeoutSeconds != null && buttons != MessageBoxButtons.OK)
+            {
+                throw new ArgumentException("Only OK can be answered without the user.", nameof(timeoutSeconds));
+            }
+            if (Environment.CurrentManagedThreadId == threadId)
+            {
+                throw new InvalidOperationException("The UI thread can't wait for an answer.");
+            }
+
+            var answer = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            MessageScreen message = null;
+            message = new MessageScreen(() => lines, buttons, (_, result) =>
+            {
+                // Right away, so that the next key reaches the screen behind it
+                host.HideStatus(message);
+                answer.TrySetResult(result);
+            }) { SecondsLeft = timeoutSeconds };
+            Post(() => host.ShowStatus(message));
+            using (new ShownMessage(this, message))
+            {
+                if (timeoutSeconds == null)
+                {
+                    return answer.Task.GetAwaiter().GetResult();
+                }
+
+                for (int seconds = timeoutSeconds.Value; seconds > 0; seconds--)
+                {
+                    int secondsLeft = seconds;
+                    Post(() => message.SecondsLeft = secondsLeft);
+                    if (answer.Task.Wait(TimeSpan.FromSeconds(1)))
+                    {
+                        break;
+                    }
+                }
+                return DialogResult.OK;
+            }
         }
 
         /// <summary>Runs everything queued so far, then draws if something may have changed.</summary>
         /// <param name="waitMilliseconds">How long to wait for the first action.</param>
         internal void ProcessQueue(int waitMilliseconds)
         {
+            threadId = Environment.CurrentManagedThreadId;
             bool changed = drawnSize.Equals(CurrentSize) == false;
             while (queue.TryTake(out Action action, changed ? 0 : waitMilliseconds))
             {
@@ -139,28 +187,18 @@ namespace LeagueAutoAccept.Terminal
             }
         }
 
-        private sealed class StatusMessage : IDisposable
+        private sealed class ShownMessage : IDisposable
         {
             private readonly UiThread owner;
-            private readonly string[] lines;
+            private readonly MessageScreen message;
 
-            public StatusMessage(UiThread owner, string[] lines)
+            public ShownMessage(UiThread owner, MessageScreen message)
             {
                 this.owner = owner;
-                this.lines = lines;
+                this.message = message;
             }
 
-            public void Dispose()
-            {
-                owner.Post(() =>
-                {
-                    // Another thread may have replaced the message in the meantime
-                    if (ReferenceEquals(owner.host.Status, lines))
-                    {
-                        owner.host.Status = null;
-                    }
-                });
-            }
+            public void Dispose() => owner.Post(() => owner.host.HideStatus(message));
         }
     }
 }

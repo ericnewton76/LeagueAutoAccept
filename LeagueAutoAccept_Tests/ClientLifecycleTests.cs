@@ -6,6 +6,7 @@ using System.Net.WebSockets;
 using System.Threading.Tasks;
 using LeagueAutoAccept;
 using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.Terminal;
 using Xunit;
 
 namespace LeagueAutoAccept_Tests
@@ -17,6 +18,7 @@ namespace LeagueAutoAccept_Tests
         private int? processId;
         private bool canRead = true;
         private bool failsToOpen;
+        private readonly FakeUi ui = new();
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly string originalLanguage = SettingsStore.Current.Language;
@@ -72,10 +74,10 @@ namespace LeagueAutoAccept_Tests
             },
             () => events.Add("closed"));
 
-        private static ClientLifecycle CreateLifecycle(FakeEventServer events = null)
+        private ClientLifecycle CreateLifecycle(FakeEventServer events = null)
         {
             events ??= new FakeEventServer { IsReachable = false };
-            return new ClientLifecycle(new FakeServer().Connect(), new LcuEventListener(() => { }, events.Open, 1));
+            return new ClientLifecycle(new FakeServer().Connect(), new LcuEventListener(() => { }, events.Open, 1), ui);
         }
 
         private void Check(LeagueClientWatcher watcher, params string[] expected)
@@ -136,6 +138,7 @@ namespace LeagueAutoAccept_Tests
             lifecycle.Opened(new LcuConnection(1, 1, ""));
             Assert.True(Data.loadRunesList(AppStatus.None));
 
+            Assert.Equal(new[] { "opened" }, ui.Events);
             Assert.True(MainLogic.isClientOpen);
             Assert.Equal("pt_BR", Strings.CurrentLanguage);
             Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
@@ -144,11 +147,44 @@ namespace LeagueAutoAccept_Tests
 
             lifecycle.Closed();
 
+            Assert.Equal(new[] { "opened", "closed" }, ui.Events);
             Assert.False(MainLogic.isClientOpen);
             Assert.Empty(Data.champsSorted);
             Assert.Empty(Data.runesList);
             Assert.Empty(Data.spellsSorted);
             Assert.Equal(0, Data.currentSummonerId);
+        }
+
+        [Fact]
+        public void WhenPreloadingFails_ThenTheUserIsToldBeforeTheAppContinues()
+        {
+            SettingsStore.Current.PreloadData.Value = true;
+            league.Champions = null;
+
+            CreateLifecycle().Opened(new LcuConnection(1, 1, ""));
+
+            Assert.Equal(new[] { "message OK 3", "opened" }, ui.Events);
+        }
+
+        private sealed class FakeUi : IAppUi, IDisposable
+        {
+            public List<string> Events { get; } = new();
+
+            public IDisposable ShowWhile(params string[] lines) => this;
+
+            public DialogResult ShowMessage(IReadOnlyList<string> lines, MessageBoxButtons buttons, int? timeoutSeconds = null)
+            {
+                Events.Add($"message {buttons} {timeoutSeconds}");
+                return DialogResult.OK;
+            }
+
+            public void ClientOpened() => Events.Add("opened");
+
+            public void ClientClosed() => Events.Add("closed");
+
+            public void Dispose()
+            {
+            }
         }
 
         [Theory]

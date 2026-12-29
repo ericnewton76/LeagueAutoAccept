@@ -253,7 +253,7 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.Enter);
             Type("b|c");
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "a", "b|c" }, SettingsJsonFile.Load().ChatMessages);
+            Assert.Equal(new[] { "a", "b|c" }, SettingsJsonFile.Load(out _).ChatMessages);
         }
 
         [Fact]

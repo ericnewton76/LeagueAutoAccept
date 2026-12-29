@@ -266,12 +266,14 @@ namespace LeagueAutoAccept_Tests
             Assert.DoesNotContain("Item1", Shown);
         }
 
-        [Fact]
-        public void WhenEscapeIsPressedWhileLoading_ThenThePickerClosesAndTheLateResultChangesNothing()
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenEscapeIsPressedWhileLoading_ThenThePickerClosesAndTheLateResultChangesNothing(bool loaded)
         {
             using var finish = new ManualResetEventSlim();
             using var finished = new ManualResetEventSlim();
-            Open(Slow(finish, loaded: true, finished));
+            Open(Slow(finish, loaded, finished));
             WaitUntilShown("Asking League");
 
             Press(ConsoleKey.Escape);
@@ -285,17 +287,19 @@ namespace LeagueAutoAccept_Tests
             Assert.Null(host.Status);
         }
 
-        [Fact]
-        public void WhenLoadingFails_ThenThePickerCanOnlyBeLeft()
+        [Theory]
+        [InlineData(ConsoleKey.Enter)]
+        [InlineData(ConsoleKey.Escape)]
+        public void WhenLoadingFails_ThenAMessageReplacesThePicker(ConsoleKey key)
         {
             using var finish = new ManualResetEventSlim(true);
             Open(Slow(finish, loaded: false));
             WaitUntilShown("Failed to load rune pages");
-            Press(ConsoleKey.Enter);
-            Assert.Contains("Press Escape to return.", Shown);
+            Assert.Contains("-> OK", Shown);
+            Assert.DoesNotContain("Search", Shown);
             Assert.False(grid.CursorVisible);
 
-            Press(ConsoleKey.Escape);
+            Press(key);
             Assert.Contains("root", Shown);
             Assert.Empty(picked);
         }
@@ -392,7 +396,7 @@ namespace LeagueAutoAccept_Tests
             IsLoaded = () => false,
             Load = status =>
             {
-                using (status.Show("Asking League"))
+                using (status.ShowWhile("Asking League"))
                 {
                     finish.Wait(TimeSpan.FromSeconds(10));
                 }

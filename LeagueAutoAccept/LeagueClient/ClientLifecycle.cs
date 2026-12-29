@@ -1,4 +1,4 @@
-using System.Threading;
+using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept
 {
@@ -7,11 +7,13 @@ namespace LeagueAutoAccept
     {
         private readonly LcuTransport transport;
         private readonly LcuEventListener events;
+        private readonly IAppUi ui;
 
-        public ClientLifecycle(LcuTransport transport, LcuEventListener events)
+        public ClientLifecycle(LcuTransport transport, LcuEventListener events, IAppUi ui)
         {
             this.transport = transport;
             this.events = events;
+            this.ui = ui;
         }
 
         public void Opened(LcuConnection connection)
@@ -25,7 +27,7 @@ namespace LeagueAutoAccept
             // Last, so that nothing happens in League before the user can pause it
             MainLogic.isClientOpen = true;
             events.Connect(connection);
-            AppStatus.Current.ClientOpened();
+            ui.ClientOpened();
         }
 
         public void Closed()
@@ -35,7 +37,7 @@ namespace LeagueAutoAccept
             MainLogic.setPhase("");
             transport.Disconnect();
             Data.clear();
-            AppStatus.Current.ClientClosed();
+            ui.ClientClosed();
         }
 
         /// <summary>Uses the language of League, until the user chooses one.</summary>
@@ -53,16 +55,14 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void Preload()
+        private void Preload()
         {
-            bool championsLoaded = Data.loadChampionsList(AppStatus.Current);
-            bool spellsLoaded = Data.loadSpellsList(AppStatus.Current);
+            bool championsLoaded = Data.loadChampionsList(ui);
+            bool spellsLoaded = Data.loadSpellsList(ui);
             if (championsLoaded == false || spellsLoaded == false)
             {
-                using (AppStatus.Current.Show(Strings.Get("some_league_data_failed"), Strings.Get("app_keep_running_retry")))
-                {
-                    Thread.Sleep(2500);
-                }
+                ui.ShowMessage(new[] { Strings.Get("some_league_data_failed"), Strings.Get("app_keep_running_retry") },
+                    MessageBoxButtons.OK, timeoutSeconds: 3);
             }
         }
     }

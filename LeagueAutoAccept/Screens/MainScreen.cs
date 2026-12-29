@@ -82,7 +82,7 @@ namespace LeagueAutoAccept.Screens
             }
         }
 
-        public override void OnEscape(ScreenHost host) => host.Push(new ExitScreen());
+        public override void OnEscape(ScreenHost host) => host.Push(RootScreens.ExitPrompt());
 
         private void OpenGridItem(GridItem item, ScreenHost host)
         {

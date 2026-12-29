@@ -38,7 +38,7 @@ namespace LeagueAutoAccept.Screens
                     }
                     if (hasChampion)
                     {
-                        using (status.Show(Strings.Get("getting_runes_list")))
+                        using (status.ShowWhile(Strings.Get("getting_runes_list")))
                         {
                             recommended = RecommendedRunes.Load(pick.Champion.Id, role);
                         }

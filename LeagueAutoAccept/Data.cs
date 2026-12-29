@@ -80,7 +80,7 @@ namespace LeagueAutoAccept
             {
                 Log.Info("Loading summonerId from service");
                 ClientResult<LCUTypes.LolSummonerV1CurrentSummoner> currentSummoner;
-                using (status.Show(Strings.Get("getting_summoner_id")))
+                using (status.ShowWhile(Strings.Get("getting_summoner_id")))
                 {
                     currentSummoner = LeagueClients.Current.GetCurrentSummoner();
                 }
@@ -125,7 +125,7 @@ namespace LeagueAutoAccept
                 List<itemList> champs = new List<itemList>();
 
                 ClientResult<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
-                using (status.Show(Strings.Get("getting_champions_list")))
+                using (status.ShowWhile(Strings.Get("getting_champions_list")))
                 {
                     ownedChampsResp = LeagueClients.Current.GetChampions(currentSummonerId);
                 }
@@ -166,7 +166,7 @@ namespace LeagueAutoAccept
                 List<itemList> list = new List<itemList>();
 
                 ClientResult<LCUTypes.LolPerksPagesV1[]> runesResp;
-                using (status.Show(Strings.Get("getting_runes_list")))
+                using (status.ShowWhile(Strings.Get("getting_runes_list")))
                 {
                     runesResp = LeagueClients.Current.GetRunePages();
                 }
@@ -197,7 +197,7 @@ namespace LeagueAutoAccept
             if (!spellsSorted.Any())
             {
                 ClientResult<LCUTypes.LolGameDataSummonerSpellV1[]> spellsResp;
-                using (status.Show(Strings.Get("getting_spells_list")))
+                using (status.ShowWhile(Strings.Get("getting_spells_list")))
                 {
                     spellsResp = LeagueClients.Current.GetSummonerSpells();
                 }

@@ -13,6 +13,10 @@ namespace LeagueAutoAccept
 
         /// <summary>Whether the user paused everything that the app does in League. Not saved, so the app always starts unpaused.</summary>
         internal static bool isPaused = false;
+
+        /// <summary>Raised on the thread that noticed it, which is never the UI thread.</summary>
+        internal static event Action PhaseChanged;
+
         internal static bool isClientOpen = false;
 
         /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
@@ -198,7 +202,7 @@ namespace LeagueAutoAccept
                 currentPhase = phase;
                 // Empty when League is closed or doesn't answer
                 Log.Info("Phase={0}", phase == "" ? "Unknown" : phase);
-                AppStatus.Current.Refresh();
+                PhaseChanged?.Invoke();
             }
         }
 

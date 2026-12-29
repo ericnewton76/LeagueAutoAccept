@@ -44,7 +44,7 @@ namespace LeagueAutoAccept
             Strings.LoadLanguages();
 
             // Attempt to load existing settings
-            SettingsStore.loadSettings();
+            bool isImported = SettingsStore.loadSettings();
 
             // Closing the window, logging off and Ctrl+C end the app without a ProcessExit event
             AppDomain.CurrentDomain.ProcessExit += (_, _) => SettingsStore.savePending();
@@ -57,14 +57,21 @@ namespace LeagueAutoAccept
             var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
             var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen),
                 () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused)));
-            AppStatus.Current = ui;
+            MainLogic.PhaseChanged += ui.Redraw;
+            SettingsStore.RolesChanged += ui.Redraw;
             Thread uiThread = ui.Start();
 
-            Updater.initialize();
+            if (isImported)
+            {
+                // Nothing happens in League before the user has seen that the picks and bans are gone
+                ui.ShowMessage(new[] { Strings.Get("settings_imported"), Strings.Get("picks_not_imported") }, MessageBoxButtons.OK);
+            }
+
+            Updater.initialize(ui);
 
             var transport = new LcuTransport();
             LeagueClients.Current = new LeagueClient(transport);
-            var lifecycle = new ClientLifecycle(transport, new LcuEventListener(MainLogic.leagueChanged.Set));
+            var lifecycle = new ClientLifecycle(transport, new LcuEventListener(MainLogic.leagueChanged.Set), ui);
             var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.Closed);
 
             // Start a bunch of task

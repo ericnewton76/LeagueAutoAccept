@@ -23,7 +23,8 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenThereIsNoFile_ThenNothingIsLoadedOrCreated()
         {
-            Assert.Null(SettingsJsonFile.Load());
+            Assert.Null(SettingsJsonFile.Load(out bool isImported));
+            Assert.False(isImported);
             Assert.False(File.Exists(SettingsJsonFile.FilePath));
         }
 
@@ -47,10 +48,10 @@ namespace LeagueAutoAccept_Tests
             SettingsJsonFile.branch = "feature/a";
             try
             {
-                Assert.True(SettingsJsonFile.Load().AutoRestartQueue.Value);
+                Assert.True(SettingsJsonFile.Load(out _).AutoRestartQueue.Value);
 
                 SettingsJsonFile.Save(new Settings { AutoPickOrderTrade = { Value = true } });
-                Settings loaded = SettingsJsonFile.Load();
+                Settings loaded = SettingsJsonFile.Load(out _);
                 Assert.Equal((false, true), (loaded.AutoRestartQueue.Value, loaded.AutoPickOrderTrade.Value));
 
                 SettingsJsonFile.Delete();
@@ -111,7 +112,7 @@ namespace LeagueAutoAccept_Tests
 
             SettingsJsonFile.Save(data);
             string saved = File.ReadAllText(SettingsJsonFile.FilePath);
-            Settings loaded = SettingsJsonFile.Load();
+            Settings loaded = SettingsJsonFile.Load(out _);
             SettingsJsonFile.Save(loaded);
 
             Assert.Equal(saved, File.ReadAllText(SettingsJsonFile.FilePath));
@@ -130,7 +131,7 @@ namespace LeagueAutoAccept_Tests
             const string Json = """{ "instaLock": "maybe", "instaBan": true, "pickHoverDelay": 1.5, "topBans": [{ "name": "Teemo", "id": "17" }], "new": 1, }""";
             File.WriteAllText(SettingsJsonFile.FilePath, Json);
 
-            Settings data = SettingsJsonFile.Load();
+            Settings data = SettingsJsonFile.Load(out _);
 
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.BanLockDelayStartSeconds.Is("instant"));
@@ -213,7 +214,7 @@ namespace LeagueAutoAccept_Tests
         {
             File.WriteAllText(SettingsJsonFile.FilePath, json);
 
-            Assert.Equal("Unselected", SettingsJsonFile.Load().TopPicks[0].Champion.Name);
+            Assert.Equal("Unselected", SettingsJsonFile.Load(out _).TopPicks[0].Champion.Name);
             Assert.Equal(json, File.ReadAllText(SettingsJsonFile.BrokenPath));
         }
 
@@ -257,25 +258,27 @@ namespace LeagueAutoAccept_Tests
             string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5000";
             File.WriteAllText(SettingsJsonFile.TextPaths[index], text);
 
-            Settings data = SettingsJsonFile.Load();
+            Settings data = SettingsJsonFile.Load(out bool isImported);
+            Assert.True(isImported);
             Assert.Equal(5, data.MaxQueueTimeSeconds.Value);
             Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
             Assert.True(File.Exists(SettingsJsonFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsJsonFile.TextPaths[index]));
 
             SettingsJsonFile.Save(new Settings { TopBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
-            Assert.Equal("Teemo", SettingsJsonFile.Load().TopBans[0].Name);
+            Assert.Equal("Teemo", SettingsJsonFile.Load(out isImported).TopBans[0].Name);
+            Assert.False(isImported);
         }
 
         [Fact]
         public void WhenSettingsAreDeleted_ThenTheTextFileIsNotImportedAgain()
         {
             File.WriteAllText(SettingsJsonFile.TextPaths[0], "champName:Briar,champId:233");
-            SettingsJsonFile.Load();
+            SettingsJsonFile.Load(out _);
 
             SettingsJsonFile.Delete();
 
-            Assert.Null(SettingsJsonFile.Load());
+            Assert.Null(SettingsJsonFile.Load(out _));
         }
 
         [Fact]

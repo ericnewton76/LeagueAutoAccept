@@ -56,16 +56,9 @@ namespace LeagueAutoAccept.Screens
             "       o"
         };
 
-        private enum State
-        {
-            Loading,
-            Failed,
-            Ready
-        }
-
         private readonly PickerSource<T> source;
         private readonly Action<T> pick;
-        private State state = State.Loading;
+        private bool isReady;
         private string loadingMessage = "";
         private IReadOnlyList<T> items = Array.Empty<T>();
         private IReadOnlyList<T> shown = Array.Empty<T>();
@@ -116,7 +109,7 @@ namespace LeagueAutoAccept.Screens
                     }
                     else
                     {
-                        state = State.Failed;
+                        ShowFailure(host);
                     }
                 });
             });
@@ -128,14 +121,7 @@ namespace LeagueAutoAccept.Screens
             Caret = null;
 
             var grid = new TextGrid(size);
-            if (state == State.Failed)
-            {
-                grid.WriteCentered(grid.CenterRow - 1, Strings.Get(source.FailedKey), Theme.Error);
-                grid.WriteCentered(grid.CenterRow, Strings.Get("press_escape_to_return"), Theme.Muted);
-                return grid;
-            }
-
-            if (state == State.Loading)
+            if (isReady == false)
             {
                 grid.WriteCentered(grid.CenterRow, loadingMessage, Theme.Notice);
             }
@@ -203,9 +189,22 @@ namespace LeagueAutoAccept.Screens
 
         private void ShowItems()
         {
-            state = State.Ready;
+            isReady = true;
             items = source.Items();
             SetFilter(filter);
+        }
+
+        /// <summary>Replaces the picker, unless the user has left it already.</summary>
+        private void ShowFailure(ScreenHost host)
+        {
+            if (host.Current == this)
+            {
+                host.Back();
+                host.Push(new MessageScreen(() => new[] { Strings.Get(source.FailedKey) }, MessageBoxButtons.OK, (_, _) => host.Back())
+                {
+                    TextStyle = Theme.Error
+                });
+            }
         }
 
         private void SetFilter(string text)
@@ -226,7 +225,7 @@ namespace LeagueAutoAccept.Screens
 
         private void Choose(ScreenHost host)
         {
-            if (state != State.Ready || filter == HeartFilter)
+            if (isReady == false || filter == HeartFilter)
             {
                 return;
             }
@@ -300,7 +299,7 @@ namespace LeagueAutoAccept.Screens
                 this.host = host;
             }
 
-            public IDisposable Show(params string[] lines)
+            public IDisposable ShowWhile(params string[] lines)
             {
                 host.Post(() => picker.loadingMessage = string.Join(' ', lines));
                 return this;

@@ -15,7 +15,7 @@ namespace LeagueAutoAccept.Screens
 
         // Start of each button, counted from the start of the first
         private static readonly int[] ButtonColumns = { 0, 14, 29 };
-        private static readonly string[] ButtonKeys = { "save_button", "delete_button", "cancel_button" };
+        private static readonly string[] ButtonKeys = { "button_save", "button_delete", "button_cancel" };
 
         private readonly int index;
         private string text;

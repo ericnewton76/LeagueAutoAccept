@@ -69,9 +69,11 @@ namespace LeagueAutoAccept
             return $"LeagueAutoAccept.{name}.settings.json";
         }
 
+        /// <param name="isImported">Whether they come from the text file of an older version.</param>
         /// <returns>Null if there are no saved settings.</returns>
-        public static Settings Load()
+        public static Settings Load(out bool isImported)
         {
+            isImported = false;
             lock (Lock)
             {
                 Log.Info("The settings file is {0}.", FilePath);
@@ -82,7 +84,14 @@ namespace LeagueAutoAccept
                         Log.Info("This branch starts with a copy of {0}.", DefaultPath);
                         File.Copy(DefaultPath, FilePath);
                     }
-                    return File.Exists(FilePath) ? Read() : Import();
+                    if (File.Exists(FilePath))
+                    {
+                        return Read();
+                    }
+
+                    Settings imported = Import();
+                    isImported = imported != null;
+                    return imported;
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
