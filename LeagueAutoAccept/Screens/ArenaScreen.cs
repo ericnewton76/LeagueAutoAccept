@@ -7,19 +7,22 @@ namespace LeagueAutoAccept.Screens
         private readonly SettingsData settings;
 
         public ArenaScreen(SettingsData settings)
-            : base(new MenuHandler(
-                new MenuItem("enable_bravery", "desc_enable_bravery_1", "desc_enable_bravery_2"),
-                new MenuItem("ban_crowd_favourite", "desc_ban_crowd_favourite_1", "desc_ban_crowd_favourite_2"),
-                new MenuItem("crowd_favourite_1st", "desc_crowd_favourite_1st", "desc_picked_over_bravery"),
-                new MenuItem("crowd_favourite_2nd", "desc_crowd_favourite_2nd", "desc_picked_over_bravery"),
-                new MenuItem("crowd_favourite_3rd", "desc_crowd_favourite_3rd", "desc_picked_over_bravery"),
-                new MenuItem("crowd_favourite_4th", "desc_crowd_favourite_4th", "desc_picked_over_bravery"),
-                new MenuItem("crowd_favourite_5th", "desc_crowd_favourite_5th", "desc_picked_over_bravery"))
-            {
-                RowsAboveCenter = 4
-            })
         {
             this.settings = settings;
+            InitializeComponent();
+        }
+
+        private void InitializeComponent()
+        {
+            Menu.RowsAboveCenter = 4;
+
+            Menu.Add(new MenuItem("enable_bravery", "desc_enable_bravery_1", "desc_enable_bravery_2"));
+            Menu.Add(new MenuItem("ban_crowd_favourite", "desc_ban_crowd_favourite_1", "desc_ban_crowd_favourite_2"));
+            Menu.Add(new MenuItem("crowd_favourite_1st", "desc_crowd_favourite_1st", "desc_picked_over_bravery"));
+            Menu.Add(new MenuItem("crowd_favourite_2nd", "desc_crowd_favourite_2nd", "desc_picked_over_bravery"));
+            Menu.Add(new MenuItem("crowd_favourite_3rd", "desc_crowd_favourite_3rd", "desc_picked_over_bravery"));
+            Menu.Add(new MenuItem("crowd_favourite_4th", "desc_crowd_favourite_4th", "desc_picked_over_bravery"));
+            Menu.Add(new MenuItem("crowd_favourite_5th", "desc_crowd_favourite_5th", "desc_picked_over_bravery"));
         }
 
         protected override void UpdateItems()

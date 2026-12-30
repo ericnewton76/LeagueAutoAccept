@@ -11,6 +11,12 @@ namespace LeagueAutoAccept.Screens
     /// </summary>
     internal abstract class MenuScreen : IScreen
     {
+        protected MenuScreen()
+            : this(new MenuHandler())
+        {
+        }
+
+        /// <param name="menu">For a menu that looks or handles keys differently.</param>
         protected MenuScreen(MenuHandler menu)
         {
             Menu = menu ?? throw new ArgumentNullException(nameof(menu));

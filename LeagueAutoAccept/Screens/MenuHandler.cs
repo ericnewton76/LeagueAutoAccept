@@ -21,25 +21,28 @@ namespace LeagueAutoAccept.Screens
         private const int MinimumRowWidth = 44;
         private const string KeysSeparator = " · ";
 
-        private readonly Dictionary<string, MenuItem> itemsById;
+        private readonly List<MenuItem> items = new();
+        private readonly Dictionary<string, MenuItem> itemsById = new();
 
-        public MenuHandler(params MenuItem[] items)
-        {
-            Items = items;
-            itemsById = items.ToDictionary(item => item.Id);
-        }
-
-        public IReadOnlyList<MenuItem> Items { get; }
+        public IReadOnlyList<MenuItem> Items => items;
 
         public MenuItem this[string id] => itemsById[id];
 
+        public void Add(MenuItem item) => Insert(items.Count, item);
+
+        protected void Insert(int index, MenuItem item)
+        {
+            itemsById.Add(item.Id, item);
+            items.Insert(index, item);
+        }
+
         /// <summary>How far above the middle of the window the first item goes.</summary>
-        public int RowsAboveCenter { get; init; }
+        public int RowsAboveCenter { get; set; }
 
         /// <summary>
         /// Translation keys of what the keyboard keys do, always shown at the bottom of the window. Null for no panel.
         /// </summary>
-        public IReadOnlyList<string> KeysExplanationPanel { get; init; }
+        public IReadOnlyList<string> KeysExplanationPanel { get; set; }
 
         protected int SelectedIndex { get; private set; }
 

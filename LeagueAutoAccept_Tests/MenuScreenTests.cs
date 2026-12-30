@@ -56,8 +56,14 @@ namespace LeagueAutoAccept_Tests
             return (value.Text, value.Style.Foreground);
         }
 
-        private sealed class TestScreen() : MenuScreen(new MenuHandler(new MenuItem("item0"), new MenuItem("item1")))
+        private sealed class TestScreen : MenuScreen
         {
+            public TestScreen()
+            {
+                Menu.Add(new MenuItem("item0"));
+                Menu.Add(new MenuItem("item1"));
+            }
+
             public List<string> Calls { get; } = new();
 
             public string Value { get; set; } = "low";

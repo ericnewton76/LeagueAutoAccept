@@ -5,22 +5,25 @@ namespace LeagueAutoAccept.Screens
         private readonly SettingsData settings;
 
         public DelaysScreen(SettingsData settings)
-            : base(new MenuHandler(
-                new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
-                new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"),
-                new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999"),
-                new MenuItem("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"),
-                new MenuItem("ban_hover_delay", "desc_ban_hover_delay", "desc_default_2"),
-                new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_999999"),
-                new MenuItem("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1"),
-                new MenuItem("max_queue_time", "desc_max_queue_time", "desc_default_300"),
-                new MenuItem("chat_messages_delay", "desc_chat_messages_delay", "desc_default_1"))
-            {
-                RowsAboveCenter = 3,
-                KeysExplanationPanel = ["keys_decrease_increase", "keys_go_back"]
-            })
         {
             this.settings = settings;
+            InitializeComponent();
+        }
+
+        private void InitializeComponent()
+        {
+            Menu.RowsAboveCenter = 3;
+            Menu.KeysExplanationPanel = ["keys_decrease_increase", "keys_go_back"];
+
+            Menu.Add(new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"));
+            Menu.Add(new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"));
+            Menu.Add(new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999"));
+            Menu.Add(new MenuItem("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"));
+            Menu.Add(new MenuItem("ban_hover_delay", "desc_ban_hover_delay", "desc_default_2"));
+            Menu.Add(new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_999999"));
+            Menu.Add(new MenuItem("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1"));
+            Menu.Add(new MenuItem("max_queue_time", "desc_max_queue_time", "desc_default_300"));
+            Menu.Add(new MenuItem("chat_messages_delay", "desc_chat_messages_delay", "desc_default_1"));
         }
 
         protected override void UpdateItems()

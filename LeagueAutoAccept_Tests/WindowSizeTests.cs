@@ -140,15 +140,9 @@ namespace LeagueAutoAccept_Tests
         public void WhenAMenuExplainsItsKeys_ThenThatStaysBelowEveryDescriptionInTheSmallestWindow()
         {
             // As many items as fit
-            MenuItem[] items = Enumerable.Range(0, Minimum.Height - 4)
-                .Select(i => new MenuItem("Item" + i, "Description" + i))
-                .ToArray();
-            var menu = new TestScreen(new MenuHandler(items)
-            {
-                RowsAboveCenter = 3,
-                KeysExplanationPanel = ["Test key 1", "Test key 2"]
-            });
-            for (int i = 0; i < items.Length; i++)
+            int itemCount = Minimum.Height - 4;
+            var menu = new TestScreen(itemCount);
+            for (int i = 0; i < itemCount; i++)
             {
                 string[] lines = Draw(menu, Minimum.Width, Minimum.Height);
                 Assert.Equal("Description" + i, lines[^2].Trim());
@@ -157,7 +151,18 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        private sealed class TestScreen(MenuHandler menu) : MenuScreen(menu);
+        private sealed class TestScreen : MenuScreen
+        {
+            public TestScreen(int itemCount)
+            {
+                Menu.RowsAboveCenter = 3;
+                Menu.KeysExplanationPanel = ["Test key 1", "Test key 2"];
+                for (int i = 0; i < itemCount; i++)
+                {
+                    Menu.Add(new MenuItem("Item" + i, "Description" + i));
+                }
+            }
+        }
 
         private static string Words(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 

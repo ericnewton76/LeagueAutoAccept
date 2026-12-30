@@ -4,39 +4,42 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class SettingsScreen : MenuScreen
     {
-        private readonly SettingsData settings;
+        private readonly SettingsData _Settings;
 
         public SettingsScreen(SettingsData settings)
-            : base(new MenuHandler(
-                new MenuItem("save_settings_config", "desc_save_settings_1", "desc_save_settings_2"),
-                new MenuItem("preload_data", "desc_preload_data_1", "desc_preload_data_2"),
-                new MenuItem("instalock_pick", "desc_instalock_pick_1", "desc_bypass_lock_delay"),
-                new MenuItem("instalock_ban", "desc_instalock_ban_1", "desc_bypass_lock_delay"),
-                new MenuItem("disable_update_check", "desc_disable_update_check"),
-                new MenuItem("auto_trade_pick_order", "desc_auto_trade_pick_order"),
-                new MenuItem("instant_hover_pick", "desc_instant_hover_1", "desc_instant_hover_2"),
-                new MenuItem("auto_restart_queue", "desc_auto_restart_queue_1", "desc_auto_restart_queue_2"),
-                new MenuItem("cancel_queue_after_dodge", "desc_cancel_queue_dodge"),
-                new MenuItem("delay_settings", "desc_delay_settings"),
-                new MenuItem("language", "desc_language"))
-            {
-                RowsAboveCenter = 4
-            })
         {
-            this.settings = settings;
+            this._Settings = settings;
+            InitializeComponent();
+        }
+
+        private void InitializeComponent()
+        {
+            Menu.RowsAboveCenter = 4;
+
+            Menu.Add(new MenuItem("save_settings_config", "desc_save_settings_1", "desc_save_settings_2"));
+            Menu.Add(new MenuItem("preload_data", "desc_preload_data_1", "desc_preload_data_2"));
+            Menu.Add(new MenuItem("instalock_pick", "desc_instalock_pick_1", "desc_bypass_lock_delay"));
+            Menu.Add(new MenuItem("instalock_ban", "desc_instalock_ban_1", "desc_bypass_lock_delay"));
+            Menu.Add(new MenuItem("disable_update_check", "desc_disable_update_check"));
+            Menu.Add(new MenuItem("auto_trade_pick_order", "desc_auto_trade_pick_order"));
+            Menu.Add(new MenuItem("instant_hover_pick", "desc_instant_hover_1", "desc_instant_hover_2"));
+            Menu.Add(new MenuItem("auto_restart_queue", "desc_auto_restart_queue_1", "desc_auto_restart_queue_2"));
+            Menu.Add(new MenuItem("cancel_queue_after_dodge", "desc_cancel_queue_dodge"));
+            Menu.Add(new MenuItem("delay_settings", "desc_delay_settings"));
+            Menu.Add(new MenuItem("language", "desc_language"));
         }
 
         protected override void UpdateItems()
         {
             Menu.ShowYesNo("save_settings_config", Settings.saveSettings);
-            Menu.ShowYesNo("preload_data", settings.PreloadData);
-            Menu.ShowYesNo("instalock_pick", settings.InstaLock);
-            Menu.ShowYesNo("instalock_ban", settings.InstaBan);
-            Menu.ShowYesNo("disable_update_check", settings.DisableUpdateCheck);
-            Menu.ShowYesNo("auto_trade_pick_order", settings.AutoPickOrderTrade);
-            Menu.ShowYesNo("instant_hover_pick", settings.InstantHover);
-            Menu.ShowYesNo("auto_restart_queue", settings.AutoRestartQueue);
-            Menu.ShowYesNo("cancel_queue_after_dodge", settings.CancelQueueAfterDodge);
+            Menu.ShowYesNo("preload_data", _Settings.PreloadData);
+            Menu.ShowYesNo("instalock_pick", _Settings.InstaLock);
+            Menu.ShowYesNo("instalock_ban", _Settings.InstaBan);
+            Menu.ShowYesNo("disable_update_check", _Settings.DisableUpdateCheck);
+            Menu.ShowYesNo("auto_trade_pick_order", _Settings.AutoPickOrderTrade);
+            Menu.ShowYesNo("instant_hover_pick", _Settings.InstantHover);
+            Menu.ShowYesNo("auto_restart_queue", _Settings.AutoRestartQueue);
+            Menu.ShowYesNo("cancel_queue_after_dodge", _Settings.CancelQueueAfterDodge);
             Menu.ShowChoice("language", Strings.NameForCode(Strings.CurrentLanguage));
         }
 
@@ -48,31 +51,31 @@ namespace LeagueAutoAccept.Screens
                     Settings.toggleSaveSettings();
                     break;
                 case "preload_data":
-                    Settings.toggleAndKeep(ref settings.PreloadData);
+                    Settings.toggleAndKeep(ref _Settings.PreloadData);
                     break;
                 case "instalock_pick":
-                    Settings.toggle(ref settings.InstaLock);
+                    Settings.toggle(ref _Settings.InstaLock);
                     break;
                 case "instalock_ban":
-                    Settings.toggle(ref settings.InstaBan);
+                    Settings.toggle(ref _Settings.InstaBan);
                     break;
                 case "disable_update_check":
-                    Settings.toggleAndKeep(ref settings.DisableUpdateCheck);
+                    Settings.toggleAndKeep(ref _Settings.DisableUpdateCheck);
                     break;
                 case "auto_trade_pick_order":
-                    Settings.toggle(ref settings.AutoPickOrderTrade);
+                    Settings.toggle(ref _Settings.AutoPickOrderTrade);
                     break;
                 case "instant_hover_pick":
-                    Settings.toggle(ref settings.InstantHover);
+                    Settings.toggle(ref _Settings.InstantHover);
                     break;
                 case "auto_restart_queue":
-                    Settings.toggle(ref settings.AutoRestartQueue);
+                    Settings.toggle(ref _Settings.AutoRestartQueue);
                     break;
                 case "cancel_queue_after_dodge":
-                    Settings.toggle(ref settings.CancelQueueAfterDodge);
+                    Settings.toggle(ref _Settings.CancelQueueAfterDodge);
                     break;
                 case "delay_settings":
-                    host.Push(new DelaysScreen(settings));
+                    host.Push(new DelaysScreen(_Settings));
                     break;
                 case "language":
                     host.Push(new LanguagesScreen());

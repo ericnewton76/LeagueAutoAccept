@@ -9,21 +9,19 @@ namespace LeagueAutoAccept.Screens
         private readonly bool isJungle;
 
         public SpellsScreen(ChampionPick pick, Role role)
-            : base(CreateMenu(role == Role.Jungle))
         {
             this.pick = pick;
             isJungle = role == Role.Jungle;
+            InitializeComponent();
         }
 
-        private static MenuHandler CreateMenu(bool isJungle)
+        private void InitializeComponent()
         {
+            Menu.RowsAboveCenter = 2;
+
             string[] descriptionKeys = isJungle ? ["desc_spells_swap", "desc_jungle_smite"] : ["desc_spells_swap"];
-            return new MenuHandler(
-                new MenuItem("select_summoner_spell_1", descriptionKeys),
-                new MenuItem("select_summoner_spell_2", descriptionKeys))
-            {
-                RowsAboveCenter = 2
-            };
+            Menu.Add(new MenuItem("select_summoner_spell_1", descriptionKeys));
+            Menu.Add(new MenuItem("select_summoner_spell_2", descriptionKeys));
         }
 
         protected override void UpdateItems()

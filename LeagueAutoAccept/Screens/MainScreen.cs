@@ -8,19 +8,23 @@ namespace LeagueAutoAccept.Screens
     {
         public const string Title = "League Auto Accept";
 
-        private readonly MainMenu mainMenu;
-
         public MainScreen()
-            : this(new MainMenu(
-                rows: [new MenuItem("show_every_role"), new MenuItem("instant_chat_messages"), new MenuItem("automation")],
-                buttons: [new MenuItem("nav_settings"), new MenuItem("nav_arena"), new MenuItem("nav_info")]))
+            : base(new MainMenu())
         {
+            InitializeComponent();
         }
 
-        private MainScreen(MainMenu mainMenu)
-            : base(mainMenu)
+        private MainMenu MainMenu => (MainMenu)Menu;
+
+        private void InitializeComponent()
         {
-            this.mainMenu = mainMenu;
+            MainMenu.AddRow(new MenuItem("show_every_role"));
+            MainMenu.AddRow(new MenuItem("instant_chat_messages"));
+            MainMenu.AddRow(new MenuItem("automation"));
+
+            MainMenu.AddButton(new MenuItem("nav_settings"));
+            MainMenu.AddButton(new MenuItem("nav_arena"));
+            MainMenu.AddButton(new MenuItem("nav_info"));
         }
 
         protected override void UpdateItems()
@@ -82,7 +86,7 @@ namespace LeagueAutoAccept.Screens
 
         private void OpenGridItem(GridItem item, ScreenHost host)
         {
-            Role role = mainMenu.SelectedRole;
+            Role role = MainMenu.SelectedRole;
             if (item.Part == GridPart.Ban)
             {
                 Pickers.Bans(Settings.Current.BansFor(role)[item.Index]).Open(host);

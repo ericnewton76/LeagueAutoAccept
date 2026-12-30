@@ -27,26 +27,34 @@ namespace LeagueAutoAccept.Screens
         private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support" };
 
         private readonly GridItem[] gridItems;
-        private readonly int gridRows;
-        private readonly int rowCount;
-        private readonly int firstButton;
+        private int rowCount;
         private int firstColumn;
 
         // The role instead of its column, because the columns change with the lobby. Null until the user moves.
         private Role? selectedRole;
 
-        /// <param name="rows">The items below the bans and picks.</param>
-        /// <param name="buttons">The three items that share the line at the bottom.</param>
-        public MainMenu(MenuItem[] rows, MenuItem[] buttons)
-            : base([.. CreateGridItems(), .. rows, .. buttons])
+        public MainMenu()
         {
-            gridItems = Items.OfType<GridItem>().ToArray();
-            gridRows = gridItems.Length;
-            rowCount = rows.Length;
-            firstButton = gridRows + rowCount;
+            gridItems = CreateGridItems().ToArray();
+            foreach (GridItem item in gridItems)
+            {
+                Add(item);
+            }
         }
 
-        private bool IsInGrid => SelectedIndex < gridRows;
+        private int FirstButton => gridItems.Length + rowCount;
+
+        /// <summary>Adds an item below the bans and picks.</summary>
+        public void AddRow(MenuItem item)
+        {
+            Insert(FirstButton, item);
+            rowCount++;
+        }
+
+        /// <summary>Adds one of the three items that share the line at the bottom.</summary>
+        public void AddButton(MenuItem item) => Add(item);
+
+        private bool IsInGrid => SelectedIndex < gridItems.Length;
 
         public Role SelectedRole
         {
@@ -98,9 +106,9 @@ namespace LeagueAutoAccept.Screens
             {
                 MoveToRole(offset);
             }
-            else if (SelectedIndex >= firstButton)
+            else if (SelectedIndex >= FirstButton)
             {
-                Select(Math.Max(firstButton, SelectedIndex + offset));
+                Select(Math.Max(FirstButton, SelectedIndex + offset));
             }
         }
 
@@ -112,7 +120,7 @@ namespace LeagueAutoAccept.Screens
             int gapAboveButtons = size.Height > AppWindow.MinimumSize.Height ? 1 : 0;
 
             // The role names, the bans and picks, the rows, the phase and the buttons
-            int menuHeight = 1 + gridRows + rowCount + 1 + gapAboveButtons + 1;
+            int menuHeight = 1 + gridItems.Length + rowCount + 1 + gapAboveButtons + 1;
             string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
 
             // What is left goes to the most useful places first. The smallest window has nothing left.
@@ -136,18 +144,18 @@ namespace LeagueAutoAccept.Screens
             row += bannerGap;
 
             row = DrawGrid(grid, row, gapAbovePicks) + gapBelowGrid;
-            var (left, width) = DrawRows(grid, gridRows, rowCount, row);
+            var (left, width) = DrawRows(grid, gridItems.Length, rowCount, row);
 
             // Below the automation, which is what acts on the phase
             Style phaseStyle = MainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
             grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), MainScreen.PhaseName(MainLogic.currentPhase), Style.Plain, phaseStyle);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
-            string[] labels = Items.Skip(firstButton).Select(button => button.Label).ToArray();
+            string[] labels = Items.Skip(FirstButton).Select(button => button.Label).ToArray();
             int[] columns = { left, (size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawButton(grid, firstButton + i, columns[i], row + rowCount + 1 + gapAboveButtons);
+                DrawButton(grid, FirstButton + i, columns[i], row + rowCount + 1 + gapAboveButtons);
             }
 
             grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);

@@ -1,4 +1,3 @@
-using System.Linq;
 using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept.Screens
@@ -7,15 +6,18 @@ namespace LeagueAutoAccept.Screens
     internal sealed class LanguagesScreen : MenuScreen
     {
         public LanguagesScreen()
-            : base(new MenuHandler(CreateItems()) { RowsAboveCenter = 2 })
         {
+            InitializeComponent();
         }
 
-        private static MenuItem[] CreateItems()
+        private void InitializeComponent()
         {
-            return Strings.AvailableLanguages
-                .Select(language => new MenuItem(language.Code) { LabelKey = null, Label = language.Name })
-                .ToArray();
+            Menu.RowsAboveCenter = 2;
+
+            foreach (var (code, name) in Strings.AvailableLanguages)
+            {
+                Menu.Add(new MenuItem(code) { LabelKey = null, Label = name });
+            }
         }
 
         protected override void UpdateItems()
