@@ -151,9 +151,11 @@ namespace LeagueAutoAccept
                 }
 
                 isComplete = ReadFields(document.RootElement, data);
+                // The old picks and bans are copied into these, so they must be complete
+                RemoveNulls(data);
 
                 // Every version with roles writes the picks of all roles
-                if (document.RootElement.TryGetProperty("primaryChampion", out _) && document.RootElement.TryGetProperty("anyRolePicks", out _) == false)
+                if (document.RootElement.TryGetProperty("primaryChampion", out _) && document.RootElement.TryGetProperty("junglePicks", out _) == false)
                 {
                     hasOldPicks = true;
                     var oldPicks = new OldPicks();
@@ -162,7 +164,7 @@ namespace LeagueAutoAccept
                 }
 
                 // Every version with bans for each role writes the ones of all roles
-                if (document.RootElement.TryGetProperty("anyRoleBans", out _) == false)
+                if (document.RootElement.TryGetProperty("jungleBans", out _) == false)
                 {
                     var oldBans = new OldBans();
                     isComplete &= ReadFields(document.RootElement, oldBans);
@@ -209,7 +211,7 @@ namespace LeagueAutoAccept
         }
 
         // The rest of the app counts on every choice having a name and an id, on five crowd favourites, on the
-        // same number of picks and bans for every role, and on junglers having Smite
+        // same number of picks and bans for every role, and on only junglers having Smite
         private static void RemoveNulls(SettingsData data)
         {
             data.ChatMessages.RemoveAll(string.IsNullOrEmpty);
@@ -221,7 +223,7 @@ namespace LeagueAutoAccept
 
             var allPicks = new List<ChampionPick>();
             var allBans = new List<Choice>();
-            foreach (Role role in Enum.GetValues<Role>())
+            foreach (Role role in RolePicks.Roles)
             {
                 List<ChampionPick> picks = data.PicksFor(role);
                 picks.AddRange(Enumerable.Repeat<ChampionPick>(null, RolePicks.Count));
@@ -258,6 +260,16 @@ namespace LeagueAutoAccept
             }
 
             data.JunglePicks.ForEach(SummonerSpells.AddSmite);
+            RemoveSmiteOutsideJungle(data);
+        }
+
+        // Only junglers can have it
+        private static void RemoveSmiteOutsideJungle(SettingsData data)
+        {
+            foreach (Role role in RolePicks.Roles.Where(role => role != Role.Jungle))
+            {
+                data.PicksFor(role).ForEach(SummonerSpells.RemoveSmite);
+            }
         }
 
         private static SettingsData Import()
@@ -269,6 +281,7 @@ namespace LeagueAutoAccept
             }
 
             SettingsData data = TextSettings.Parse(File.ReadAllText(path));
+            RemoveSmiteOutsideJungle(data);
             try
             {
                 // The text file stays, so that an older version of the app still works

@@ -39,6 +39,8 @@ namespace LeagueAutoAccept.Screens
             selectedRole = roles[Math.Clamp(SelectedColumn(roles) + offset, 0, roles.Length - 1)];
         }
 
+        public static void TogglePause() => MainLogic.isPaused = MainLogic.isPaused == false;
+
         public override Menu CreateMenu()
         {
             var items = new List<MenuItem>();
@@ -57,7 +59,7 @@ namespace LeagueAutoAccept.Screens
             items.Add(MenuItem.OpenOnOff("instant_chat_messages", Settings.chatMessagesEnabled
                 ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count
                 : Strings.Get("disabled"), Settings.chatMessagesEnabled));
-            items.Add(MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", MainLogic.isAutoAcceptOn));
+            items.Add(MenuItem.OnOff("automation", "automation_enabled", "paused", MainLogic.isPaused == false));
 
             items.Add(MenuItem.Open("nav_settings"));
             items.Add(MenuItem.Open("nav_arena"));
@@ -81,8 +83,8 @@ namespace LeagueAutoAccept.Screens
                 case "instant_chat_messages":
                     new ChatListScreen().Open(host);
                     break;
-                case "enable_auto_accept":
-                    Settings.toggleAutoAcceptSetting();
+                case "automation":
+                    TogglePause();
                     break;
                 case "nav_settings":
                     host.Push(Menus.Settings());
@@ -113,10 +115,10 @@ namespace LeagueAutoAccept.Screens
             switch (item.Part)
             {
                 case GridPart.Champion:
-                    Pickers.Champions(pick.Champion).Open(host);
+                    Pickers.Champions(pick).Open(host);
                     break;
                 case GridPart.Runes:
-                    Pickers.Runes(pick.Runes).Open(host);
+                    Pickers.Runes(pick, role).Open(host);
                     break;
                 case GridPart.Spells:
                     host.Push(Menus.Spells(pick, role));

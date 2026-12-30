@@ -11,7 +11,8 @@ namespace LeagueAutoAccept
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        public static bool isAutoAcceptOn = false;
+        /// <summary>Whether the user paused everything that the app does in League. Not saved, so the app always starts unpaused.</summary>
+        internal static bool isPaused = false;
         internal static bool isClientOpen = false;
 
         /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
@@ -31,6 +32,9 @@ namespace LeagueAutoAccept
         private static bool leavesBanToPlayer = false;
         // Whose runes and spells are used, or null if that isn't known yet
         private static ChampionPick activePick = null;
+        // How often to still try to set the runes of that pick, or 0 when done
+        private const int RuneAttempts = 3;
+        private static int runeAttemptsLeft = 0;
 
         // Arena
         private static bool isArena = false;
@@ -61,7 +65,7 @@ namespace LeagueAutoAccept
                 }
                 catch (Exception ex)
                 {
-                    // Without this, one unexpected answer would stop auto accept while the UI still says it's on
+                    // Without this, one unexpected answer would stop the app while the UI still says it's on
                     Log.Error(ex, "Handling the game phase failed.");
                     sleep(1000);
                 }
@@ -70,7 +74,7 @@ namespace LeagueAutoAccept
 
         internal static void poll()
         {
-            if (isAutoAcceptOn)
+            if (isClientOpen && isPaused == false)
             {
                 var gameSessionResp = getGameflowSession();
 
@@ -143,7 +147,19 @@ namespace LeagueAutoAccept
                 {
                     getGameflowSession();
                 }
+                forgetQueue();
                 sleep(2000);
+            }
+        }
+
+        /// <summary>What happened before a pause must not cancel or restart the queue after it.</summary>
+        private static void forgetQueue()
+        {
+            lastPhase = "";
+            // Kept during a champ select, and while the phase isn't known, to continue there without repeating anything
+            if (currentPhase is not ("" or "ChampSelect"))
+            {
+                lastChatRoom = "";
             }
         }
 
@@ -273,6 +289,7 @@ namespace LeagueAutoAccept
                     leavesPickToPlayer = false;
                     leavesBanToPlayer = false;
                     activePick = null;
+                    runeAttemptsLeft = 0;
                     sentChatMessages = false;
                     lastLoggedProgress = "";
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
@@ -298,7 +315,7 @@ namespace LeagueAutoAccept
                     handleRoleChange(role);
                 }
 
-                if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && sentChatMessages)
+                if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
                 {
                     // Sleep a little if we already did everything we needed to do
                     sleep(1000);
@@ -361,11 +378,13 @@ namespace LeagueAutoAccept
                         handleChampSelectChat(currentChatRoom);
                     }
 
-                    // Not even Smite, in a role that the player didn't queue for
+                    // Not even Smite, in a role that the player didn't queue for and has nothing chosen for
                     if (RolePicks.IsLeftToPlayer(Settings.Current, role))
                     {
                         pickedSpells = true;
                     }
+
+                    handleRunes();
 
                     // Handle Summoner Spell selection
                     handleSpells(role, gameMode, player);
@@ -385,6 +404,7 @@ namespace LeagueAutoAccept
                 lockedChamp = false;
                 leavesPickToPlayer = false;
                 activePick = null;
+                runeAttemptsLeft = 0;
             }
             if (lockedBan == false || leavesBanToPlayer)
             {
@@ -413,12 +433,12 @@ namespace LeagueAutoAccept
                 else if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0)
                 {
                     // Modes without picking, such as ARAM, only use the spells
-                    activePick = picks[0];
+                    activePick = picks.FirstOrDefault() ?? new ChampionPick();
                 }
             }
         }
 
-        /// <summary>Sets the runes and summoner spells of a pick, once</summary>
+        /// <summary>Lets this poll set the runes and summoner spells of a pick, once</summary>
         private static void usePick(ChampionPick pick)
         {
             if (ReferenceEquals(pick, activePick))
@@ -429,7 +449,7 @@ namespace LeagueAutoAccept
             activePick = pick;
             // In arena mode runes and spells are disabled
             pickedSpells = isArena;
-            handleRunes(ParseId(pick.Runes.Id));
+            runeAttemptsLeft = RuneAttempts;
         }
 
         private static void handleSpells(Role role, string gameMode, LCUTypes.MyTeam player)
@@ -786,15 +806,27 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handleRunes(int currentRunesId)
+        private static void handleRunes()
         {
-            if (currentRunesId <= 0)
+            if (runeAttemptsLeft == 0 || activePick == null)
             {
                 return;
             }
 
-            Log.Info("handleRunes: currentRunesId={0}", currentRunesId);
-            LeagueClients.Current.SelectRunePage(currentRunesId);
+            if (RecommendedRunes.IsRecommended(activePick.Runes) && isArena == false)
+            {
+                Log.Info("handleRunes: recommended={0}", activePick.Runes.Name);
+                runeAttemptsLeft = RecommendedRunes.Apply(activePick) ? 0 : runeAttemptsLeft - 1;
+                return;
+            }
+
+            runeAttemptsLeft = 0;
+            int runesId = ParseId(activePick.Runes.Id);
+            if (runesId > 0)
+            {
+                Log.Info("handleRunes: runesId={0}", runesId);
+                LeagueClients.Current.SelectRunePage(runesId);
+            }
         }
 
         private static void lockChampion(int actId, int championId, string actType)

@@ -52,8 +52,8 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.Language = originalLanguage;
             Strings.CurrentLanguage = "en";
             Settings.Current.PreloadData = false;
-            Settings.Current.AutoAcceptOn = false;
-            MainLogic.isAutoAcceptOn = false;
+            MainLogic.isPaused = false;
+            MainLogic.isClientOpen = false;
             Data.clear();
         }
 
@@ -122,7 +122,6 @@ namespace LeagueAutoAccept_Tests
         {
             Settings.Current.Language = null;
             Settings.Current.PreloadData = true;
-            Settings.Current.AutoAcceptOn = true;
             league.Locale = "pt_BR";
             var server = new FakeServer();
             var lifecycle = new ClientLifecycle(server.Connect());
@@ -130,7 +129,7 @@ namespace LeagueAutoAccept_Tests
             lifecycle.Opened(new LcuConnection(1, 1, ""));
             Assert.True(Data.loadRunesList(AppStatus.None));
 
-            Assert.True(MainLogic.isAutoAcceptOn);
+            Assert.True(MainLogic.isClientOpen);
             Assert.Equal("pt-BR", Strings.CurrentLanguage);
             Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
             Assert.Equal(new[] { "Lethal" }, Data.runesList.Select(page => page.name));
@@ -138,11 +137,24 @@ namespace LeagueAutoAccept_Tests
 
             lifecycle.Closed();
 
-            Assert.False(MainLogic.isAutoAcceptOn);
+            Assert.False(MainLogic.isClientOpen);
             Assert.Empty(Data.champsSorted);
             Assert.Empty(Data.runesList);
             Assert.Empty(Data.spellsSorted);
             Assert.Equal(0, Data.currentSummonerId);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenLeagueRestarts_ThenAPauseStaysAsItWas(bool isPaused)
+        {
+            MainLogic.isPaused = isPaused;
+            var lifecycle = new ClientLifecycle(new FakeServer().Connect());
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            lifecycle.Closed();
+            lifecycle.Opened(new LcuConnection(2, 1, ""));
+            Assert.Equal(isPaused, MainLogic.isPaused);
         }
 
         [Fact]

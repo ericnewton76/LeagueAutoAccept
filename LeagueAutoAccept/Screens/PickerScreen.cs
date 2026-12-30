@@ -23,6 +23,9 @@ namespace LeagueAutoAccept.Screens
 
         /// <summary>Translation key of the message shown when Load fails.</summary>
         public required string FailedKey { get; init; }
+
+        /// <summary>Longer names are cut.</summary>
+        public int MaximumColumnWidth { get; init; } = 40;
     }
 
     /// <summary>
@@ -34,7 +37,6 @@ namespace LeagueAutoAccept.Screens
         private const string Pointer = "->";
         private const int PointerWidth = 3;
         private const int MinimumColumnWidth = 20;
-        private const int MaximumColumnWidth = 40;
         private const int MaximumFilterLength = 100;
         private const string HeartFilter = "Lochel";
 
@@ -274,7 +276,7 @@ namespace LeagueAutoAccept.Screens
         private int GetColumnWidth(int windowWidth)
         {
             int longest = items.Count == 0 ? 0 : items.Max(item => source.Name(item).Length);
-            int width = Math.Clamp(longest + PointerWidth + 1, MinimumColumnWidth, MaximumColumnWidth);
+            int width = Math.Clamp(longest + PointerWidth + 1, MinimumColumnWidth, source.MaximumColumnWidth);
             return Math.Min(width, Math.Max(MinimumColumnWidth, windowWidth));
         }
 

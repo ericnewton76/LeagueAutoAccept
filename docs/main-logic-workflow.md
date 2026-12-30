@@ -6,12 +6,12 @@ This describes the code as of commit `8bbbee2`. It was written from reading the 
 
 ## Main loop
 
-`acceptQueue` runs forever on its own task, started from `Program.cs`. `isAutoAcceptOn` switches it on and off. The user's toggle sets that flag, and so does `ClientLifecycle`, which turns it off when League closes and restores the saved setting when League opens. An unexpected error in one pass is logged, and the loop goes on.
+`acceptQueue` runs forever on its own task, started from `Program.cs`. It only acts while League is open (`isClientOpen`, set by `ClientLifecycle`) and the user hasn't paused it (`isPaused`, set with Space or Enter in the main menu). A pause covers everything below, lasts when League restarts, and isn't saved, so the app always starts unpaused. It applies from the next pass. An unexpected error in one pass is logged, and the loop goes on.
 
 ```mermaid
 flowchart TD
-    Start(["acceptQueue"]) --> On{"isAutoAcceptOn?"}
-    On -- "no" --> Idle["GET gameflow session, only to show the phase<br/>Sleep 2 s"] --> On
+    Start(["acceptQueue"]) --> On{"League open<br/>and not paused?"}
+    On -- "no" --> Idle["GET gameflow session if League is open, only to show the phase<br/>Forget the queue<br/>Sleep 2 s"] --> On
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
     Ok -- "no" --> Wait["Sleep 1 s"]
@@ -40,13 +40,15 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
-| Auto accept is off | Show the phase | 2 s |
+| Paused, or League is closed | Show the phase | 2 s |
 
 ## Queue handling
 
 **Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTime`, it cancels the search, starts a new one and resets the timer.
 
 **After a dodge** (setting `CancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
+
+**After a pause** (`forgetQueue`): the queue time starts again, and a champ select that ended during the pause doesn't count as a dodge. Resuming in the same champ select continues where it was.
 
 | Phase | Setting off | Setting on, after a dodge | Setting on, normal queue |
 |---|---|---|---|
@@ -82,13 +84,13 @@ flowchart TD
 
 ### Picking a champion
 
-**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Fill/Fallback" picks, and so do modes without roles.
+**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. Modes without roles use the first role that the player queues for.
 
-**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If there are picks or bans in the "Fill/Fallback" column, it's shown next to them. If League assigns another role, the fallback is used, even if something is saved for that role. If the fallback is empty, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet.
+**Two roles or all of them:** normally only the two roles that the player queues for are shown. They are read from the lobby and remembered (`loadQueuedRoles`). Every role is shown (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet. There are no separate picks for Fill: whichever role League assigns, the picks and bans of that role are used, also if it isn't shown. If the role isn't shown and nothing is chosen for it, the player takes over (`IsLeftToPlayer`): the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages.
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 
-**Rune pages:** only the ones that the user made can be chosen. League's own pages aren't listed.
+**Rune pages:** the picker lists the ones that the user made, and then the ones that League recommends for the champion in that role (`RecommendedRunes`). Without a recommendation for the role, League returns the ones for the champion's usual role. League can't select a recommended page itself, so it is copied to one page called "Auto Accept", which is created if needed and changed after that. The user's own pages are never changed. If that fails, for example because there is no free page, it is tried three times and the runes stay as they are. If League has replaced the chosen one since, the one with the same name is used, or else the first.
 
 **Runes and spells** (`usePick`) follow the champion that the player has, also if the player chose it. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells.
 
@@ -118,11 +120,11 @@ It is time to hover when any of these is true: `InstantHover` is on, the champ s
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
-In Arena the order is therefore: configured crowd favourites, the "Fill/Fallback" picks, then bravery.
+In Arena the order is therefore: configured crowd favourites, the picks of the first role that the player queues for, then bravery.
 
 ### Banning a champion
 
-Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, a role without bans uses the ones for any role, and in a role that the player didn't queue for, the player bans.
+Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, they are used for whichever role League assigns. Without any, the player bans.
 
 1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
@@ -153,7 +155,7 @@ Both spells are set with one request, because League refuses the same spell twic
 
 League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
 
-If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash.
+If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash. Smite can't be chosen for the other roles, and is cleared there when the settings are loaded (`SettingsFile`).
 
 ### Pick order swap
 
@@ -173,6 +175,8 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 | Crowd favourites | `GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list` (misspelled in the API) |
 | Hover or lock in | `PATCH lol-champ-select/v1/session/actions/{id}` |
 | Rune page | `PUT lol-perks/v1/currentpage` |
+| Recommended rune pages | `GET lol-perks/v1/recommended-pages/champion/{championId}/position/{position}/map/11` |
+| The app's own rune page | `GET` and `POST lol-perks/v1/pages`, `PUT lol-perks/v1/pages/{id}` |
 | Summoner spells | `PATCH lol-champ-select/v1/session/my-selection` |
 | Chat | `GET lol-chat/v1/conversations`, `GET lol-chat/v1/me`, `POST lol-chat/v1/conversations/{id}/messages` |
 | Pick order swap | `GET lol-champ-select/v1/ongoing-swap`, `POST .../session/swaps/{id}/accept`, `POST .../ongoing-swap/{id}/clear` |

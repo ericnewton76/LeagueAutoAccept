@@ -48,14 +48,13 @@ namespace LeagueAutoAccept_Tests
             settings.InstaBan = false;
             settings.TopBans = RolePicks.CreateBans();
             settings.JungleBans = RolePicks.CreateBans();
-            settings.AnyRoleBans = RolePicks.CreateBans();
+            settings.MiddleBans = RolePicks.CreateBans();
             settings.ShowEveryRole = false;
             settings.PrimaryRole = null;
             settings.SecondaryRole = null;
             settings.TopPicks = RolePicks.CreateDefault(Role.Top);
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
             settings.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
-            settings.AnyRolePicks = RolePicks.CreateDefault(Role.Any);
         }
 
         private static void Choose(ChampionPick pick, int champion, int runes, int spell1, int spell2)
@@ -157,10 +156,10 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenOnlyTheSpellsForAnyRoleAreChosen_ThenAJunglerStillGetsSmite()
+        public void WhenOnlyOtherSpellsAreChosen_ThenAJunglerStillGetsSmite()
         {
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
-            Choose(settings.AnyRolePicks[0], 0, runes: 5, spell1: 14, spell2: 4);
+            Choose(settings.JunglePicks[0], 0, runes: 5, spell1: 14, spell2: 4);
             league.Position = "jungle";
             Poll(2);
             AssertHas(0, 5, 11, 4);
@@ -200,9 +199,10 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenTheModeHasNoRoles_ThenThePicksForAnyRoleAreUsed()
+        public void WhenTheModeHasNoRoles_ThenThePicksOfTheFirstQueuedRoleAreUsed()
         {
-            Choose(settings.AnyRolePicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
+            settings.PrimaryRole = Role.Top;
+            Choose(settings.TopPicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
             league.Position = "";
             Poll(2);
             AssertHas(Lux, 6, 14, 4);
@@ -211,7 +211,8 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheModeHasNoPicking_ThenOnlyTheSpellsAreUsed()
         {
-            Choose(settings.AnyRolePicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
+            settings.PrimaryRole = Role.Top;
+            Choose(settings.TopPicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
             league.Position = "";
             league.HasActions = false;
             league.PickedChampion = 0;
@@ -220,35 +221,40 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData("MIDDLE", "TOP", false, false)]
-        [InlineData("MIDDLE", "TOP", true, true)]
-        [InlineData("MIDDLE", "JUNGLE", false, true)]
-        [InlineData("FILL", "UNSELECTED", false, true)]
-        public void WhenTheAssignedRoleWasNotQueuedFor_ThenThePlayerTakesOver(string primary, string secondary, bool showsEveryRole, bool isUsed)
+        [InlineData("MIDDLE", "TOP")] // autofilled
+        [InlineData("MIDDLE", "JUNGLE")]
+        [InlineData("FILL", "UNSELECTED")]
+        public void WhenARoleIsAssigned_ThenItsPicksAreUsedAlsoIfItWasNotQueuedFor(string primary, string secondary)
         {
-            settings.ShowEveryRole = showsEveryRole;
             settings.InstaLock = true;
             league.IsPickTurn = true;
             league.PrimaryRole = primary;
             league.SecondaryRole = secondary;
             league.Position = "jungle";
             Poll(3);
-            if (isUsed)
-            {
-                AssertHas(Briar, 1, 11, 4);
-                return;
-            }
-            Assert.Empty(league.Actions);
+            AssertHas(Briar, 1, 11, 4);
+        }
 
-            // Not even when they hover one of the picks
-            league.PickedChampion = Briar;
+        [Theory]
+        [InlineData("jungle", "MIDDLE", "TOP")]
+        [InlineData("", "FILL", "UNSELECTED")] // a mode without roles
+        public void WhenNothingIsChosenForTheRole_ThenThePlayerTakesOver(string position, string primary, string secondary)
+        {
+            settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
+            settings.InstaLock = true;
+            league.IsPickTurn = true;
+            league.PrimaryRole = primary;
+            league.SecondaryRole = secondary;
+            league.Position = position;
             Poll(3);
             Assert.Empty(league.Actions);
+            Assert.Equal((4UL, 14UL), (league.Spell1, league.Spell2));
         }
 
         [Fact]
         public void WhenTheRoleIsSwappedToOneThatWasNotQueuedFor_ThenThePlayerTakesOverUntilItIsSwappedBack()
         {
+            settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
             league.PrimaryRole = "MIDDLE";
             league.SecondaryRole = "TOP";
             league.Position = "middle";
@@ -266,29 +272,12 @@ namespace LeagueAutoAccept_Tests
             AssertHas(Ahri, 3, 4, 14);
         }
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)] // these aren't shown, so they must not be used
-        public void WhenThereArePicksForAnyRole_ThenTheyAreUsedInARoleThatWasNotQueuedFor(bool hasPicksForThatRole)
-        {
-            if (hasPicksForThatRole)
-            {
-                Choose(settings.TopPicks[0], Ahri, runes: 3, spell1: 4, spell2: 14);
-            }
-            Choose(settings.AnyRolePicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
-            league.PrimaryRole = "MIDDLE";
-            league.SecondaryRole = "JUNGLE";
-            league.Position = "top";
-            Poll(2);
-            AssertHas(Lux, 6, 14, 4);
-        }
-
         private void ChooseBans()
         {
             settings.BanHoverDelay = -1;
             settings.JungleBans[0].Set("Viego", Viego.ToString());
             settings.JungleBans[1].Set("Wukong", Wukong.ToString());
-            settings.AnyRoleBans[0].Set("Lux", Lux.ToString());
+            settings.MiddleBans[0].Set("Lux", Lux.ToString());
             league.IsBanTurn = true;
         }
 
@@ -297,7 +286,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("jungle", Viego, 0, Wukong)] // banned already
         [InlineData("jungle", 0, Viego, Wukong)] // a teammate wants it
         [InlineData("jungle", Viego, Wukong, 0)]
-        [InlineData("middle", 0, 0, Lux)]        // nothing chosen for the role
+        [InlineData("middle", 0, 0, Lux)]
         public void WhenItIsMyTurnToBan_ThenTheFirstUsableBanOfTheRoleIsUsed(string position, int banned, int teammate, int expected)
         {
             ChooseBans();
@@ -366,11 +355,9 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenTheAssignedRoleWasNotQueuedFor_ThenThePlayerAlsoBans()
+        public void WhenNothingIsChosenForARoleThatWasNotQueuedFor_ThenThePlayerAlsoBans()
         {
             ChooseBans();
-            settings.AnyRoleBans[0].Set(Choice.NoName, Choice.NoId);
-            settings.TopBans[0].Set("Ahri", Ahri.ToString());
             league.PrimaryRole = "MIDDLE";
             league.SecondaryRole = "JUNGLE";
             league.Position = "top";

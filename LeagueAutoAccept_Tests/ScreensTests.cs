@@ -32,36 +32,74 @@ namespace LeagueAutoAccept_Tests
         {
             AppStatus.Current = AppStatus.None;
             MainLogic.setPhase("");
+            MainLogic.isPaused = false;
             ResetSettings();
         }
 
         [Theory]
         [InlineData("ChampSelect", "Champ select")]
         [InlineData("SomethingNew", "SomethingNew")]
-        public void WhenThePhaseChanges_ThenItIsRedrawnBelowAutoAccept(string phase, string expected)
+        public void WhenThePhaseChanges_ThenItIsRedrawnBelowTheAutomation(string phase, string expected)
         {
             ClientChanges(true);
             AppStatus.Current = ui;
             MainLogic.setPhase(phase);
             ui.ProcessQueue(0);
 
-            int row = Array.FindIndex(grid.Lines, line => line.Contains("Enable auto accept"));
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("Automation (Space)"));
             Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
         }
 
         [Theory]
-        [InlineData("", "League Auto Accept")]
-        [InlineData("None", "League Auto Accept: Not in a lobby")]
-        [InlineData("ChampSelect", "League Auto Accept: Champ select")]
-        public void WhenThePhaseChanges_ThenTheWindowTitleShowsIt(string phase, string expected)
+        [InlineData("", false, "League Auto Accept")]
+        [InlineData("None", false, "League Auto Accept: Not in a lobby")]
+        [InlineData("ChampSelect", false, "League Auto Accept: Champ select")]
+        [InlineData("Matchmaking", true, "League Auto Accept: In queue (Paused)")]
+        [InlineData("", true, "League Auto Accept (Paused)")]
+        public void WhenThePhaseChangesOrSpaceIsPressed_ThenTheWindowTitleShowsIt(string phase, bool pressesSpace, string expected)
         {
             string title = null;
-            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.TitleWithPhase(MainLogic.currentPhase));
+            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused));
             titled.ProcessQueue(0);
             AppStatus.Current = titled;
             MainLogic.setPhase(phase);
             titled.ProcessQueue(0);
+            if (pressesSpace)
+            {
+                titled.Post(() => new MainScreen().HandleKey(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), host));
+                titled.ProcessQueue(0);
+            }
             Assert.Equal(expected, title);
+        }
+
+        [Theory]
+        [InlineData(0)] // the bans and picks
+        [InlineData(11)] // a row
+        [InlineData(50)] // the buttons
+        public void WhenSpaceIsPressedInTheMainMenu_ThenTheAppPausesOrResumesAndTheSelectionStays(int moves)
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.DownArrow, moves);
+            string selected = SelectedRow;
+
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.True(MainLogic.isPaused);
+            Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Paused"));
+            Assert.Equal(selected, SelectedRow);
+
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.False(MainLogic.isPaused);
+            Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Enabled"));
+        }
+
+        [Fact]
+        public void WhenPaused_ThenItIsNotSaved()
+        {
+            Settings.saveSettings = true;
+            ClientChanges(true);
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Assert.True(MainLogic.isPaused);
+            Assert.False(File.Exists(TestSettingsFile.Path));
         }
 
         private static void ResetSettings()
@@ -79,9 +117,8 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.PrimaryRole = null;
             Settings.Current.SecondaryRole = null;
             Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
-            Settings.Current.AnyRolePicks = RolePicks.CreateDefault(Role.Any);
             Settings.Current.JungleBans = RolePicks.CreateBans();
-            Settings.Current.AnyRoleBans = RolePicks.CreateBans();
+            Settings.Current.TopBans = RolePicks.CreateBans();
             Settings.Current.CrowdFavourites[0] = new Choice();
             Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
             Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
@@ -256,7 +293,7 @@ namespace LeagueAutoAccept_Tests
 
             Assert.All(Settings.Current.JungleBans, ban => Assert.True(ban.IsSelected));
             Assert.NotEqual(Settings.Current.JungleBans[0].Id, Settings.Current.JungleBans[1].Id);
-            Assert.All(Settings.Current.AnyRoleBans, ban => Assert.False(ban.IsSelected));
+            Assert.All(Settings.Current.TopBans, ban => Assert.False(ban.IsSelected));
             int row = Array.FindIndex(grid.Lines, line => line.Contains("First ban"));
             Assert.Contains(Settings.Current.JungleBans[0].Name, grid.Lines[row]);
             Assert.Contains(Settings.Current.JungleBans[1].Name, grid.Lines[row + 1]);
@@ -267,9 +304,9 @@ namespace LeagueAutoAccept_Tests
             .First(parts => parts.Any(part => part is "Mid"));
 
         [Fact]
-        public void WhenTheRolesAreKnown_ThenOnlyThoseAndAUsedFallbackAreShownUnlessFillOrTheSettingIsChosen()
+        public void WhenTheRolesAreKnown_ThenOnlyThoseAreShownUnlessFillOrTheSettingIsChosen()
         {
-            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Fill/Fallback" };
+            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support" };
             AppStatus.Current = ui;
             ClientChanges(true);
             Assert.Equal(all, ShownRoles);
@@ -283,12 +320,10 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(all, ShownRoles);
 
             Settings.selectRoles(Role.Middle, Role.Jungle);
-            Settings.Current.AnyRolePicks[0].Champion.Set("Champion1", "1");
+            Settings.Current.TopPicks[0].Champion.Set("Champion1", "1");
             ClientChanges(true);
-            Assert.Equal(new[] { "Mid", "Jungle", "Fill/Fallback" }, ShownRoles);
+            Assert.Equal(new[] { "Mid", "Jungle" }, ShownRoles);
 
-            Settings.Current.AnyRolePicks[0].Champion.Set(Choice.NoName, Choice.NoId);
-            ClientChanges(true);
             // The first row below the bans and picks
             Press(ConsoleKey.DownArrow, 11);
             Assert.Matches(@"^-> Show every role \.+ No$", SelectedRow);

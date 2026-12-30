@@ -1,6 +1,6 @@
 # Recommended rune pages
 
-**Status: decided against (2026-12-27).** League does hand out recommended runes, but they raise too many other issues, such as each player's own preferences. The findings are kept in case this comes up again.
+**Status: built, not yet tried in League (2026-12-27).** The user chooses a specific recommended page for a pick, instead of the app using one by itself. Creating, changing and selecting the app's page still has to be checked with a real client: 1.6, 1.7 and phase 5.
 
 ## Problem statement
 
@@ -73,8 +73,8 @@ A pick can only use a rune page that the user made. League also recommends rune 
 3. How many pages does it return, up to three as in the client, and is the order the same as there? **Partly answered:** two or three so far. The order still has to be compared.
 4. Which page do the runes go in? Recommended: one page of our own, with a fixed name such as "Auto Accept", that is changed every time. It never touches the user's pages, and uses one slot at most. A temporary page (`isTemporary`) would be better if League lets us create one.
 5. What if there is no free slot for that page? Recommended: leave the runes as they are and log it. Never delete or change a page that the user made.
-6. How does the user choose it? Recommended: "Recommended" as an entry in the rune picker, right after "Unselected". The first recommended page is used. Choosing between the three can come later.
-7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else `NONE`, which returns the champion's default role.
+6. How does the user choose it? Recommended: "Recommended" as an entry in the rune picker, right after "Unselected". The first recommended page is used. Choosing between the three can come later. **Decided:** each page is its own entry, after the user's pages, because the user wants to choose between them.
+7. Which role is asked for in the "Fill/Fallback" column? Recommended: the role that League assigned, or else `NONE`, which returns the champion's default role. **No longer applies:** there is no such column anymore. The role of the column that the pick is in is asked for.
 8. Should it also use the recommended `summonerSpellIds`? Recommended: no, not at first. The user chooses spells for each pick already.
 9. Does League's own automatic selection (`rune-recommender-auto-select`) get in the way, or would turning it on be enough?
 
@@ -95,22 +95,22 @@ Needs a running League client, but no code in the app. Steps 1.5 to 1.7 change t
 
 ### Phase 2: the requests
 
-- [ ] 2.1 Add the recommended pages request, and creating and changing a page, to `ILeagueClient` and `LeagueClient`. Pin each request in `LeagueClientTests`.
-- [ ] 2.2 Add them to `FakeLeagueClient`, including the case without a free slot.
+- [x] 2.1 Add the recommended pages request, and creating and changing a page, to `ILeagueClient` and `LeagueClient`. Pin each request in `LeagueClientTests`.
+- [x] 2.2 Add them to `FakeLeagueClient`, including the case without a free slot.
 
 ### Phase 3: use them in champ select
 
-- [ ] 3.1 Save "Recommended" as the runes of a pick, without a rune page id. `ChampionPick.Runes` is a name and an id now, so give it an id that League doesn't use. Older versions of the app must not send it to League.
-- [ ] 3.2 When such a pick is used, request its runes, put them in our page and select that page (OQ4, OQ7).
-- [ ] 3.3 Do that again when the pick or role changes. If a request fails, try again on the next poll, but not forever.
-- [ ] 3.4 Leave the runes alone if there is no recommendation or no free slot (OQ5).
-- [ ] 3.5 Tests: the first pick, a banned first pick, a role swap, no recommendation, no free slot, and that the user's own pages are never changed.
+- [x] 3.1 Save "Recommended" as the runes of a pick, without a rune page id. `ChampionPick.Runes` is a name and an id now, so give it an id that League doesn't use. Older versions of the app must not send it to League.
+- [x] 3.2 When such a pick is used, request its runes, put them in our page and select that page (OQ4, OQ7).
+- [x] 3.3 Do that again when the pick or role changes. If a request fails, try again on the next poll, but not forever.
+- [x] 3.4 Leave the runes alone if there is no recommendation or no free slot (OQ5).
+- [x] 3.5 Tests: the first pick, a banned first pick, a role swap, no recommendation, no free slot, and that the user's own pages are never changed.
 
 ### Phase 4: the screens
 
-- [ ] 4.1 Add "Recommended" to the rune picker, in both languages (OQ6).
-- [ ] 4.2 Leave our own page out of the list of the user's pages.
-- [ ] 4.3 Update `README.md`, where this is listed under Planned, and `docs/main-logic-workflow.md`.
+- [x] 4.1 Add "Recommended" to the rune picker, in both languages (OQ6).
+- [x] 4.2 Leave our own page out of the list of the user's pages.
+- [x] 4.3 Update `README.md`, where this is listed under Planned, and `docs/main-logic-workflow.md`.
 
 ### Phase 5: check it in a real game
 

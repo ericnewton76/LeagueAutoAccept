@@ -24,14 +24,29 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenNothingIsChosenForARole_ThenThePicksForAnyRoleAreUsed()
+        public void WhenARoleIsNotQueuedFor_ThenItsPicksAreOnlyUsedIfThereAreAny()
         {
-            var settings = new SettingsData();
-            Assert.Same(settings.AnyRolePicks, RolePicks.For(settings, Role.Jungle));
+            var settings = new SettingsData { PrimaryRole = Role.Middle, SecondaryRole = Role.Top };
+            Assert.Empty(RolePicks.For(settings, Role.Jungle));
+            Assert.Same(settings.MiddlePicks, RolePicks.For(settings, Role.Middle));
 
             settings.JunglePicks[1].Champion.Set("Briar", "233");
             Assert.Same(settings.JunglePicks, RolePicks.For(settings, Role.Jungle));
-            Assert.Same(settings.AnyRolePicks, RolePicks.For(settings, Role.Middle));
+            Assert.Equal(new[] { Role.Middle, Role.Top }, RolePicks.RolesToShow(settings));
+        }
+
+        [Fact]
+        public void WhenThereIsNoRole_ThenTheFirstQueuedOneIsUsedUnlessItIsFill()
+        {
+            var settings = new SettingsData();
+            Assert.Empty(RolePicks.For(settings, Role.Any));
+
+            settings.PrimaryRole = Role.Any;
+            Assert.Empty(RolePicks.BansFor(settings, Role.Any));
+
+            settings.PrimaryRole = Role.Bottom;
+            Assert.Same(settings.BottomPicks, RolePicks.For(settings, Role.Any));
+            Assert.Same(settings.BottomBans, RolePicks.BansFor(settings, Role.Any));
         }
 
         [Theory]

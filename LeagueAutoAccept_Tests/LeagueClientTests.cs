@@ -15,6 +15,9 @@ namespace LeagueAutoAccept_Tests
             type = "chat", fromId = "me", fromSummonerId = 5, isHistorical = false, timestamp = "now", body = "hi"
         };
 
+        // Without a space in the name, because the test splits on those
+        private static readonly RunePageContent Runes = new("Auto_Accept", 8000, 8200, new[] { 8010, 5001 });
+
         private static readonly Dictionary<string, Action<ILeagueClient>> Calls = new()
         {
             ["GET lol-gameflow/v1/session"] = client => client.GetGameflowSession(),
@@ -28,6 +31,11 @@ namespace LeagueAutoAccept_Tests
             ["PATCH lol-champ-select/v1/session/actions/7 {\"championId\":233}"] = client => client.HoverChampion(7, 233),
             ["PATCH lol-champ-select/v1/session/actions/7 {\"completed\":true,\"championId\":233}"] = client => client.LockChampion(7, 233),
             ["PUT lol-perks/v1/currentpage 42"] = client => client.SelectRunePage(42),
+            ["POST lol-perks/v1/pages {\"name\":\"Auto_Accept\",\"primaryStyleId\":8000,\"subStyleId\":8200,\"selectedPerkIds\":[8010,5001],\"current\":true}"]
+                = client => client.CreateRunePage(Runes),
+            ["PUT lol-perks/v1/pages/42 {\"name\":\"Auto_Accept\",\"primaryStyleId\":8000,\"subStyleId\":8200,\"selectedPerkIds\":[8010,5001],\"current\":true}"]
+                = client => client.UpdateRunePage(42, Runes),
+            ["GET lol-perks/v1/recommended-pages/champion/82/position/TOP/map/11"] = client => client.GetRecommendedRunePages(82, "TOP"),
             ["PATCH lol-champ-select/v1/session/my-selection {\"spell1Id\":4}"] = client => client.SelectSpells(4, null),
             ["PATCH lol-champ-select/v1/session/my-selection {\"spell2Id\":11}"] = client => client.SelectSpells(null, 11),
             ["PATCH lol-champ-select/v1/session/my-selection {\"spell1Id\":4,\"spell2Id\":11}"] = client => client.SelectSpells(4, 11),

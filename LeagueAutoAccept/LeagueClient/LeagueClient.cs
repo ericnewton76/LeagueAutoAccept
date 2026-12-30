@@ -47,6 +47,16 @@ namespace LeagueAutoAccept
 
         public bool SelectRunePage(int pageId) => transport.Send(HttpMethod.Put, "lol-perks/v1/currentpage", pageId);
 
+        public bool CreateRunePage(RunePageContent content) => transport.Send(HttpMethod.Post, "lol-perks/v1/pages", content);
+
+        public bool UpdateRunePage(int pageId, RunePageContent content) => transport.Send(HttpMethod.Put, $"lol-perks/v1/pages/{pageId}", content);
+
+        // Map 11 is Summoner's Rift
+        public ClientResult<LolPerksRecommendedPagesV1[]> GetRecommendedRunePages(int championId, string position)
+        {
+            return transport.Get<LolPerksRecommendedPagesV1[]>($"lol-perks/v1/recommended-pages/champion/{championId}/position/{position}/map/11");
+        }
+
         public bool SelectSpells(ulong? spell1Id, ulong? spell2Id)
         {
             var selection = new Dictionary<string, ulong>();

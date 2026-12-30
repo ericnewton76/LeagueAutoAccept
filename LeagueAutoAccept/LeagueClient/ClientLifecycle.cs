@@ -15,22 +15,18 @@ namespace LeagueAutoAccept
         public void Opened(LcuConnection connection)
         {
             transport.Connect(connection);
-            MainLogic.isClientOpen = true;
             ApplyLanguage();
             if (Settings.Current.PreloadData)
             {
                 Preload();
             }
-            if (Settings.Current.AutoAcceptOn)
-            {
-                MainLogic.isAutoAcceptOn = true;
-            }
+            // Last, so that nothing happens in League before the user can pause it
+            MainLogic.isClientOpen = true;
             AppStatus.Current.ClientOpened();
         }
 
         public void Closed()
         {
-            MainLogic.isAutoAcceptOn = false;
             MainLogic.isClientOpen = false;
             MainLogic.setPhase("");
             transport.Disconnect();

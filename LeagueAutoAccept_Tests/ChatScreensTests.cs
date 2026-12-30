@@ -78,11 +78,14 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("[new message]", PointedAt);
             Press(ConsoleKey.Enter);
             Type("hello");
+            Press(ConsoleKey.Spacebar, character: ' ');
+            Type("team");
             Press(ConsoleKey.Enter);
 
-            Assert.Equal(new[] { "hello" }, Settings.Current.ChatMessages);
+            Assert.Equal(new[] { "hello team" }, Settings.Current.ChatMessages);
             Assert.True(Settings.chatMessagesEnabled);
-            Assert.Equal("hello", PointedAt);
+            Assert.Equal("hello team", PointedAt);
+            Assert.False(MainLogic.isPaused);
         }
 
         [Fact]

@@ -13,11 +13,13 @@ namespace LeagueAutoAccept
         private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
 
         private static readonly Dictionary<string, Action<OldPicks, string>> PickSetters = CreatePickSetters();
+        private static readonly Dictionary<string, Action<OldBans, string>> BanSetters = CreateBanSetters();
 
         public static SettingsData Parse(string text)
         {
             var data = new SettingsData();
             var oldPicks = new OldPicks();
+            var oldBans = new OldBans();
             foreach (var (key, value) in Split(text))
             {
                 try
@@ -25,6 +27,10 @@ namespace LeagueAutoAccept
                     if (PickSetters.TryGetValue(key, out var setPick))
                     {
                         setPick(oldPicks, value);
+                    }
+                    else if (BanSetters.TryGetValue(key, out var setBan))
+                    {
+                        setBan(oldBans, value);
                     }
                     else
                     {
@@ -37,6 +43,7 @@ namespace LeagueAutoAccept
                 }
             }
             oldPicks.CopyTo(data);
+            oldBans.CopyTo(data);
             return data;
         }
 
@@ -59,7 +66,7 @@ namespace LeagueAutoAccept
             return settings;
         }
 
-        private static bool IsKey(string text) => Setters.ContainsKey(text) || PickSetters.ContainsKey(text);
+        private static bool IsKey(string text) => Setters.ContainsKey(text) || PickSetters.ContainsKey(text) || BanSetters.ContainsKey(text);
 
         private static Dictionary<string, Action<SettingsData, string>> CreateSetters()
         {
@@ -67,7 +74,8 @@ namespace LeagueAutoAccept
             {
                 ["arenaBravery"] = (data, value) => data.Bravery = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite = bool.Parse(value),
-                ["autoAcceptOn"] = (data, value) => data.AutoAcceptOn = bool.Parse(value),
+                // No longer a setting, but without its key it would become part of the value before it
+                ["autoAcceptOn"] = (_, _) => { },
                 ["preloadData"] = (data, value) => data.PreloadData = bool.Parse(value),
                 ["instaLock"] = (data, value) => data.InstaLock = bool.Parse(value),
                 ["instaBan"] = (data, value) => data.InstaBan = bool.Parse(value),
@@ -89,13 +97,19 @@ namespace LeagueAutoAccept
                 ["language"] = (data, value) => data.Language = value
             };
 
-            AddChoice(setters, "ban", data => data.AnyRoleBans[0]);
-            AddChoice(setters, "backupBan", data => data.AnyRoleBans[1]);
             for (int i = 0; i < SettingsData.CrowdFavouriteCount; i++)
             {
                 int index = i;
                 AddChoice(setters, $"arenaCrowdFavourite{i + 1}", data => data.CrowdFavourites[index], idKey: $"arenaCrowdFavourite{i + 1}ChampId");
             }
+            return setters;
+        }
+
+        private static Dictionary<string, Action<OldBans, string>> CreateBanSetters()
+        {
+            var setters = new Dictionary<string, Action<OldBans, string>>();
+            AddChoice(setters, "ban", bans => bans.Ban);
+            AddChoice(setters, "backupBan", bans => bans.BackupBan);
             return setters;
         }
 
