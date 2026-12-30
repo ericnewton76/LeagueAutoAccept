@@ -30,19 +30,19 @@ namespace LeagueAutoAccept.Screens
                     Settings.toggle(ref Settings.banCrowdFavourite);
                     break;
                 case "crowd_favourite_1st":
-                    LegacyScreen.OpenChampions(host, 5);
+                    Pickers.Champions(Settings.crowdFavouraiteChamp1).Open(host);
                     break;
                 case "crowd_favourite_2nd":
-                    LegacyScreen.OpenChampions(host, 6);
+                    Pickers.Champions(Settings.crowdFavouraiteChamp2).Open(host);
                     break;
                 case "crowd_favourite_3rd":
-                    LegacyScreen.OpenChampions(host, 7);
+                    Pickers.Champions(Settings.crowdFavouraiteChamp3).Open(host);
                     break;
                 case "crowd_favourite_4th":
-                    LegacyScreen.OpenChampions(host, 8);
+                    Pickers.Champions(Settings.crowdFavouraiteChamp4).Open(host);
                     break;
                 case "crowd_favourite_5th":
-                    LegacyScreen.OpenChampions(host, 9);
+                    Pickers.Champions(Settings.crowdFavouraiteChamp5).Open(host);
                     break;
                 default:
                     throw UnknownItem(item.Id);

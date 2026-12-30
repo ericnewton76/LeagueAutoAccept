@@ -33,14 +33,14 @@ namespace LeagueAutoAccept
         public static long currentSummonerId = 0;
         public static string currentChatId = "";
 
-        public static bool loadSummonerId()
+        public static bool loadSummonerId(IStatusDisplay status)
         {
             Log.Debug("currentSummonerId={0}", currentSummonerId);
             if (currentSummonerId == 0)
             {
                 Log.Info("Loading summonerId from service");
                 RestResponse<LCUTypes.LolSummonerV1CurrentSummoner> currentSummoner;
-                using (AppStatus.Current.Show(Strings.Get("getting_summoner_id")))
+                using (status.Show(Strings.Get("getting_summoner_id")))
                 {
                     currentSummoner = LCU.clientRequestUntilSuccess<LCUTypes.LolSummonerV1CurrentSummoner>("GET", "lol-summoner/v1/current-summoner");
                 }
@@ -67,13 +67,13 @@ namespace LeagueAutoAccept
             return true;
         }
 
-        public static bool loadChampionsList()
+        public static bool loadChampionsList(IStatusDisplay status)
         {
             Log.Debug("champsSorted.Count={0}", champsSorted?.Count);
             if (!champsSorted.Any())
             {
                 Log.Info("Loading available champions list from service");
-                if (!loadSummonerId())
+                if (loadSummonerId(status) == false)
                 {
                     return false;
                 }
@@ -81,7 +81,7 @@ namespace LeagueAutoAccept
                 List<itemList> champs = new List<itemList>();
 
                 RestResponse<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
-                using (AppStatus.Current.Show(Strings.Get("getting_champions_list")))
+                using (status.Show(Strings.Get("getting_champions_list")))
                 {
                     ownedChampsResp = LCU.clientRequestUntilSuccess<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]>("GET", $"lol-champions/v1/inventories/{currentSummonerId}/champions-minimal");
                 }
@@ -105,16 +105,15 @@ namespace LeagueAutoAccept
                 champsSorted = champs;
             }
 
-            SizeHandler.resizeBasedOnChampsCount();
             return true;
         }
 
-        public static bool loadRunesList()
+        public static bool loadRunesList(IStatusDisplay status)
         {
             Log.Debug("runesList.Count={0}", runesList?.Count);
             if (!runesList.Any())
             {
-                if (!loadSummonerId())
+                if (loadSummonerId(status) == false)
                 {
                     return false;
                 }
@@ -122,7 +121,7 @@ namespace LeagueAutoAccept
                 List<itemList> list = new List<itemList>();
 
                 RestResponse<LCUTypes.LolPerksPagesV1[]> runesResp;
-                using (AppStatus.Current.Show(Strings.Get("getting_runes_list")))
+                using (status.Show(Strings.Get("getting_runes_list")))
                 {
                     runesResp = LCU.clientRequestUntilSuccess<LCUTypes.LolPerksPagesV1[]>("GET", "lol-perks/v1/pages");
                 }
@@ -141,13 +140,13 @@ namespace LeagueAutoAccept
             return true;
         }
 
-        public static bool loadSpellsList()
+        public static bool loadSpellsList(IStatusDisplay status)
         {
             Log.Debug("spellsSorted.Count={0}", spellsSorted?.Count);
             if (!spellsSorted.Any())
             {
                 RestResponse<JsonArray> spellsResp;
-                using (AppStatus.Current.Show(Strings.Get("getting_spells_list")))
+                using (status.Show(Strings.Get("getting_spells_list")))
                 {
                     spellsResp = LCU.clientRequest<JsonArray>("GET", "lol-game-data/assets/v1/summoner-spells.json");
                 }

@@ -39,43 +39,43 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "select_primary_champion":
-                    LegacyScreen.OpenChampions(host, 0);
+                    Pickers.Champions(Settings.currentChamp).Open(host);
                     break;
                 case "primary_runes":
-                    LegacyScreen.OpenRunes(host, 0);
+                    Pickers.Runes(Settings.currentChampRunes).Open(host);
                     break;
                 case "primary_backup_champion":
-                    LegacyScreen.OpenChampions(host, 1);
+                    Pickers.Champions(Settings.currentBackupChamp).Open(host);
                     break;
                 case "primary_backup_runes":
-                    LegacyScreen.OpenRunes(host, 1);
+                    Pickers.Runes(Settings.currentBackupChampRunes).Open(host);
                     break;
                 case "select_secondary_champion":
-                    LegacyScreen.OpenChampions(host, 2);
+                    Pickers.Champions(Settings.secondaryChamp).Open(host);
                     break;
                 case "secondary_runes":
-                    LegacyScreen.OpenRunes(host, 2);
+                    Pickers.Runes(Settings.secondaryChampRunes).Open(host);
                     break;
                 case "secondary_backup_champion":
-                    LegacyScreen.OpenChampions(host, 3);
+                    Pickers.Champions(Settings.secondaryBackupChamp).Open(host);
                     break;
                 case "secondary_backup_runes":
-                    LegacyScreen.OpenRunes(host, 3);
+                    Pickers.Runes(Settings.secondaryBackupChampRunes).Open(host);
                     break;
                 case "select_a_ban":
-                    LegacyScreen.OpenChampions(host, 4);
+                    Pickers.Bans(Settings.currentBan).Open(host);
                     break;
                 case "backup_ban":
-                    LegacyScreen.OpenChampions(host, 10);
+                    Pickers.Bans(Settings.currentBackupBan).Open(host);
                     break;
                 case "select_summoner_spell_1":
-                    LegacyScreen.OpenSpells(host, 0);
+                    Pickers.Spells(Settings.currentSpell1).Open(host);
                     break;
                 case "select_summoner_spell_2":
-                    LegacyScreen.OpenSpells(host, 1);
+                    Pickers.Spells(Settings.currentSpell2).Open(host);
                     break;
                 case "instant_chat_messages":
-                    LegacyScreen.OpenChatMessages(host);
+                    new ChatListScreen().Open(host);
                     break;
                 case "enable_auto_accept":
                     Settings.toggleAutoAcceptSetting();

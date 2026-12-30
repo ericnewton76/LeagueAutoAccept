@@ -8,7 +8,7 @@ namespace LeagueAutoAccept.Terminal
 {
     /// <summary>
     /// Holds the open screens, and the messages that can temporarily cover them. Covering a screen
-    /// doesn't change it, so it comes back as it was. Only the UI thread may use this class.
+    /// doesn't change it, so it comes back as it was. Only the UI thread may use this class, except for Post.
     /// </summary>
     internal sealed class ScreenHost
     {
@@ -25,6 +25,11 @@ namespace LeagueAutoAccept.Terminal
         public Size Size { get; private set; }
 
         public IScreen Current => screens.Peek();
+
+        /// <summary>
+        /// Runs an action on the UI thread and then draws. The only member that any thread may use.
+        /// </summary>
+        public Action<Action> Post { get; set; } = _ => throw new InvalidOperationException("There is no UI thread yet.");
 
         /// <summary>Message lines covering the current screen, or null for none.</summary>
         public IReadOnlyList<string> Status { get; set; }

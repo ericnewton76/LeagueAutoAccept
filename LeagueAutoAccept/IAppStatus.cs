@@ -2,14 +2,19 @@ using System;
 
 namespace LeagueAutoAccept
 {
-    /// <summary>
-    /// How code outside the UI tells the user what is going on. Safe to call from any thread.
-    /// </summary>
-    internal interface IAppStatus
+    /// <summary>Somewhere to show progress. Safe to call from any thread.</summary>
+    internal interface IStatusDisplay
     {
-        /// <summary>Covers the screen with a message until the result is disposed.</summary>
+        /// <summary>Shows a message until the result is disposed.</summary>
         IDisposable Show(params string[] lines);
+    }
 
+    /// <summary>
+    /// How code outside the UI tells the user what is going on. Its messages cover the whole screen.
+    /// Safe to call from any thread.
+    /// </summary>
+    internal interface IAppStatus : IStatusDisplay
+    {
         void ClientOpened();
 
         void ClientClosed();

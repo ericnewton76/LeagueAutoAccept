@@ -36,6 +36,8 @@ namespace LeagueAutoAccept
         public static string[] crowdFavouraiteChamp5 = { "Unselected", "0" };
         public static bool chatMessagesEnabled = false;
         public static List<string> chatMessages = new List<string>();
+        /// <summary>Separates the messages in the settings file, so a message can't contain it.</summary>
+        public const char ChatMessageSeparator = '|';
         public static bool saveSettings = false;
         public static bool preloadData = false;
         public static bool instaLock = false;
@@ -106,6 +108,14 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
+        /// <param name="setting">One of the name and id pairs above.</param>
+        public static void select(string[] setting, string name, string id)
+        {
+            setting[0] = name;
+            setting[1] = id;
+            saveIfEnabled();
+        }
+
         private static void saveIfEnabled()
         {
             if (saveSettings)
@@ -140,253 +150,42 @@ namespace LeagueAutoAccept
             return newNum;
         }
 
-        public static void saveSelectedChamp()
+        /// <summary>Replaces the message at the index, or adds a new one if there is none.</summary>
+        public static void saveChatMessage(int index, string message)
         {
-            List<itemList> champsFiltered = new List<itemList>();
-            if ("unselected".Contains(Navigation.currentInput.ToLower()))
+            var messages = new List<string>(chatMessages);
+            if (index < messages.Count)
             {
-                champsFiltered.Add(new itemList() { name = "Unselected", id = "0" });
-            }
-            if (UI.currentChampPicker == 4 || UI.currentChampPicker == 10)
-            {
-                if ("none".Contains(Navigation.currentInput.ToLower()))
-                {
-                    champsFiltered.Add(new itemList() { name = "None", id = "-1" });
-                }
-            }
-            foreach (var champ in Data.champsSorted)
-            {
-                if (champ.name.ToLower().Contains(Navigation.currentInput.ToLower()))
-                {
-                    if (UI.currentChampPicker != 4 && UI.currentChampPicker != 10)
-                    {
-                        if (!champ.free)
-                        {
-                            continue;
-                        }
-                    }
-                    champsFiltered.Add(new itemList() { name = champ.name, id = champ.id });
-                }
-            }
-
-            if (champsFiltered.Count > 0)
-            {
-                string name;
-                string id;
-                if (Navigation.currentPos < 0)
-                {
-                    name = "Unselected";
-                    id = "0";
-                }
-                else
-                {
-                    name = champsFiltered[Navigation.currentPos].name;
-                    id = champsFiltered[Navigation.currentPos].id;
-                }
-                switch (UI.currentChampPicker)
-                {
-                    case 0:
-                        currentChamp[0] = name;
-                        currentChamp[1] = id;
-                        break;
-                    case 1:
-                        currentBackupChamp[0] = name;
-                        currentBackupChamp[1] = id;
-                        break;
-                    case 2:
-                        secondaryChamp[0] = name;
-                        secondaryChamp[1] = id;
-                        break;
-                    case 3:
-                        secondaryBackupChamp[0] = name;
-                        secondaryBackupChamp[1] = id;
-                        break;
-                    case 4:
-                        currentBan[0] = name;
-                        currentBan[1] = id;
-                        break;
-                    case 5:
-                        crowdFavouraiteChamp1[0] = name;
-                        crowdFavouraiteChamp1[1] = id;
-                        break;
-                    case 6:
-                        crowdFavouraiteChamp2[0] = name;
-                        crowdFavouraiteChamp2[1] = id;
-                        break;                        
-                    case 7:
-                        crowdFavouraiteChamp3[0] = name;
-                        crowdFavouraiteChamp3[1] = id;
-                        break;
-                    case 8:
-                        crowdFavouraiteChamp4[0] = name;
-                        crowdFavouraiteChamp4[1] = id;
-                        break;
-                    case 9:
-                        crowdFavouraiteChamp5[0] = name;
-                        crowdFavouraiteChamp5[1] = id;
-                        break;
-                    case 10:
-                        currentBackupBan[0] = name;
-                        currentBackupBan[1] = id;
-                        break;
-                }
-
-                if (saveSettings)
-                {
-                    settingsSave();
-                }
-            }
-        }
-
-        public static void saveSelectedSpell()
-        {
-            List<itemList> spellsFiltered = new List<itemList>();
-            if ("unselected".Contains(Navigation.currentInput.ToLower()))
-            {
-                spellsFiltered.Add(new itemList() { name = "Unselected", id = "0" });
-            }
-            foreach (var spell in Data.spellsSorted)
-            {
-                if (spell.name.ToLower().Contains(Navigation.currentInput.ToLower()))
-                {
-                    spellsFiltered.Add(new itemList() { name = spell.name, id = spell.id });
-                }
-            }
-
-            if (spellsFiltered.Count > 0)
-            {
-                string name;
-                string id;
-                if (Navigation.currentPos < 0)
-                {
-                    name = "Unselected";
-                    id = "0";
-                }
-                else
-                {
-                    name = spellsFiltered[Navigation.currentPos].name;
-                    id = spellsFiltered[Navigation.currentPos].id;
-                }
-                if (UI.currentSpellSlot == 0)
-                {
-                    currentSpell1[0] = name;
-                    currentSpell1[1] = id;
-                }
-                else
-                {
-                    currentSpell2[0] = name;
-                    currentSpell2[1] = id;
-                }
-                if (saveSettings)
-                {
-                    settingsSave();
-                }
-            }
-        }
-
-        public static void saveSelectedRune()
-        {
-            List<itemList> runesFiltered = new List<itemList>();
-            if ("unselected".Contains(Navigation.currentInput.ToLower()))
-            {
-                runesFiltered.Add(new itemList() { name = "Unselected", id = "0" });
-            }
-            foreach (var spell in Data.runesList)
-            {
-                if (spell.name.ToLower().Contains(Navigation.currentInput.ToLower()))
-                {
-                    runesFiltered.Add(new itemList() { name = spell.name, id = spell.id });
-                }
-            }
-
-            if (runesFiltered.Count > 0)
-            {
-                string name;
-                string id;
-                if (Navigation.currentPos < 0)
-                {
-                    name = "Unselected";
-                    id = "0";
-                }
-                else
-                {
-                    name = runesFiltered[Navigation.currentPos].name;
-                    id = runesFiltered[Navigation.currentPos].id;
-                }
-
-                switch (UI.currentChampPicker)
-                {
-                    case 0:
-                        currentChampRunes[0] = name;
-                        currentChampRunes[1] = id;
-                        break;
-                    case 1:
-                        currentBackupChampRunes[0] = name;
-                        currentBackupChampRunes[1] = id;
-                        break;
-                    case 2:
-                        secondaryChampRunes[0] = name;
-                        secondaryChampRunes[1] = id;
-                        break;
-                    case 3:
-                        secondaryBackupChampRunes[0] = name;
-                        secondaryBackupChampRunes[1] = id;
-                        break;
-                }
-
-                if (saveSettings)
-                {
-                    settingsSave();
-                }
-            }
-        }
-
-        public static void updateChatMessage()
-        {
-            if (chatMessages.Count > UI.messageIndex)
-            {
-                chatMessages[UI.messageIndex] = Navigation.currentInput;
+                messages[index] = message;
             }
             else
             {
-                chatMessages.Add(Navigation.currentInput);
+                messages.Add(message);
             }
-            updateChatMessagesToggle();
-            if (saveSettings)
+            setChatMessages(messages);
+        }
+
+        public static void deleteChatMessage(int index)
+        {
+            if (index < chatMessages.Count)
             {
-                settingsSave();
+                var messages = new List<string>(chatMessages);
+                messages.RemoveAt(index);
+                setChatMessages(messages);
             }
         }
 
-        public static void deleteChatMessage()
+        // Replaces the list instead of changing it, because MainLogic may be sending the messages right now
+        private static void setChatMessages(List<string> messages)
         {
-            if (chatMessages.Count > UI.messageIndex)
-            {
-                chatMessages.RemoveAt(UI.messageIndex);
-            }
-            updateChatMessagesToggle();
-
-            if (saveSettings)
-            {
-                settingsSave();
-            }
-        }
-
-        private static void updateChatMessagesToggle()
-        {
-            if (chatMessages.Count > 0)
-            {
-                chatMessagesEnabled = true;
-            }
-            else
-            {
-                chatMessagesEnabled = false;
-            }
+            chatMessages = messages;
+            chatMessagesEnabled = messages.Count > 0;
+            saveIfEnabled();
         }
 
         private static string encodeMessagesIntoBase64()
         {
-            byte[] byteArray = Encoding.UTF8.GetBytes(string.Join('|', chatMessages));
+            byte[] byteArray = Encoding.UTF8.GetBytes(string.Join(ChatMessageSeparator, chatMessages));
             string base64String = Convert.ToBase64String(byteArray);
 
             return base64String;
@@ -397,7 +196,7 @@ namespace LeagueAutoAccept
             if (messages == "") { return; }
             byte[] byteArray = Convert.FromBase64String(messages);
             string joinedString = Encoding.UTF8.GetString(byteArray);
-            chatMessages = new List<string>(joinedString.Split('|'));
+            chatMessages = new List<string>(joinedString.Split(ChatMessageSeparator));
         }
 
         public static void settingsSave()
@@ -680,7 +479,7 @@ namespace LeagueAutoAccept
                             break;
                         case "chatMessages":
                             decodeMessagesFromBase64(columns[1]);
-                            updateChatMessagesToggle();
+                            chatMessagesEnabled = chatMessages.Count > 0;
                             break;
                         case "language":
                             currentLanguage = columns[1];
