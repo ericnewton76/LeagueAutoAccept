@@ -19,8 +19,8 @@ namespace LeagueAutoAccept
 
         public static void initialize()
         {
-            Version appVersionTmp = Assembly.GetExecutingAssembly().GetName().Version;
-            appVersion = appVersionTmp.Major + "." + appVersionTmp.Minor;
+            string version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+            appVersion = shortVersion(version);
             
             if (!Debugger.IsAttached)
             {
@@ -54,7 +54,7 @@ namespace LeagueAutoAccept
 
                     var latestTag = (string)latestRelease["tag_name"];
 
-                    if (isNewer(latestTag, Assembly.GetExecutingAssembly().GetName().Version) == false)
+                    if (isNewer(latestTag, Assembly.GetExecutingAssembly().GetName().Version, isPrerelease: appVersion.Contains('-')) == false)
                     {
                         // Running the latest version, or one that isn't released yet
                         showFor(178, Strings.Get("no_update_found"));
@@ -85,14 +85,24 @@ namespace LeagueAutoAccept
             }
         }
 
+        /// <summary>Turns a version such as "4.0.0-beta.12+(commit)" into "4.0-beta.12".</summary>
+        internal static string shortVersion(string version)
+        {
+            string[] parts = version.Split('+')[0].Split('-', 2);
+            string number = parts[0].EndsWith(".0") && parts[0].Count(c => c == '.') == 2 ? parts[0][..^2] : parts[0];
+            return parts.Length == 2 ? number + "-" + parts[1] : number;
+        }
+
         /// <summary>Whether a release tag such as "v3.7" is a later version than the current one.</summary>
+        /// <param name="isPrerelease">Whether the current version is an alpha or beta, which its final release replaces.</param>
         /// <exception cref="FormatException">The tag isn't a version.</exception>
-        internal static bool isNewer(string tag, Version current)
+        internal static bool isNewer(string tag, Version current, bool isPrerelease = false)
         {
             string number = tag.TrimStart('v', 'V');
             // Version needs at least two parts
             Version latest = Version.Parse(number.Contains('.') ? number : number + ".0");
-            return withAllParts(latest) > withAllParts(current);
+            int comparison = withAllParts(latest).CompareTo(withAllParts(current));
+            return comparison > 0 || (comparison == 0 && isPrerelease);
         }
 
         // Version treats 3.7.0 as later than 3.7, because missing parts count as -1

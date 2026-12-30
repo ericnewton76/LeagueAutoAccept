@@ -46,6 +46,7 @@ namespace LeagueAutoAccept
 
         private static long queueStartTime;
         private static string lastPhase = "";
+        private static string lastLoggedProgress = "";
 
         // Tests replace this, so that they don't have to wait
         internal static Action<int> sleep = Thread.Sleep;
@@ -76,8 +77,6 @@ namespace LeagueAutoAccept
                 if (gameSessionResp.IsSuccess)
                 {
                     var gameSession = gameSessionResp.Value;
-
-                    Log.Info("Phase={0}", gameSession.Phase);
 
                     if (Settings.Current.AutoRestartQueue)
                     {
@@ -180,6 +179,8 @@ namespace LeagueAutoAccept
             if (phase != currentPhase)
             {
                 currentPhase = phase;
+                // Empty when League is closed or doesn't answer
+                Log.Info("Phase={0}", phase == "" ? "Unknown" : phase);
                 AppStatus.Current.Refresh();
             }
         }
@@ -238,6 +239,17 @@ namespace LeagueAutoAccept
         }
 
 
+        /// <summary>Logs what is done in this champ select, but only when that changed since the last poll.</summary>
+        private static void logProgress()
+        {
+            string progress = $"pickedChamp={pickedChamp} lockedChamp={lockedChamp} pickedBan={pickedBan} lockedBan={lockedBan} pickedSpells={pickedSpells} sentChatMessages={sentChatMessages}";
+            if (progress != lastLoggedProgress)
+            {
+                lastLoggedProgress = progress;
+                Log.Debug(progress);
+            }
+        }
+
         internal static void handleChampSelect(string gameMode)
         {
             // Get data for the current ongoing champ select
@@ -262,6 +274,7 @@ namespace LeagueAutoAccept
                     leavesBanToPlayer = false;
                     activePick = null;
                     sentChatMessages = false;
+                    lastLoggedProgress = "";
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
                     isArena = currentChampSelect.Value.QueueId == 1700; //1700=arena
@@ -276,7 +289,7 @@ namespace LeagueAutoAccept
                 }
                 lastChatRoom = currentChatRoom;
 
-                Log.Debug("pickedChamp={0} lockedChamp={1} pickedBan={2} lockedBan={3} pickedSpells={4} sentChatMessages={5}", pickedChamp, lockedChamp, pickedBan, lockedBan, pickedSpells, sentChatMessages);
+                logProgress();
 
                 var player = currentChampSelect.Value.MyTeam?.FirstOrDefault(member => member.CellId == currentChampSelect.Value.LocalPlayerCellId);
                 Role role = RolePicks.ParseRole(player?.AssignedPosition);
@@ -288,7 +301,6 @@ namespace LeagueAutoAccept
                 if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && sentChatMessages)
                 {
                     // Sleep a little if we already did everything we needed to do
-                    Log.Debug("Sleep 1000");
                     sleep(1000);
                 }
                 else
@@ -665,8 +677,8 @@ namespace LeagueAutoAccept
 
             if (ActIsInProgress == true)
             {
-                if (Log.IsDebugEnabled)
-                    Log.Debug($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
+                if (Log.IsTraceEnabled)
+                    Log.Trace($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
 
                 if (isArena && Settings.Current.Bravery)
                 {

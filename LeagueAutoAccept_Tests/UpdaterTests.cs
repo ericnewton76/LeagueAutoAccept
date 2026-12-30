@@ -21,6 +21,28 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(expected, Updater.isNewer(tag, Version.Parse(current)));
         }
 
+        [Theory]
+        [InlineData("v3.7", false)]
+        [InlineData("v4.0", true)] // the final release of the beta
+        [InlineData("v4.1", true)]
+        public void WhenRunningABeta_ThenItsFinalReleaseIsNewer(string tag, bool expected)
+        {
+            Assert.Equal(expected, Updater.isNewer(tag, new Version(4, 0, 0, 0), isPrerelease: true));
+        }
+
+        [Theory]
+        [InlineData("4.0.0-beta.274+f87b7ef5", "4.0-beta.274")]
+        [InlineData("4.0.0-beta.274", "4.0-beta.274")]
+        [InlineData("4.0.0-my-branch.1", "4.0-my-branch.1")]
+        [InlineData("4.0.0", "4.0")]
+        [InlineData("4.0.1", "4.0.1")]
+        [InlineData("4.0.10", "4.0.10")]
+        [InlineData("4.0", "4.0")]
+        public void WhenTheVersionIsShown_ThenItIsShort(string version, string expected)
+        {
+            Assert.Equal(expected, Updater.shortVersion(version));
+        }
+
         [Fact]
         public void WhenTheTagIsNotAVersion_ThenItIsAnError()
         {

@@ -121,7 +121,7 @@ namespace LeagueAutoAccept
 
             try
             {
-                Log.Debug("Initiating request {0} {1}", method, path);
+                Log.Trace("Initiating request {0} {1}", method, path);
 
                 string json = body == null ? null : JsonSerializer.Serialize(body, Options);
                 using var request = new HttpRequestMessage(method, path);
@@ -134,7 +134,7 @@ namespace LeagueAutoAccept
                 using var reader = new StreamReader(response.Content.ReadAsStream(), Encoding.UTF8);
                 string content = reader.ReadToEnd();
 
-                Log.Debug("statusCode={0}, isSuccessful={1}", response.StatusCode, response.IsSuccessStatusCode);
+                Log.Trace("statusCode={0}, isSuccessful={1}", response.StatusCode, response.IsSuccessStatusCode);
                 LcuJsonLog.Write(method, path, json, response.StatusCode, content);
                 return (response.IsSuccessStatusCode, response.StatusCode, content);
             }

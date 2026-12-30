@@ -5,7 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>LeagueAutoAccept</AssemblyName>
     <RootNamespace>LeagueAutoAccept</RootNamespace>
-    <Version>3.7</Version>
+    <!-- Only used if GitVersion can't run, see SetVersionFromGit -->
+    <Version>4.0.0-dev</Version>
     <Company />
     <Product />
     <Authors>Artem</Authors>
@@ -47,6 +48,34 @@
         <_Parameter2>$(GitBranch)</_Parameter2>
       </AssemblyAttribute>
     </ItemGroup>
+  </Target>
+
+  <!-- The version comes from git, see GitVersion.yml. The tool is pinned in dotnet-tools.json. -->
+  <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <GitVersionCommand>dotnet gitversion --no-fetch --verbosity Quiet --format "{SemVer}/{AssemblySemVer}"</GitVersionCommand>
+    </PropertyGroup>
+    <Exec Command="$(GitVersionCommand)" WorkingDirectory="$(MSBuildThisFileDirectory).." EnvironmentVariables="DO_NOT_TRACK=1" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="GitVersionExitCode" />
+    </Exec>
+    <!-- The first build on a computer has to download the tool -->
+    <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildThisFileDirectory).." Condition="'$(GitVersionExitCode)' != '0'" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" />
+    <Exec Command="$(GitVersionCommand)" WorkingDirectory="$(MSBuildThisFileDirectory).." Condition="'$(GitVersionExitCode)' != '0'" EnvironmentVariables="DO_NOT_TRACK=1" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="GitVersionExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <HasGitVersion Condition="'$(GitVersionExitCode)' == '0' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(GitVersionOutput)', '^\d[^/;\s]*/[\d.]+$'))">true</HasGitVersion>
+    </PropertyGroup>
+    <Warning Condition="'$(HasGitVersion)' != 'true'" Text="GitVersion failed, so the version is $(Version). Run 'dotnet gitversion' to see why." />
+    <PropertyGroup Condition="'$(HasGitVersion)' == 'true'">
+      <Version>$(GitVersionOutput.Split('/')[0])</Version>
+      <AssemblyVersion>$(GitVersionOutput.Split('/')[1])</AssemblyVersion>
+      <FileVersion>$(AssemblyVersion)</FileVersion>
+      <InformationalVersion>$(Version)</InformationalVersion>
+      <PackageVersion>$(Version)</PackageVersion>
+    </PropertyGroup>
   </Target>
 
 </Project>
