@@ -41,17 +41,17 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenABranchHasNoFileYet_ThenItStartsWithACopyAndLeavesTheOtherFilesAlone()
         {
-            SettingsFile.Save(new SettingsData { InstaLock = true });
+            SettingsFile.Save(new SettingsData { InstaLock = { Value = true } });
             string original = File.ReadAllText(TestSettingsFile.Path);
             File.WriteAllText(SettingsFile.TextPaths[0], "champName:Briar,champId:233");
             SettingsFile.branch = "feature/a";
             try
             {
-                Assert.True(SettingsFile.Load().InstaLock);
+                Assert.True(SettingsFile.Load().InstaLock.Value);
 
-                SettingsFile.Save(new SettingsData { InstaBan = true });
+                SettingsFile.Save(new SettingsData { InstaBan = { Value = true } });
                 SettingsData loaded = SettingsFile.Load();
-                Assert.Equal((false, true), (loaded.InstaLock, loaded.InstaBan));
+                Assert.Equal((false, true), (loaded.InstaLock.Value, loaded.InstaBan.Value));
 
                 SettingsFile.Delete();
                 Assert.False(File.Exists(SettingsFile.FilePath));
@@ -81,9 +81,13 @@ namespace LeagueAutoAccept_Tests
                     Assert.NotEqual(setting.Default, setting.Value);
                     continue;
                 }
+                if (field.GetValue(data) is BoolSetting boolSetting)
+                {
+                    boolSetting.Value = true;
+                    continue;
+                }
                 field.SetValue(data, field.FieldType switch
                 {
-                    var type when type == typeof(bool) => true,
                     var type when type == typeof(Role?) => Role.Support,
                     var type when type == typeof(string) => "text" + number,
                     var type when type == typeof(Choice) => new Choice { Name = "a:b,c|\"é'" + number, Id = number.ToString() },
@@ -115,7 +119,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("Support runes", loaded.SupportPicks[2].Runes.Name);
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
-            Assert.True(loaded.InstaLock);
+            Assert.True(loaded.InstaLock.Value);
             Assert.Equal(data.MaxQueueTimeSeconds.Value, loaded.MaxQueueTimeSeconds.Value);
             Assert.False(File.Exists(SettingsFile.BrokenPath));
         }
@@ -128,8 +132,8 @@ namespace LeagueAutoAccept_Tests
 
             SettingsData data = SettingsFile.Load();
 
-            Assert.False(data.InstaLock);
-            Assert.True(data.InstaBan);
+            Assert.False(data.InstaLock.Value);
+            Assert.True(data.InstaBan.Value);
             Assert.Equal(10, data.PickHoverDelaySeconds.Value);
             Assert.Equal("Teemo", data.TopBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
@@ -277,8 +281,8 @@ namespace LeagueAutoAccept_Tests
             });
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
             // The old format is from before there were roles
-            Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(bool) && field.Name != nameof(SettingsData.ShowEveryRole)),
-                field => Assert.True((bool)field.GetValue(data)));
+            Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(SettingsData.ShowEveryRole)),
+                field => Assert.True(((BoolSetting)field.GetValue(data)).Value));
             Assert.Equal(Enumerable.Range(1, 8), new[]
             {
                 data.PickHoverDelaySeconds.Value, data.PickLockDelayStartSeconds.Value, data.PickLockDelayEndSeconds.Value, data.BanHoverDelaySeconds.Value, data.BanLockDelayStartSeconds.Value,
@@ -294,7 +298,7 @@ namespace LeagueAutoAccept_Tests
             SettingsData data = TextSettings.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,instaLock:True");
 
             Assert.Equal("pt_BR", data.Language);
-            Assert.True(data.InstaLock);
+            Assert.True(data.InstaLock.Value);
         }
 
         [Fact]
@@ -302,10 +306,10 @@ namespace LeagueAutoAccept_Tests
         {
             SettingsData data = TextSettings.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
 
-            Assert.False(data.InstaLock);
+            Assert.False(data.InstaLock.Value);
             Assert.Empty(data.ChatMessages);
             Assert.Equal(300, data.MaxQueueTimeSeconds.Value);
-            Assert.True(data.InstaBan);
+            Assert.True(data.InstaBan.Value);
             Assert.Null(data.Language);
         }
     }

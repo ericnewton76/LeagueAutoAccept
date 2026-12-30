@@ -18,7 +18,7 @@ namespace LeagueAutoAccept
         {
             transport.Connect(connection);
             ApplyLanguage();
-            if (Settings.Current.PreloadData)
+            if (Settings.Current.PreloadData.Value)
             {
                 Preload();
             }

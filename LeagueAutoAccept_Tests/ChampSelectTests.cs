@@ -22,7 +22,7 @@ namespace LeagueAutoAccept_Tests
         public ChampSelectTests()
         {
             Reset();
-            settings.InstantHover = true;
+            settings.InstantHover.Value = true;
             Data.clear();
             LeagueClients.Current = league;
             MainLogic.sleep = _ => { };
@@ -42,14 +42,14 @@ namespace LeagueAutoAccept_Tests
 
         private void Reset()
         {
-            settings.InstantHover = false;
-            settings.InstaLock = false;
+            settings.InstantHover.Value = false;
+            settings.InstaLock.Value = false;
             settings.BanHoverDelaySeconds.Value = 2;
-            settings.InstaBan = false;
+            settings.InstaBan.Value = false;
             settings.TopBans = RolePicks.CreateBans();
             settings.JungleBans = RolePicks.CreateBans();
             settings.MiddleBans = RolePicks.CreateBans();
-            settings.ShowEveryRole = false;
+            settings.ShowEveryRole.Value = false;
             settings.PrimaryRole = null;
             settings.SecondaryRole = null;
             settings.TopPicks = RolePicks.CreateDefault(Role.Top);
@@ -144,7 +144,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheRoleIsSwappedAfterLockingIn_ThenTheChampionStaysAndTheJunglerGetsSmite()
         {
-            settings.InstaLock = true;
+            settings.InstaLock.Value = true;
             league.IsPickTurn = true;
             league.Position = "middle";
             Poll(2);
@@ -226,7 +226,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("FILL", "UNSELECTED")]
         public void WhenARoleIsAssigned_ThenItsPicksAreUsedAlsoIfItWasNotQueuedFor(string primary, string secondary)
         {
-            settings.InstaLock = true;
+            settings.InstaLock.Value = true;
             league.IsPickTurn = true;
             league.PrimaryRole = primary;
             league.SecondaryRole = secondary;
@@ -241,7 +241,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenNothingIsChosenForTheRole_ThenThePlayerTakesOver(string position, string primary, string secondary)
         {
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
-            settings.InstaLock = true;
+            settings.InstaLock.Value = true;
             league.IsPickTurn = true;
             league.PrimaryRole = primary;
             league.SecondaryRole = secondary;
@@ -335,7 +335,7 @@ namespace LeagueAutoAccept_Tests
         {
             ChooseBans();
             settings.JungleBans[0].Set("None", "-1");
-            settings.InstaBan = true;
+            settings.InstaBan.Value = true;
             league.OtherBans.Add(-1);
             league.Position = "jungle";
             Poll();

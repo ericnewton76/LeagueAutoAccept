@@ -35,7 +35,7 @@ namespace LeagueAutoAccept_Tests
             Reset();
             LeagueClients.Current = league;
             MainLogic.sleep = _ => { };
-            settings.InstantHover = true;
+            settings.InstantHover.Value = true;
             pick = settings.JunglePicks[0];
             pick.Champion.Set("Mordekaiser", Mordekaiser);
             league.RecommendedPages["JUNGLE"] = new[]
@@ -56,7 +56,7 @@ namespace LeagueAutoAccept_Tests
         private void Reset()
         {
             Data.clear();
-            settings.InstantHover = false;
+            settings.InstantHover.Value = false;
             settings.PrimaryRole = null;
             settings.SecondaryRole = null;
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);

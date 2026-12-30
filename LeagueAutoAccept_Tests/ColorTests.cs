@@ -16,7 +16,7 @@ namespace LeagueAutoAccept_Tests
     {
         private static readonly Size WindowSize = new(120, 30);
 
-        private readonly bool banCrowdFavourite = Settings.Current.BanCrowdFavourite;
+        private readonly bool banCrowdFavourite = Settings.Current.BanCrowdFavourite.Value;
         private readonly Choice crowdFavourite = Settings.Current.CrowdFavourites[0];
 
         public ColorTests()
@@ -27,7 +27,7 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            Settings.Current.BanCrowdFavourite = banCrowdFavourite;
+            Settings.Current.BanCrowdFavourite.Value = banCrowdFavourite;
             Settings.Current.CrowdFavourites[0] = crowdFavourite;
         }
 
@@ -59,7 +59,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenASettingIsOnOrOff_ThenItsValueHasTheMatchingColor(bool isOn)
         {
-            Settings.Current.BanCrowdFavourite = isOn;
+            Settings.Current.BanCrowdFavourite.Value = isOn;
 
             Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", new ArenaScreen(Settings.Current)).Last().Style);
         }

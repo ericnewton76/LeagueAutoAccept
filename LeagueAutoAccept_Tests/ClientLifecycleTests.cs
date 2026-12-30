@@ -53,7 +53,7 @@ namespace LeagueAutoAccept_Tests
             LeagueClients.Current = originalClient;
             Settings.Current.Language = originalLanguage;
             Strings.CurrentLanguage = "en";
-            Settings.Current.PreloadData = false;
+            Settings.Current.PreloadData.Value = false;
             MainLogic.isPaused = false;
             MainLogic.isClientOpen = false;
             Data.clear();
@@ -129,7 +129,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenLeagueOpensAndCloses_ThenTheDataIsLoadedAndForgotten()
         {
             Settings.Current.Language = null;
-            Settings.Current.PreloadData = true;
+            Settings.Current.PreloadData.Value = true;
             league.Locale = "pt_BR";
             var lifecycle = CreateLifecycle();
 

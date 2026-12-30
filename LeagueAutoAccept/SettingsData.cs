@@ -50,7 +50,7 @@ namespace LeagueAutoAccept
         public List<ChampionPick> SupportPicks = RolePicks.CreateDefault(Role.Support);
 
         /// <summary>Shows the picks of all roles, instead of only the two that the player queues for.</summary>
-        public bool ShowEveryRole;
+        public readonly BoolSetting ShowEveryRole = new();
 
         /// <summary>The roles last selected in the lobby, or null if they aren't known yet. Any means Fill.</summary>
         public Role? PrimaryRole;
@@ -63,20 +63,20 @@ namespace LeagueAutoAccept
         public List<Choice> BottomBans = RolePicks.CreateBans();
         public List<Choice> SupportBans = RolePicks.CreateBans();
 
-        public bool Bravery;
-        public bool BanCrowdFavourite;
+        public readonly BoolSetting Bravery = new();
+        public readonly BoolSetting BanCrowdFavourite = new();
         public List<Choice> CrowdFavourites = Enumerable.Range(0, CrowdFavouriteCount).Select(_ => new Choice()).ToList();
 
         public List<string> ChatMessages = new();
 
-        public bool PreloadData;
-        public bool InstaLock;
-        public bool InstaBan;
-        public bool DisableUpdateCheck;
-        public bool AutoPickOrderTrade;
-        public bool InstantHover;
-        public bool AutoRestartQueue;
-        public bool CancelQueueAfterDodge;
+        public readonly BoolSetting PreloadData = new() { NeedsSaving = true };
+        public readonly BoolSetting InstaLock = new();
+        public readonly BoolSetting InstaBan = new();
+        public readonly BoolSetting DisableUpdateCheck = new() { NeedsSaving = true };
+        public readonly BoolSetting AutoPickOrderTrade = new();
+        public readonly BoolSetting InstantHover = new();
+        public readonly BoolSetting AutoRestartQueue = new();
+        public readonly BoolSetting CancelQueueAfterDodge = new();
 
         /// <summary>Null until the user chooses one or it is taken from the League client.</summary>
         public string Language;

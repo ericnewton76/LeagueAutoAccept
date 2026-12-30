@@ -107,14 +107,14 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(TestSettingsFile.Path, SettingsFile.FilePath);
             File.Delete(TestSettingsFile.Path);
             Settings.saveSettings = false;
-            Settings.Current.PreloadData = false;
-            Settings.Current.DisableUpdateCheck = false;
-            Settings.Current.BanCrowdFavourite = false;
+            Settings.Current.PreloadData.Value = false;
+            Settings.Current.DisableUpdateCheck.Value = false;
+            Settings.Current.BanCrowdFavourite.Value = false;
             Settings.Current.AcceptDelaySeconds.Value = 3;
             Settings.Current.PickHoverDelaySeconds.Value = 10;
             Settings.Current.BanLockDelayStartSeconds.Value = SettingsData.Never;
             Settings.Current.Language = "en";
-            Settings.Current.ShowEveryRole = false;
+            Settings.Current.ShowEveryRole.Value = false;
             Settings.Current.PrimaryRole = null;
             Settings.Current.SecondaryRole = null;
             Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
@@ -204,7 +204,7 @@ namespace LeagueAutoAccept_Tests
 
             Press(ConsoleKey.UpArrow);
             Press(ConsoleKey.Enter);
-            Assert.False(Settings.Current.PreloadData);
+            Assert.False(Settings.Current.PreloadData.Value);
             Assert.False(File.Exists(TestSettingsFile.Path));
             Assert.DoesNotContain(" Yes", Shown);
         }

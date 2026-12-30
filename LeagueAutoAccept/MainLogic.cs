@@ -99,7 +99,7 @@ namespace LeagueAutoAccept
             }
 
             var gameSession = gameSessionResp.Value;
-            if (Settings.Current.AutoRestartQueue)
+            if (Settings.Current.AutoRestartQueue.Value)
             {
                 handleQueueRestart(gameSession.Phase);
             }
@@ -204,7 +204,7 @@ namespace LeagueAutoAccept
 
         private static void handleMatchmakingCancel()
         {
-            if (!Settings.Current.CancelQueueAfterDodge)
+            if (Settings.Current.CancelQueueAfterDodge.Value == false)
             {
                 return;
             }
@@ -219,7 +219,7 @@ namespace LeagueAutoAccept
         private static int handleMatchmakingAccept()
         {
             const int longestWait = 1000;
-            if (Settings.Current.CancelQueueAfterDodge && lastChatRoom != "")
+            if (Settings.Current.CancelQueueAfterDodge.Value && lastChatRoom != "")
             {
                 LeagueClients.Current.DeclineReadyCheck();
                 lastChatRoom = "";
@@ -600,7 +600,7 @@ namespace LeagueAutoAccept
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             return (currentTime - Settings.Current.PickHoverDelaySeconds.Value * 1000L) >= champSelectStart
                    || champSelectPhase != "PLANNING"
-                   || Settings.Current.InstantHover;
+                   || Settings.Current.InstantHover.Value;
         }
 
         private static bool isInCrowdFavoriteChamps(string champId) =>
@@ -704,7 +704,7 @@ namespace LeagueAutoAccept
                 if (Log.IsTraceEnabled)
                     Log.Trace($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
 
-                if (isArena && Settings.Current.Bravery)
+                if (isArena && Settings.Current.Bravery.Value)
                 {
                     if (!pickedChamp)
                     {
@@ -718,7 +718,7 @@ namespace LeagueAutoAccept
                 // Nothing to lock in if no champion could be hovered
                 if (lockedChamp == false && championId != 0)
                 {
-                    if (Settings.Current.InstaLock) 
+                    if (Settings.Current.InstaLock.Value) 
                         lockChampion(actId, championId, "pick");
                     else 
                         checkLockDelay(actId, championId, currentChampSelect, "pick");
@@ -760,7 +760,7 @@ namespace LeagueAutoAccept
             Choice nextBan = chooseBan(currentChampSelect, bans);
 
             // Ban none if the setting is disabled. This is the only time that no champion, which is id 0, is locked in.
-            bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
+            bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite.Value && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
 
             // Check if the hover got cleared
             if (championId == 0 && dontBanCrowd == false) pickedBan = false;
@@ -785,7 +785,7 @@ namespace LeagueAutoAccept
             }
 
             // Check the instaBan setting
-            if (Settings.Current.InstaBan)
+            if (Settings.Current.InstaBan.Value)
             {
                 lockChampion(actId, championId, "ban");
             }
@@ -875,7 +875,7 @@ namespace LeagueAutoAccept
         private static void handlePickOrderSwap()
         {
             // Return if we already locked in or if the settings is off
-            if (!Settings.Current.AutoPickOrderTrade || lockedChamp)
+            if (Settings.Current.AutoPickOrderTrade.Value == false || lockedChamp)
             {
                 return;
             }

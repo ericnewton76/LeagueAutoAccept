@@ -24,7 +24,7 @@ namespace LeagueAutoAccept
             
             if (!Debugger.IsAttached)
             {
-                if (!Settings.Current.DisableUpdateCheck)
+                if (Settings.Current.DisableUpdateCheck.Value == false)
                 {
                     versionCheck();
                 }

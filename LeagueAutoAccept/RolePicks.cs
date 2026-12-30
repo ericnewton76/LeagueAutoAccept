@@ -79,7 +79,7 @@ namespace LeagueAutoAccept
         /// </summary>
         public static bool UsesEveryRole(SettingsData settings)
         {
-            return settings.ShowEveryRole
+            return settings.ShowEveryRole.Value
                 || settings.PrimaryRole is null or Role.Any
                 || settings.SecondaryRole is null or Role.Any;
         }

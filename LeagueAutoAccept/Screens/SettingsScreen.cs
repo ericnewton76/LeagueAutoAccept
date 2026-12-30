@@ -32,14 +32,14 @@ namespace LeagueAutoAccept.Screens
         protected override void UpdateItems()
         {
             Menu.ShowYesNo("save_settings_config", Settings.saveSettings);
-            Menu.ShowYesNo("preload_data", _Settings.PreloadData);
-            Menu.ShowYesNo("instalock_pick", _Settings.InstaLock);
-            Menu.ShowYesNo("instalock_ban", _Settings.InstaBan);
-            Menu.ShowYesNo("disable_update_check", _Settings.DisableUpdateCheck);
-            Menu.ShowYesNo("auto_trade_pick_order", _Settings.AutoPickOrderTrade);
-            Menu.ShowYesNo("instant_hover_pick", _Settings.InstantHover);
-            Menu.ShowYesNo("auto_restart_queue", _Settings.AutoRestartQueue);
-            Menu.ShowYesNo("cancel_queue_after_dodge", _Settings.CancelQueueAfterDodge);
+            Menu.ShowYesNo("preload_data", _Settings.PreloadData.Value);
+            Menu.ShowYesNo("instalock_pick", _Settings.InstaLock.Value);
+            Menu.ShowYesNo("instalock_ban", _Settings.InstaBan.Value);
+            Menu.ShowYesNo("disable_update_check", _Settings.DisableUpdateCheck.Value);
+            Menu.ShowYesNo("auto_trade_pick_order", _Settings.AutoPickOrderTrade.Value);
+            Menu.ShowYesNo("instant_hover_pick", _Settings.InstantHover.Value);
+            Menu.ShowYesNo("auto_restart_queue", _Settings.AutoRestartQueue.Value);
+            Menu.ShowYesNo("cancel_queue_after_dodge", _Settings.CancelQueueAfterDodge.Value);
             Menu.ShowChoice("language", Strings.NameForCode(Strings.CurrentLanguage));
         }
 
@@ -51,28 +51,28 @@ namespace LeagueAutoAccept.Screens
                     Settings.toggleSaveSettings();
                     break;
                 case "preload_data":
-                    Settings.toggleAndKeep(ref _Settings.PreloadData);
+                    Settings.toggle(_Settings.PreloadData);
                     break;
                 case "instalock_pick":
-                    Settings.toggle(ref _Settings.InstaLock);
+                    Settings.toggle(_Settings.InstaLock);
                     break;
                 case "instalock_ban":
-                    Settings.toggle(ref _Settings.InstaBan);
+                    Settings.toggle(_Settings.InstaBan);
                     break;
                 case "disable_update_check":
-                    Settings.toggleAndKeep(ref _Settings.DisableUpdateCheck);
+                    Settings.toggle(_Settings.DisableUpdateCheck);
                     break;
                 case "auto_trade_pick_order":
-                    Settings.toggle(ref _Settings.AutoPickOrderTrade);
+                    Settings.toggle(_Settings.AutoPickOrderTrade);
                     break;
                 case "instant_hover_pick":
-                    Settings.toggle(ref _Settings.InstantHover);
+                    Settings.toggle(_Settings.InstantHover);
                     break;
                 case "auto_restart_queue":
-                    Settings.toggle(ref _Settings.AutoRestartQueue);
+                    Settings.toggle(_Settings.AutoRestartQueue);
                     break;
                 case "cancel_queue_after_dodge":
-                    Settings.toggle(ref _Settings.CancelQueueAfterDodge);
+                    Settings.toggle(_Settings.CancelQueueAfterDodge);
                     break;
                 case "delay_settings":
                     host.Push(new DelaysScreen(_Settings));

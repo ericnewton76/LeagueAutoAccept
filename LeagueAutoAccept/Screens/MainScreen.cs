@@ -29,7 +29,7 @@ namespace LeagueAutoAccept.Screens
 
         protected override void UpdateItems()
         {
-            Menu.ShowYesNo("show_every_role", Settings.Current.ShowEveryRole);
+            Menu.ShowYesNo("show_every_role", Settings.Current.ShowEveryRole.Value);
             Menu.ShowOnOff("automation", MainLogic.isPaused == false, "automation_enabled", "paused");
 
             bool chatEnabled = Settings.chatMessagesEnabled;
@@ -60,7 +60,7 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "show_every_role":
-                    Settings.toggle(ref Settings.Current.ShowEveryRole);
+                    Settings.toggle(Settings.Current.ShowEveryRole);
                     break;
                 case "instant_chat_messages":
                     new ChatListScreen().Open(host);

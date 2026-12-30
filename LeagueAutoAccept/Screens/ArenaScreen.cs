@@ -27,8 +27,8 @@ namespace LeagueAutoAccept.Screens
 
         protected override void UpdateItems()
         {
-            Menu.ShowYesNo("enable_bravery", settings.Bravery);
-            Menu.ShowYesNo("ban_crowd_favourite", settings.BanCrowdFavourite);
+            Menu.ShowYesNo("enable_bravery", settings.Bravery.Value);
+            Menu.ShowYesNo("ban_crowd_favourite", settings.BanCrowdFavourite.Value);
             Menu.ShowChoice("crowd_favourite_1st", settings.CrowdFavourites[0].Name);
             Menu.ShowChoice("crowd_favourite_2nd", settings.CrowdFavourites[1].Name);
             Menu.ShowChoice("crowd_favourite_3rd", settings.CrowdFavourites[2].Name);
@@ -41,10 +41,10 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "enable_bravery":
-                    Settings.toggle(ref settings.Bravery);
+                    Settings.toggle(settings.Bravery);
                     break;
                 case "ban_crowd_favourite":
-                    Settings.toggle(ref settings.BanCrowdFavourite);
+                    Settings.toggle(settings.BanCrowdFavourite);
                     break;
                 case "crowd_favourite_1st":
                     Pickers.Champions(settings.CrowdFavourites[0]).Open(host);

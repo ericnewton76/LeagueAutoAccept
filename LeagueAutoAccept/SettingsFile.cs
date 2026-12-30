@@ -21,7 +21,7 @@ namespace LeagueAutoAccept
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             // Keeps names such as Kai'Sa readable
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            Converters = { new IntSettingWriter() }
+            Converters = { new IntSettingWriter(), new BoolSettingWriter() }
         };
 
         // The League client watcher can save the language while the UI thread saves a setting
@@ -181,11 +181,16 @@ namespace LeagueAutoAccept
         {
             try
             {
-                if (field.GetValue(data) is IntSetting setting)
+                // The settings objects stay, because they know their own rules
+                object current = field.GetValue(data);
+                if (current is IntSetting setting)
                 {
-                    // Keeps the object, because it knows what is allowed
                     int number = value.Deserialize<int>(Options);
                     setting.Value = isMilliseconds ? SettingsData.ToSeconds(number) : number;
+                }
+                else if (current is BoolSetting boolSetting)
+                {
+                    boolSetting.Value = value.Deserialize<bool>(Options);
                 }
                 else
                 {
@@ -290,6 +295,14 @@ namespace LeagueAutoAccept
             public override void Write(Utf8JsonWriter writer, IntSetting value, JsonSerializerOptions options) => writer.WriteNumberValue(value.Value);
 
             public override IntSetting Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
+        }
+
+        /// <summary>Saves only true or false. Reading is up to <see cref="TrySet"/>.</summary>
+        private sealed class BoolSettingWriter : JsonConverter<BoolSetting>
+        {
+            public override void Write(Utf8JsonWriter writer, BoolSetting value, JsonSerializerOptions options) => writer.WriteBooleanValue(value.Value);
+
+            public override BoolSetting Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
         }
     }
 }

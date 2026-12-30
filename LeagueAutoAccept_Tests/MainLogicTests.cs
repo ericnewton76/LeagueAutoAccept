@@ -33,7 +33,7 @@ namespace LeagueAutoAccept_Tests
             settings.AcceptDelaySeconds.Value = 0;
             settings.BanHoverDelaySeconds.Value = 0;
             settings.ChatMessagesDelaySeconds.Value = 0;
-            settings.InstantHover = true;
+            settings.InstantHover.Value = true;
             // Used without an assigned role
             settings.PrimaryRole = Role.Top;
             Forget();
@@ -150,7 +150,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("ReadyCheck", false, "accept")]
         public void WhenSomeoneDodges_ThenTheQueueIsOnlyLeftIfTheSettingIsOn(string phase, bool isOn, string expected)
         {
-            settings.CancelQueueAfterDodge = isOn;
+            settings.CancelQueueAfterDodge.Value = isOn;
             Poll();
             league.Actions.Clear();
 
@@ -167,7 +167,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheQueueTakesTooLong_ThenItIsRestarted()
         {
-            settings.AutoRestartQueue = true;
+            settings.AutoRestartQueue.Value = true;
             settings.MaxQueueTimeSeconds.Value = 0;
             league.Phase = "Matchmaking";
             Poll();
@@ -179,7 +179,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenPausedInChampSelectAndResumedInTheNextQueue_ThenTheQueueIsNotCancelled()
         {
-            settings.CancelQueueAfterDodge = true;
+            settings.CancelQueueAfterDodge.Value = true;
             Poll();
             MainLogic.isPaused = true;
             Poll();
@@ -198,7 +198,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenPausedAndResumedInTheQueue_ThenItsTimeStartsAgain()
         {
-            settings.AutoRestartQueue = true;
+            settings.AutoRestartQueue.Value = true;
             settings.MaxQueueTimeSeconds.Value = 0;
             league.Phase = "Matchmaking";
             Poll();
@@ -215,7 +215,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenPausedAndResumedInTheSameChampSelect_ThenItContinuesWithoutRepeatingAnything()
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.InstaLock = true;
+            settings.InstaLock.Value = true;
             settings.ChatMessages = new List<string> { "hi" };
             Poll(2);
             Assert.Contains("chat me hi", league.Actions);
@@ -244,7 +244,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenItIsMyTurn_ThenTheChampionIsLockedInOnce()
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.InstaLock = true;
+            settings.InstaLock.Value = true;
             league.IsPickTurn = true;
             Poll(3);
             Assert.Equal(new[] { "hover 7 233", "lock 7 233" }, league.Actions);
@@ -343,7 +343,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheBanIsHoveredAndLockedInTheSamePoll_ThenTheChosenChampionIsLocked(bool instaBan, int timeLeft)
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan = instaBan;
+            settings.InstaBan.Value = instaBan;
             league.IsBanTurn = true;
             league.TimeLeft = timeLeft;
             Poll(2);
@@ -354,7 +354,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheBanCannotBeHoveredYet_ThenNothingIsLocked()
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan = true;
+            settings.InstaBan.Value = true;
             settings.BanHoverDelaySeconds.Value = 60;
             league.IsBanTurn = true;
             Poll(2);
@@ -381,7 +381,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenATeammateWantsTheBanAndThereIsNoBackup_ThenTheBanIsLeftToThePlayer()
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan = true;
+            settings.InstaBan.Value = true;
             league.TeammateChampion = Lux;
             league.IsBanTurn = true;
             Poll(2);
@@ -396,8 +396,8 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheBanIsACrowdFavouriteInArena_ThenTheBanIsSkippedOnPurpose()
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.BanCrowdFavourite = true;
-            settings.InstaBan = true;
+            settings.BanCrowdFavourite.Value = true;
+            settings.InstaBan.Value = true;
             league.QueueId = 1700;
             league.CrowdFavourites = new[] { Lux };
             league.IsBanTurn = true;
@@ -459,7 +459,7 @@ namespace LeagueAutoAccept_Tests
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
             league.Refused.Add("hover");
-            settings.AutoPickOrderTrade = isOn;
+            settings.AutoPickOrderTrade.Value = isOn;
             league.Swap = new LolChampSelectOngoingSwapV1(3, isMine);
             Poll();
             Assert.Equal(expected, league.Actions.Where(action => action.StartsWith("hover") == false));
@@ -472,8 +472,8 @@ namespace LeagueAutoAccept_Tests
         {
             settings.CrowdFavourites[0] = Chosen(Viego);
             settings.CrowdFavourites[1] = Chosen(Ahri);
-            settings.Bravery = true;
-            settings.InstaLock = true;
+            settings.Bravery.Value = true;
+            settings.InstaLock.Value = true;
             league.QueueId = 1700;
             league.CrowdFavourites = crowdFavourites;
             league.IsPickTurn = true;

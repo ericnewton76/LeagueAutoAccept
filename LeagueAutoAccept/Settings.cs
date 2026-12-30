@@ -22,24 +22,17 @@ namespace LeagueAutoAccept
             }
             else
             {
-                // These two only matter on the next launch, so they are useless without a saved file
-                Current.PreloadData = false;
-                Current.DisableUpdateCheck = false;
+                // Useless without a saved file
+                Current.PreloadData.Value = false;
+                Current.DisableUpdateCheck.Value = false;
                 SettingsFile.Delete();
             }
         }
 
-        public static void toggle(ref bool setting)
+        public static void toggle(BoolSetting setting)
         {
-            setting = setting == false;
-            saveIfEnabled();
-        }
-
-        /// <summary>For settings that only matter on the next launch: turning one on also turns on saving.</summary>
-        public static void toggleAndKeep(ref bool setting)
-        {
-            setting = setting == false;
-            if (setting)
+            setting.Toggle();
+            if (setting.Value && setting.NeedsSaving)
             {
                 saveSettings = true;
             }
