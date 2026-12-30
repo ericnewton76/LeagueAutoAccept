@@ -77,7 +77,13 @@ The longest time between polls, not including request time. An event ends the wa
 - `NotLocked`: a champion is hovered, but not locked in.
 - `Picked`: locked in. This stays so for the rest of the champ select, except in Arena with bravery on.
 
-A pick or ban that nothing is chosen for is left to the player and counts as done. This is worked out from the settings on every poll, so a champion that is chosen during champ select is still used. `pickedSpells` and `sentChatMessages` are flags.
+A pick or ban that nothing is chosen for is left to the player and counts as done. This is worked out from the settings on every poll, so a champion that is chosen during champ select is still used. `sentChatMessages` is a flag.
+
+The runes (`runeState`) and the summoner spells (`spellState`) also have three states each:
+
+- `Waiting`: no champion is locked in yet.
+- `NotSet`: a champion is locked in, but they are not set.
+- `Done`: they are set, or there is nothing to set. Runes are also done after three failed attempts.
 
 ```mermaid
 flowchart TD
@@ -85,10 +91,10 @@ flowchart TD
     B -- "yes" --> C["Reset the states and flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
     B -- "no" --> R
     C --> R["handleRoleChange<br/>if the assigned role changed"]
-    R --> D{"Everything done?"}
+    R --> P["handleLockedChampion<br/>if a champion is locked in or swapped"]
+    P --> D{"Everything done?"}
     D -- "yes" --> E["Nothing, and wait longer"]
-    D -- "no" --> F["Use the runes of the champion the player has"]
-    F --> G{"Arena?"}
+    D -- "no" --> G{"Arena?"}
     G -- "yes" --> H["GET crowd favourites, up to 5"]
     G -- "no" --> I
     H --> I{"Arena, or pick or ban unfinished?"}
@@ -97,7 +103,7 @@ flowchart TD
     J --> K{"Chat messages unsent?"}
     K -- "yes" --> L["handleChampSelectChat"]
     K -- "no" --> M
-    L --> M["handleSpells"]
+    L --> M["handleRunes and handleSpells"]
 ```
 
 `handleChampSelectActions` takes the local player's incomplete actions and sends each one to `handlePickAction` or `handleBanAction`. Modes without actions are skipped.
@@ -110,9 +116,13 @@ flowchart TD
 
 If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
 
-**Rune pages:** the picker lists the ones that the user made, and then the ones that League recommends for the champion in that role (`RecommendedRunes`). Without a recommendation for the role, League returns the ones for the champion's usual role. League can't select a recommended page itself, so it is copied to one page called "Auto Accept", which is created if needed and changed after that. The user's own pages are never changed. If that fails, for example because there is no free page, it is tried three times and the runes stay as they are. If League has replaced the chosen one since, the one with the same name is used, or else the first.
+**Rune pages:** the picker lists the ones that the user made, and then the ones that League recommends for the champion in that role (`RecommendedRunes`). Without a recommendation for the role, League returns the ones for the champion's usual role. League can't select a recommended page itself, so it is copied to one page called "Auto Accept", which is created if needed and changed after that. The user's own pages are never changed. If that fails, for example because there is no free page, it is tried three times and the runes stay as they are. The same goes for the user's own pages. If League has replaced the chosen one since, the one with the same name is used, or else the first.
 
-**Runes and spells** (`usePick`) follow the champion that the player has, also if the player chose it. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells.
+**Runes and spells** (`handleLockedChampion`) wait until the champion is locked in, by the app or by the player. That is when League has completed the player's pick, or in the `FINALIZATION` phase in case a mode never completes it. Modes without picking, such as ARAM, don't wait.
+
+They come from the pick with that champion. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells. Otherwise they are left to the player, except that a jungler still gets Smite. Without picking, the spells of the first pick are used then.
+
+If the champion or the role is swapped after that, both are set again in the same way. Otherwise the app doesn't touch them anymore, so the player can still change them. Arena has no runes and its spells are fixed, so the app sets neither there.
 
 ```mermaid
 flowchart TD
@@ -125,7 +135,7 @@ flowchart TD
     D -- "no" --> F
     E --> F{"Picked?"}
     F -- "yes" --> K
-    F -- "no" --> G["Hover the first pick of the role<br/>that isn't banned or taken<br/>Set its rune page if hovered"]
+    F -- "no" --> G["Hover the first pick of the role<br/>that isn't banned or taken"]
     G --> K{"Is it my turn?"}
     K -- "no" --> Z(["Done for this poll"])
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
@@ -211,4 +221,4 @@ Found while tracing the code. None has been reproduced in a live client.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
 5. **Fixed: secondary champions depended on the primary being set.** Picks are now per role, and any of them can be empty.
 6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 393).
-7. **Fixed: runes changed even if the hover failed.** They are now only set after a successful hover.
+7. **Fixed: runes changed even if the hover failed.** They are now only set once the champion is locked in.

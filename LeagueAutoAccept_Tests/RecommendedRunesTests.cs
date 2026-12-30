@@ -40,6 +40,8 @@ namespace LeagueAutoAccept_Tests
             settings.PickHoverDelaySeconds.Choose("instant");
             pick = settings.JunglePicks[0];
             pick.Champion.Set("Mordekaiser", Mordekaiser);
+            league.PickedChampion = int.Parse(Mordekaiser);
+            league.IsPickLocked = true;
             league.RecommendedPages["JUNGLE"] = new[]
             {
                 Page("a.1", 8400, "kHealing", 8473),

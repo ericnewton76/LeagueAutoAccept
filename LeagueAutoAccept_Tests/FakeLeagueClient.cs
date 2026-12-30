@@ -57,7 +57,7 @@ namespace LeagueAutoAccept_Tests
         public bool IsBanTurn { get; set; }
         public int PickedChampion { get; set; }
         public int BannedChampion { get; set; }
-        public bool IsPickLocked { get; private set; }
+        public bool IsPickLocked { get; set; }
         public bool IsBanLocked { get; private set; }
         public int TeammateChampion { get; set; }
         public List<int> OtherBans { get; } = new();

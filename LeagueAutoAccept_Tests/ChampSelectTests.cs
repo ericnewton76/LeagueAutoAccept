@@ -75,6 +75,13 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
+        /// <summary>Locks in the champion that is hovered, and lets the app react to that.</summary>
+        private void Lock(string gameMode = "CLASSIC")
+        {
+            league.IsPickLocked = true;
+            Poll(2, gameMode);
+        }
+
         private void Ban(int champion)
         {
             league.OtherBans.Add(champion);
@@ -94,6 +101,7 @@ namespace LeagueAutoAccept_Tests
         {
             league.Position = "middle";
             Poll(2);
+            Lock();
             AssertHas(Ahri, 3, 4, 14);
         }
 
@@ -102,10 +110,9 @@ namespace LeagueAutoAccept_Tests
         {
             league.Position = "jungle";
             Poll(2);
-            AssertHas(Briar, 1, 11, 4);
-
             Ban(Briar);
             Poll(2);
+            Lock();
             AssertHas(Viego, 2, 14, 11);
         }
 
@@ -119,7 +126,7 @@ namespace LeagueAutoAccept_Tests
             AssertHas(0, 0, 4, 14);
 
             league.PickedChampion = Lux;
-            Poll(2);
+            Lock();
             AssertHas(Lux, 0, 4, 11);
         }
 
@@ -129,7 +136,7 @@ namespace LeagueAutoAccept_Tests
             league.Position = "jungle";
             Poll(2);
             league.PickedChampion = Viego;
-            Poll(2);
+            Lock();
             AssertHas(Viego, 2, 14, 11);
         }
 
@@ -139,6 +146,46 @@ namespace LeagueAutoAccept_Tests
             league.Position = "middle";
             Poll(2);
             league.Position = "jungle";
+            Poll(2);
+            Lock();
+            AssertHas(Briar, 1, 11, 4);
+        }
+
+        [Theory]
+        [InlineData(Viego, 2, 14UL, 11UL)]
+        [InlineData(Lux, 1, 11UL, 4UL)] // not one of the picks, so the player takes over
+        public void WhenTheChampionIsSwappedAfterEverythingIsSet_ThenOnlyTheRunesAndSpellsOfAPickAreUsed(int champion, int runes, ulong spell1, ulong spell2)
+        {
+            settings.SecondaryRole = Role.Jungle;
+            league.Position = "jungle";
+            Poll(2);
+            Lock();
+            AssertHas(Briar, 1, 11, 4);
+
+            league.PickedChampion = champion;
+            Poll(2);
+            AssertHas(champion, runes, spell1, spell2);
+        }
+
+        [Fact]
+        public void WhenThePlayerChangesTheSpellsAfterTheyAreSet_ThenTheyStay()
+        {
+            league.Position = "middle";
+            Poll(2);
+            Lock();
+            (league.Spell1, league.Spell2) = (14, 32);
+            Poll(3);
+            AssertHas(Ahri, 3, 14, 32);
+        }
+
+        [Fact]
+        public void WhenThePickIsNeverCompleted_ThenTheRunesAndSpellsAreSetInTheLastPhase()
+        {
+            league.Position = "jungle";
+            Poll(2);
+            AssertHas(Briar, 0, 4, 14);
+
+            league.ChampSelectPhase = "FINALIZATION";
             Poll(2);
             AssertHas(Briar, 1, 11, 4);
         }
@@ -163,8 +210,9 @@ namespace LeagueAutoAccept_Tests
             settings.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
             Choose(settings.JunglePicks[0], 0, runes: 5, spell1: 14, spell2: 4);
             league.Position = "jungle";
-            Poll(2);
-            AssertHas(0, 5, 11, 4);
+            league.PickedChampion = Lux;
+            Lock();
+            AssertHas(Lux, 5, 11, 4);
         }
 
         [Theory]
@@ -176,8 +224,10 @@ namespace LeagueAutoAccept_Tests
         {
             Choose(settings.MiddlePicks[0], Ahri, runes: 3, saved1, saved2);
             league.Position = "middle";
+            league.PickedChampion = Ahri;
+            league.HasActions = gameMode != "ARAM";
             (league.Spell1, league.Spell2) = (0, 0);
-            Poll(2, gameMode);
+            Lock(gameMode);
             AssertHas(Ahri, 3, spell1, spell2);
         }
 
@@ -188,6 +238,7 @@ namespace LeagueAutoAccept_Tests
             league.Position = "jungle";
             (league.Spell1, league.Spell2) = (714, 74);
             Poll(2, "JADE");
+            Lock("JADE");
             AssertHas(Briar, 1, 74, 711);
         }
 
@@ -197,6 +248,7 @@ namespace LeagueAutoAccept_Tests
             settings.MiddlePicks[0].Spell1.Set("Smite", "9999");
             league.Position = "middle";
             Poll(2);
+            Lock();
             AssertHas(Ahri, 3, 11, 14);
         }
 
@@ -207,6 +259,7 @@ namespace LeagueAutoAccept_Tests
             Choose(settings.TopPicks[0], Lux, runes: 6, spell1: 14, spell2: 4);
             league.Position = "";
             Poll(2);
+            Lock();
             AssertHas(Lux, 6, 14, 4);
         }
 
@@ -261,7 +314,7 @@ namespace LeagueAutoAccept_Tests
             league.SecondaryRole = "TOP";
             league.Position = "middle";
             Poll(2);
-            AssertHas(Ahri, 3, 4, 14);
+            Assert.Equal(Ahri, league.PickedChampion);
 
             league.Actions.Clear();
             league.Position = "jungle";
@@ -271,6 +324,7 @@ namespace LeagueAutoAccept_Tests
             league.PickedChampion = 0;
             league.Position = "middle";
             Poll(2);
+            Lock();
             AssertHas(Ahri, 3, 4, 14);
         }
 
@@ -402,7 +456,9 @@ namespace LeagueAutoAccept_Tests
             league.Position = "jungle";
             league.Spell1 = 4;
             league.Spell2 = 11;
-            Poll(3);
+            Poll();
+            Lock();
+            Poll();
 
             AssertHas(Briar, 1, 11, 4);
             Assert.Single(league.Actions, action => action.StartsWith("spells"));

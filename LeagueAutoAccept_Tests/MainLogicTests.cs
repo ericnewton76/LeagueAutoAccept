@@ -234,12 +234,43 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenItIsNotMyTurn_ThenTheChampionIsOnlyHoveredWithItsRunes()
+        public void WhenTheChampionIsOnlyHovered_ThenItsRunesAndSpellsWaitUntilItIsLockedIn()
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
             settings.TopPicks[0].Runes = Chosen(42);
+            settings.TopPicks[0].Spell1 = Chosen(4);
+            settings.PickLockDelayStartSeconds.Choose("instant");
             Poll(3);
-            Assert.Equal(new[] { "hover 7 233", "runes 42" }, league.Actions);
+            Assert.Equal(new[] { "hover 7 233" }, league.Actions);
+
+            league.Actions.Clear();
+            league.IsPickTurn = true;
+            Poll(4);
+            Assert.Equal(new[] { "lock 7 233", "runes 42", "spells 4 " }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenLeagueRefusesTheRunePage_ThenItIsTriedThreeTimes()
+        {
+            settings.TopPicks[0].Runes = Chosen(42);
+            league.PickedChampion = Lux;
+            league.IsPickLocked = true;
+            league.Refused.Add("runes");
+            Poll(5);
+            Assert.Equal(new[] { "runes 42", "runes 42", "runes 42" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenItIsArena_ThenNoRunesOrSpellsAreSet()
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.TopPicks[0].Runes = Chosen(42);
+            settings.TopPicks[0].Spell1 = Chosen(4);
+            settings.PickLockDelayStartSeconds.Choose("instant");
+            league.QueueId = 1700;
+            league.IsPickTurn = true;
+            Poll(4);
+            Assert.Equal(new[] { "hover 7 233", "lock 7 233" }, league.Actions);
         }
 
         [Fact]
@@ -299,6 +330,8 @@ namespace LeagueAutoAccept_Tests
             league.OtherBans.Add(Briar);
             league.PickedChampion = 0;
             Poll();
+            league.IsPickLocked = true;
+            Poll();
             Assert.Equal((Viego, 43), (league.PickedChampion, league.RunePage));
         }
 
@@ -329,6 +362,8 @@ namespace LeagueAutoAccept_Tests
 
             league.Actions.Clear();
             league.Refused.Remove("hover");
+            Poll();
+            league.IsPickLocked = true;
             Poll(2);
             Assert.Equal(new[] { "hover 7 233", "runes 42", "spells 4 ", "spells 4 " }, league.Actions);
 
@@ -455,6 +490,8 @@ namespace LeagueAutoAccept_Tests
             settings.TopPicks[0].Spell2 = Chosen(11);
             league.GameMode = gameMode;
             league.HasActions = gameMode != "ARAM";
+            league.PickedChampion = Lux;
+            league.IsPickLocked = true;
             Poll(3);
             Assert.Equal((spell1, spell2), (league.Spell1, league.Spell2));
             Assert.Single(league.Actions);

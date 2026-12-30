@@ -26,16 +26,19 @@ namespace LeagueAutoAccept
 
         private static ChampState champState = ChampState.NotPicked;
         private static BanState banState = BanState.NotPicked;
-        private static bool pickedSpells = false;
+        private static RuneState runeState = RuneState.Waiting;
+        private static SpellState spellState = SpellState.Waiting;
         private static bool sentChatMessages = false;
 
         // Null until the first poll of a champ select
         private static Role? currentRole = null;
-        // Whose runes and spells are used, or null if that isn't known yet
-        private static ChampionPick activePick = null;
-        // How often to still try to set the runes of that pick, or 0 when done
+        // The champion and role that the runes and spells are for, or null while no champion is locked in
+        private static (int ChampionId, Role Role)? loadoutKey = null;
+        // Where those runes and spells come from
+        private static ChampionPick loadout = new ChampionPick();
+        // How often to try to set the runes
         private const int RuneAttempts = 3;
-        private static int runeAttemptsLeft = 0;
+        private static int runeAttempts = 0;
 
         // Arena
         private static bool isArena = false;
@@ -262,7 +265,7 @@ namespace LeagueAutoAccept
         /// <summary>Logs what is done in this champ select, but only when that changed since the last poll.</summary>
         private static void logProgress()
         {
-            string progress = $"champState={champState} banState={banState} pickedSpells={pickedSpells} sentChatMessages={sentChatMessages}";
+            string progress = $"champState={champState} banState={banState} runeState={runeState} spellState={spellState} sentChatMessages={sentChatMessages}";
             if (progress != lastLoggedProgress)
             {
                 lastLoggedProgress = progress;
@@ -287,15 +290,16 @@ namespace LeagueAutoAccept
 
                     champState = ChampState.NotPicked;
                     banState = BanState.NotPicked;
-                    pickedSpells = false;
                     currentRole = null;
-                    activePick = null;
-                    runeAttemptsLeft = 0;
+                    loadoutKey = null;
                     sentChatMessages = false;
                     lastLoggedProgress = "";
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
                     isArena = currentChampSelect.Value.QueueId == 1700; //1700=arena
+                    // Arena has no runes, and its spells are fixed
+                    runeState = isArena ? RuneState.Done : RuneState.Waiting;
+                    spellState = isArena ? SpellState.Done : SpellState.Waiting;
                     crowdFavorite1ChampId = "";
                     crowdFavorite2ChampId = "";
                     crowdFavorite3ChampId = "";
@@ -316,20 +320,24 @@ namespace LeagueAutoAccept
                     handleRoleChange(role);
                 }
 
+                int championId = player?.ChampionId ?? 0;
+                if (isPickLocked(currentChampSelect.Value, championId))
+                {
+                    // Also if the player locked it in
+                    champState = ChampState.Picked;
+                }
+                var picks = RolePicks.For(SettingsStore.Current, role);
+                handleLockedChampion(currentChampSelect.Value, picks, championId, role);
+
                 bool isPickDone = champState == ChampState.Picked || isPickLeftToPlayer();
                 bool isBanDone = banState == BanState.Picked || isBanLeftToPlayer();
-                if (isPickDone && isBanDone && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
+                if (isPickDone && isBanDone && runeState == RuneState.Done && spellState == SpellState.Done && sentChatMessages)
                 {
                     return true;
                 }
                 else
                 {
                     // Get more needed data from the current champ select
-                    var picks = RolePicks.For(SettingsStore.Current, role);
-                    if (isArena == false)
-                    {
-                        handlePlayerChampion(currentChampSelect.Value, picks, player?.ChampionId ?? 0);
-                    }
                     var bans = RolePicks.BansFor(SettingsStore.Current, role);
                     if (!SettingsStore.chatMessagesEnabled)
                     {
@@ -368,12 +376,6 @@ namespace LeagueAutoAccept
                         handleChampSelectChat(currentChatRoom);
                     }
 
-                    // Not even Smite, in a role that the player didn't queue for and has nothing chosen for
-                    if (RolePicks.IsLeftToPlayer(SettingsStore.Current, role))
-                    {
-                        pickedSpells = true;
-                    }
-
                     handleRunes();
 
                     // Handle Summoner Spell selection
@@ -401,12 +403,9 @@ namespace LeagueAutoAccept
         {
             Log.Info("Role={0}", role);
             currentRole = role;
-            pickedSpells = false;
             if (champState != ChampState.Picked)
             {
                 champState = ChampState.NotPicked;
-                activePick = null;
-                runeAttemptsLeft = 0;
             }
             if (banState != BanState.Picked)
             {
@@ -414,56 +413,74 @@ namespace LeagueAutoAccept
             }
         }
 
-        /// <summary>
-        /// Uses the runes and spells of the champion that the player has, also if the app didn't choose it
-        /// </summary>
-        private static void handlePlayerChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId)
+        /// <summary>Whether there is anything to pick or ban, which isn't so in modes such as ARAM.</summary>
+        private static bool hasActions(LCU.Types.LolChampSelectSessionV1 currentChampSelect) => currentChampSelect.Actions?.Count > 0;
+
+        /// <summary>Whether the champion of the player is locked in, by the app or by the player.</summary>
+        private static bool isPickLocked(LCU.Types.LolChampSelectSessionV1 currentChampSelect, int championId)
         {
-            var pick = championId > 0 ? picks.FirstOrDefault(candidate => ParseId(candidate.Champion.Id) == championId) : null;
-            if (pick != null)
+            if (hasActions(currentChampSelect) == false || championId == 0)
             {
-                usePick(pick);
+                return false;
             }
-            else if (activePick == null)
-            {
-                if (isPickLeftToPlayer() || championId > 0)
-                {
-                    usePick(RolePicks.WithoutChampion(picks));
-                }
-                else if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0)
-                {
-                    // Modes without picking, such as ARAM, only use the spells
-                    activePick = picks.FirstOrDefault() ?? new ChampionPick();
-                }
-            }
+
+            var picks = currentChampSelect.Actions
+                .SelectMany(list => list.AsArray())
+                .Where(act => (string)act["type"] == "pick" && (int?)act["actorCellId"] == currentChampSelect.LocalPlayerCellId)
+                .ToList();
+            bool isCompleted = picks.Count > 0 && picks.All(act => (bool?)act["completed"] == true);
+            // Nobody can pick anymore in this phase, so also if the mode never completes the pick
+            return isCompleted || currentChampSelect.Timer?.Phase == "FINALIZATION";
         }
 
-        /// <summary>Lets this poll set the runes and summoner spells of a pick, once</summary>
-        private static void usePick(ChampionPick pick)
+        /// <summary>
+        /// Lets this poll set the runes and spells once a champion is locked in, and again if the champion or the role
+        /// is swapped after that. Modes without picking don't wait for a champion.
+        /// </summary>
+        private static void handleLockedChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId, Role role)
         {
-            if (ReferenceEquals(pick, activePick))
+            bool hasPicking = hasActions(currentChampSelect);
+            bool isWaiting = hasPicking && (champState != ChampState.Picked || championId == 0);
+            if (isArena || isWaiting || loadoutKey == (championId, role))
             {
                 return;
             }
 
-            activePick = pick;
-            // In arena mode runes and spells are disabled
-            pickedSpells = isArena;
-            runeAttemptsLeft = RuneAttempts;
+            loadoutKey = (championId, role);
+            loadout = chooseLoadout(picks, championId, hasPicking);
+            runeAttempts = 0;
+            // Not even Smite, in a role that the player didn't queue for and has nothing chosen for
+            bool isLeftToPlayer = RolePicks.IsLeftToPlayer(SettingsStore.Current, role);
+            runeState = isLeftToPlayer ? RuneState.Done : RuneState.NotSet;
+            spellState = isLeftToPlayer ? SpellState.Done : SpellState.NotSet;
+        }
+
+        /// <summary>The pick with the runes and spells for a champion, also if the app didn't choose it.</summary>
+        /// <returns>An empty one if nothing is chosen for it, which leaves the runes and spells to the player.</returns>
+        private static ChampionPick chooseLoadout(IReadOnlyList<ChampionPick> picks, int championId, bool hasPicking)
+        {
+            var pick = championId > 0 ? picks.FirstOrDefault(candidate => ParseId(candidate.Champion.Id) == championId) : null;
+            pick ??= RolePicks.WithoutChampion(picks);
+            if (hasPicking == false && RolePicks.IsEmpty(pick) && picks.Count > 0)
+            {
+                // Modes without picking, such as ARAM, only use the spells
+                return new ChampionPick { Spell1 = picks[0].Spell1, Spell2 = picks[0].Spell2 };
+            }
+            return pick;
         }
 
         private static void handleSpells(Role role, string gameMode, LCU.Types.MyTeam player)
         {
-            if (pickedSpells || activePick == null)
+            if (spellState != SpellState.NotSet)
             {
                 return;
             }
 
-            int wanted1 = ParseId(activePick.Spell1.Id);
-            int wanted2 = ParseId(activePick.Spell2.Id);
+            int wanted1 = ParseId(loadout.Spell1.Id);
+            int wanted2 = ParseId(loadout.Spell2.Id);
             if (wanted1 == 0 && wanted2 == 0 && role != Role.Jungle)
             {
-                pickedSpells = true;
+                spellState = SpellState.Done;
                 return;
             }
 
@@ -475,8 +492,8 @@ namespace LeagueAutoAccept
             }
 
             // Worked out with the ids of normal games, because the same spell can have another id in this mode
-            wanted1 = normalIdIfAvailable(activePick.Spell1, gameMode);
-            wanted2 = normalIdIfAvailable(activePick.Spell2, gameMode);
+            wanted1 = normalIdIfAvailable(loadout.Spell1, gameMode);
+            wanted2 = normalIdIfAvailable(loadout.Spell2, gameMode);
             bool needsSmite = role == Role.Jungle && LeagueData.spellIdForMode(ParseId(SummonerSpells.SmiteId), null, gameMode) != 0;
             var (current1, current2) = (player?.Spell1Id ?? 0, player?.Spell2Id ?? 0);
             var (normal1, normal2) = SummonerSpells.Resolve(wanted1, wanted2, LeagueData.normalSpellId(current1), LeagueData.normalSpellId(current2), needsSmite);
@@ -484,13 +501,16 @@ namespace LeagueAutoAccept
             int spell2 = idInMode(normal2, gameMode);
             if (spell1 == current1 && spell2 == current2)
             {
-                pickedSpells = true;
+                spellState = SpellState.Done;
                 return;
             }
 
             // Together, because League doesn't allow the same spell twice, not even between two requests
             Log.Info("handleSpells: spell1={0} spell2={1}", spell1, spell2);
-            pickedSpells = LeagueClients.Current.SelectSpells(spell1 > 0 ? (ulong)spell1 : null, spell2 > 0 ? (ulong)spell2 : null);
+            if (LeagueClients.Current.SelectSpells(spell1 > 0 ? (ulong)spell1 : null, spell2 > 0 ? (ulong)spell2 : null))
+            {
+                spellState = SpellState.Done;
+            }
         }
 
         /// <returns>0 if the spell isn't chosen, or if the game mode doesn't have it.</returns>
@@ -678,9 +698,6 @@ namespace LeagueAutoAccept
                             if (champState == ChampState.NotLocked) championId = favId; // assign only if hover succeeded
                         }
                     }
-
-                    // In arena mode runes and spells are disabled, so mark them as picked
-                    pickedSpells = true;
                 }
 
                 if (champState == ChampState.NotPicked && championId != -3)  //TODO: -3 is what???
@@ -704,7 +721,6 @@ namespace LeagueAutoAccept
                         if (champState == ChampState.NotLocked)
                         {
                             championId = champId;
-                            usePick(pick);
                             break;
                         }
                     }
@@ -808,24 +824,28 @@ namespace LeagueAutoAccept
 
         private static void handleRunes()
         {
-            if (runeAttemptsLeft == 0 || activePick == null)
+            if (runeState != RuneState.NotSet)
             {
                 return;
             }
 
-            if (RecommendedRunes.IsRecommended(activePick.Runes) && isArena == false)
+            bool isSet;
+            if (RecommendedRunes.IsRecommended(loadout.Runes))
             {
-                Log.Info("handleRunes: recommended={0}", activePick.Runes.Name);
-                runeAttemptsLeft = RecommendedRunes.Apply(activePick) ? 0 : runeAttemptsLeft - 1;
-                return;
+                Log.Info("handleRunes: recommended={0}", loadout.Runes.Name);
+                isSet = RecommendedRunes.Apply(loadout);
             }
-
-            runeAttemptsLeft = 0;
-            int runesId = ParseId(activePick.Runes.Id);
-            if (runesId > 0)
+            else
             {
+                int runesId = ParseId(loadout.Runes.Id);
                 Log.Info("handleRunes: runesId={0}", runesId);
-                LeagueClients.Current.SelectRunePage(runesId);
+                isSet = runesId <= 0 || LeagueClients.Current.SelectRunePage(runesId);
+            }
+
+            runeAttempts++;
+            if (isSet || runeAttempts == RuneAttempts)
+            {
+                runeState = RuneState.Done;
             }
         }
 
