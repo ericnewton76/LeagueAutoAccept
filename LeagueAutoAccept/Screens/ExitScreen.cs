@@ -27,10 +27,10 @@ namespace LeagueAutoAccept.Screens
             int yesColumn = grid.CenterColumn - 16;
             int noColumn = grid.CenterColumn + 14;
 
-            grid.WriteCentered(row - 2, Strings.Get("confirm_exit"));
-            grid.Write(yesColumn, row, Strings.Get("yes"));
-            grid.Write(noColumn, row, Strings.Get("no"));
-            grid.Write((noSelected ? noColumn : yesColumn) - 3, row, "->");
+            grid.WriteCentered(row - 2, Strings.Get("confirm_exit"), Theme.Notice);
+            grid.Write(yesColumn, row, Strings.Get("yes"), Theme.Label(noSelected == false));
+            grid.Write(noColumn, row, Strings.Get("no"), Theme.Label(noSelected));
+            grid.Write((noSelected ? noColumn : yesColumn) - 3, row, "->", Theme.Pointer);
             return grid;
         }
 

@@ -24,9 +24,9 @@ namespace LeagueAutoAccept.Screens
                 MenuItem.OpenWithValue("backup_ban", Settings.currentBackupBan[0]),
                 MenuItem.OpenWithValue("select_summoner_spell_1", Settings.currentSpell1[0]),
                 MenuItem.OpenWithValue("select_summoner_spell_2", Settings.currentSpell2[0]),
-                MenuItem.OpenWithValue("instant_chat_messages", Settings.chatMessagesEnabled
+                MenuItem.OpenOnOff("instant_chat_messages", Settings.chatMessagesEnabled
                     ? Strings.Get("enabled") + ", " + Settings.chatMessages.Count
-                    : Strings.Get("disabled")),
+                    : Strings.Get("disabled"), Settings.chatMessagesEnabled),
                 MenuItem.OnOff("enable_auto_accept", "enabled", "disabled", MainLogic.isAutoAcceptOn),
                 MenuItem.Open("nav_settings"),
                 MenuItem.Open("nav_arena"),

@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using LeagueAutoAccept.Terminal;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Screens
 {
     /// <summary>What one row of a menu shows. What it does is up to the <see cref="MenuHandler"/>.</summary>
     internal record MenuItem
     {
+        private const string Unselected = "Unselected";
         private const int LongestDelay = 9;
         private const int LongestChampionName = 15;
 
@@ -15,6 +18,8 @@ namespace LeagueAutoAccept.Screens
         public string Label { get; init; }
 
         public string Value { get; init; } = "";
+
+        public Style ValueStyle { get; init; } = Theme.Value;
 
         /// <summary>Room to keep for the value, so that the menu doesn't change width when it changes.</summary>
         public int ValueWidth { get; init; }
@@ -31,7 +36,18 @@ namespace LeagueAutoAccept.Screens
         /// <summary>An item that opens something and shows what is chosen there.</summary>
         public static MenuItem OpenWithValue(string labelKey, string value, params string[] descriptionKeys)
         {
-            return Open(labelKey, descriptionKeys) with { Value = value, ValueWidth = LongestChampionName };
+            return Open(labelKey, descriptionKeys) with
+            {
+                Value = value,
+                ValueStyle = value == Unselected ? Theme.Muted : Theme.Value,
+                ValueWidth = LongestChampionName
+            };
+        }
+
+        /// <summary>An item that opens the details of something that can be on or off.</summary>
+        public static MenuItem OpenOnOff(string labelKey, string value, bool isOn)
+        {
+            return OpenWithValue(labelKey, value) with { ValueStyle = Theme.OnOff(isOn) };
         }
 
         public static MenuItem Toggle(string labelKey, bool isOn, params string[] descriptionKeys)
@@ -46,6 +62,7 @@ namespace LeagueAutoAccept.Screens
                 Id = labelKey,
                 Label = Strings.Get(labelKey),
                 Value = Strings.Get(isOn ? onKey : offKey),
+                ValueStyle = Theme.OnOff(isOn),
                 ValueWidth = Math.Max(Strings.Get(onKey).Length, Strings.Get(offKey).Length),
                 DescriptionKeys = descriptionKeys
             };
@@ -71,6 +88,7 @@ namespace LeagueAutoAccept.Screens
                 Id = id,
                 Label = label,
                 Value = isSelected ? selected : "",
+                ValueStyle = Theme.On,
                 ValueWidth = selected.Length
             };
         }

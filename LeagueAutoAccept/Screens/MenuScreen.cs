@@ -84,17 +84,23 @@ namespace LeagueAutoAccept.Screens
             for (int i = 0; i < count; i++)
             {
                 MenuItem item = menu.Items[i];
-                DrawItem(grid, i, left, top + i, DottedRow.Format(item.Label, item.Value, width));
+                DottedRow.Draw(grid, left, top + i, width, item.Label, item.Value, Theme.Label(i == SelectedIndex), item.ValueStyle);
+                DrawPointer(grid, i, left, top + i);
             }
             return (left, width);
         }
 
-        protected void DrawItem(TextGrid grid, int index, int column, int row, string text)
+        protected void DrawButton(TextGrid grid, Menu menu, int index, int column, int row)
         {
-            grid.Write(column, row, text);
+            grid.Write(column, row, menu.Items[index].Label, Theme.Label(index == SelectedIndex));
+            DrawPointer(grid, index, column, row);
+        }
+
+        private void DrawPointer(TextGrid grid, int index, int column, int row)
+        {
             if (index == SelectedIndex)
             {
-                grid.Write(column - PointerWidth, row, Pointer);
+                grid.Write(column - PointerWidth, row, Pointer, Theme.Pointer);
             }
         }
     }

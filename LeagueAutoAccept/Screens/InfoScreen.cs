@@ -29,18 +29,24 @@ namespace LeagueAutoAccept.Screens
             var grid = new TextGrid(size);
             int center = grid.CenterRow;
 
-            grid.WriteCentered(center - 5, DottedRow.Format(Strings.Get("made_by"), "sweetriverfish"));
-            grid.WriteCentered(center - 4, DottedRow.Format(Strings.Get("version_label"), Updater.appVersion));
+            DrawRow(grid, center - 5, "made_by", "sweetriverfish");
+            DrawRow(grid, center - 4, "version_label", Updater.appVersion);
 
-            grid.WriteCentered(center - 2, Strings.Get("source_code"));
-            grid.WriteCentered(center - 1, " github.com/sweetriverfish/LeagueAutoAccept");
+            grid.WriteCentered(center - 2, Strings.Get("source_code"), Theme.Heading);
+            grid.WriteCentered(center - 1, " github.com/sweetriverfish/LeagueAutoAccept", Theme.Value);
 
-            grid.WriteCentered(center + 1, Strings.Get("contributors"));
+            grid.WriteCentered(center + 1, Strings.Get("contributors"), Theme.Heading);
             for (int i = 0; i < contributors.Length; i++)
             {
                 grid.WriteCentered(center + 2 + i, contributors[i]);
             }
             return grid;
+        }
+
+        private static void DrawRow(TextGrid grid, int row, string labelKey, string value)
+        {
+            int column = (grid.Size.Width - DottedRow.MinimumWidth) / 2;
+            DottedRow.Draw(grid, column, row, DottedRow.MinimumWidth, Strings.Get(labelKey), value, Style.Plain, Theme.Value);
         }
 
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)

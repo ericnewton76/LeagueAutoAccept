@@ -128,14 +128,14 @@ namespace LeagueAutoAccept.Screens
             var grid = new TextGrid(size);
             if (state == State.Failed)
             {
-                grid.WriteCentered(grid.CenterRow - 1, Strings.Get(source.FailedKey));
-                grid.WriteCentered(grid.CenterRow, Strings.Get("press_escape_to_return"));
+                grid.WriteCentered(grid.CenterRow - 1, Strings.Get(source.FailedKey), Theme.Error);
+                grid.WriteCentered(grid.CenterRow, Strings.Get("press_escape_to_return"), Theme.Muted);
                 return grid;
             }
 
             if (state == State.Loading)
             {
-                grid.WriteCentered(grid.CenterRow, loadingMessage);
+                grid.WriteCentered(grid.CenterRow, loadingMessage, Theme.Notice);
             }
             else
             {
@@ -146,13 +146,15 @@ namespace LeagueAutoAccept.Screens
             {
                 for (int i = 0; i < Heart.Length; i++)
                 {
-                    grid.Write(grid.CenterColumn - 6, grid.CenterRow - 5 + i, Heart[i]);
+                    grid.Write(grid.CenterColumn - 6, grid.CenterRow - 5 + i, Heart[i], Theme.Error);
                 }
             }
 
-            string search = Strings.Get("search_label") + filter;
-            grid.WriteCentered(size.Height - 1, search);
-            Caret = new ScreenPosition((size.Width - search.Length) / 2 + search.Length, size.Height - 1);
+            string label = Strings.Get("search_label");
+            int searchColumn = (size.Width - label.Length - filter.Length) / 2;
+            grid.Write(searchColumn, size.Height - 1, label, Theme.Muted);
+            grid.Write(searchColumn + label.Length, size.Height - 1, filter, Theme.Value);
+            Caret = new ScreenPosition(searchColumn + label.Length + filter.Length, size.Height - 1);
             return grid;
         }
 
@@ -253,18 +255,18 @@ namespace LeagueAutoAccept.Screens
                 int row = i % rowsPerColumn;
                 if (i == selected)
                 {
-                    grid.Write(column, row, Pointer);
+                    grid.Write(column, row, Pointer, Theme.Pointer);
                 }
-                grid.Write(column + PointerWidth, row, Fit(source.Name(shown[i]), columnWidth - PointerWidth - 1));
+                grid.Write(column + PointerWidth, row, Fit(source.Name(shown[i]), columnWidth - PointerWidth - 1), Theme.Label(i == selected));
             }
 
             if (firstColumn > 0)
             {
-                grid.Write(0, grid.Size.Height - 1, "<<");
+                grid.Write(0, grid.Size.Height - 1, "<<", Theme.Pointer);
             }
             if (firstColumn + visibleColumns < columns)
             {
-                grid.Write(grid.Size.Width - 3, grid.Size.Height - 1, ">>");
+                grid.Write(grid.Size.Width - 3, grid.Size.Height - 1, ">>", Theme.Pointer);
             }
         }
 

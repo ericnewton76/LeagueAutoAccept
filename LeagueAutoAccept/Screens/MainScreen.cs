@@ -26,7 +26,7 @@ namespace LeagueAutoAccept.Screens
         {
             for (int i = 0; i < Logo.Length; i++)
             {
-                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i]);
+                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i], Theme.Logo);
             }
 
             int rowCount = menu.Items.Count - MainMenu.ButtonCount;
@@ -37,10 +37,10 @@ namespace LeagueAutoAccept.Screens
             int[] columns = { left, (grid.Size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawItem(grid, rowCount + i, columns[i], grid.CenterRow + rowCount, labels[i]);
+                DrawButton(grid, menu, rowCount + i, columns[i], grid.CenterRow + rowCount);
             }
 
-            grid.Write(0, grid.Size.Height - 1, "v" + Updater.appVersion);
+            grid.Write(0, grid.Size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
         }
     }
 }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LeagueAutoAccept.Terminal;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Screens
 {
@@ -14,6 +16,20 @@ namespace LeagueAutoAccept.Screens
 
         public static string Format(string label, string value, int width = MinimumWidth)
         {
+            var (dots, shownValue) = Layout(label, value, width);
+            return label + dots + shownValue;
+        }
+
+        public static void Draw(TextGrid grid, int column, int row, int width, string label, string value, Style labelStyle, Style valueStyle)
+        {
+            var (dots, shownValue) = Layout(label, value, width);
+            grid.Write(column, row, label, labelStyle);
+            grid.Write(column + label.Length, row, dots, Theme.Muted);
+            grid.Write(column + label.Length + dots.Length, row, shownValue, valueStyle);
+        }
+
+        private static (string Dots, string Value) Layout(string label, string value, int width)
+        {
             int room = Math.Max(1, width - label.Length - Separator);
             if (value.Length > room)
             {
@@ -21,7 +37,7 @@ namespace LeagueAutoAccept.Screens
             }
 
             int dots = Math.Max(2, width - label.Length - value.Length - 2);
-            return label + " " + new string('.', dots) + " " + value;
+            return (" " + new string('.', dots) + " ", value);
         }
 
         /// <summary>The width at which every label and the room kept for its value fit.</summary>

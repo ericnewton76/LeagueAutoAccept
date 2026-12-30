@@ -20,7 +20,7 @@ namespace LeagueAutoAccept.Screens
         public IRenderable Render(Size size)
         {
             var grid = new TextGrid(size);
-            grid.WriteCentered(grid.CenterRow, Strings.Get(key));
+            grid.WriteCentered(grid.CenterRow, Strings.Get(key), Theme.Notice);
             return grid;
         }
 
