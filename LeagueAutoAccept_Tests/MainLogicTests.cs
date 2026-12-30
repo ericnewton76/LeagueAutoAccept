@@ -420,6 +420,27 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
+        [InlineData(false, 1)]
+        [InlineData(true, 0)]
+        public void WhenThePickHoverDelayIsNever_ThenNothingIsHoveredUntilPlanningIsOver(bool isNever, int hoversInPlanning)
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.InstantHover.Value = false;
+            settings.PickHoverDelaySeconds.Value = 0;
+            if (isNever)
+            {
+                settings.PickHoverDelaySeconds.Choose("never");
+            }
+            league.ChampSelectPhase = "PLANNING";
+            Poll(2);
+            Assert.Equal(hoversInPlanning, league.Actions.Count);
+
+            league.ChampSelectPhase = "BAN_PICK";
+            Poll(2);
+            Assert.Equal(new[] { "hover 7 233" }, league.Actions);
+        }
+
+        [Theory]
         [InlineData("CLASSIC", 4UL, 11UL)]
         [InlineData("ARAM", 4UL, 0UL)] // there is no Smite
         public void WhenSpellsAreChosen_ThenTheOnesOfTheGameModeAreSet(string gameMode, ulong spell1, ulong spell2)

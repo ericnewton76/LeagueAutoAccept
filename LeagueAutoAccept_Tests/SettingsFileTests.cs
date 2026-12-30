@@ -147,31 +147,33 @@ namespace LeagueAutoAccept_Tests
         [InlineData(999999999, 999999)]
         public void WhenADelayWasSavedInMilliseconds_ThenItIsRoundedUpToSeconds(int milliseconds, int seconds)
         {
-            SettingsData data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}} }""", out bool isComplete);
+            SettingsData data = SettingsFile.Parse($$"""{ "banHoverDelay": {{milliseconds}} }""", out bool isComplete);
             Assert.True(isComplete);
-            Assert.Equal(seconds, data.PickHoverDelaySeconds.Value);
-            Assert.Equal(seconds, TextSettings.Parse("pickStartHoverDelay:" + milliseconds).PickHoverDelaySeconds.Value);
+            Assert.Equal(seconds, data.BanHoverDelaySeconds.Value);
+            Assert.Equal(seconds, TextSettings.Parse("banStartHoverDelay:" + milliseconds).BanHoverDelaySeconds.Value);
 
             // The new name wins
-            data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}}, "pickHoverDelaySeconds": 4 }""", out _);
-            Assert.Equal(4, data.PickHoverDelaySeconds.Value);
+            data = SettingsFile.Parse($$"""{ "banHoverDelay": {{milliseconds}}, "banHoverDelaySeconds": 4 }""", out _);
+            Assert.Equal(4, data.BanHoverDelaySeconds.Value);
         }
 
         [Theory]
-        [InlineData("""{ "pickLockDelayStartSeconds": 999999 }""")]
-        [InlineData("""{ "pickLockDelayStart": 999999999 }""")]
-        [InlineData("""{ "pickLockDelayStartSeconds": -1 }""")]
-        public void WhenALockDelayWasSavedAsNever_ThenItIsStillNever(string json)
+        [InlineData("""{ "pickLockDelayStartSeconds": 999999, "pickHoverDelaySeconds": 999999 }""")]
+        [InlineData("""{ "pickLockDelayStart": 999999999, "pickHoverDelay": 999999999 }""")]
+        [InlineData("""{ "pickLockDelayStartSeconds": -1, "pickHoverDelaySeconds": -1 }""")]
+        public void WhenADelayWasSavedAsNever_ThenItIsStillNever(string json)
         {
-            Assert.True(SettingsFile.Parse(json, out _).PickLockDelayStartSeconds.Is("never"));
+            SettingsData data = SettingsFile.Parse(json, out _);
+            Assert.True(data.PickLockDelayStartSeconds.Is("never"));
+            Assert.True(data.PickHoverDelaySeconds.Is("never"));
             Assert.True(TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Is("never"));
         }
 
         [Fact]
         public void WhenASavedDelayIsOutOfRange_ThenTheNearestAllowedOneIsUsed()
         {
-            SettingsData data = SettingsFile.Parse("""{ "acceptDelaySeconds": 60, "pickHoverDelaySeconds": -5 }""", out _);
-            Assert.Equal((10, 0), (data.AcceptDelaySeconds.Value, data.PickHoverDelaySeconds.Value));
+            SettingsData data = SettingsFile.Parse("""{ "acceptDelaySeconds": 60, "banHoverDelaySeconds": -5 }""", out _);
+            Assert.Equal((10, 0), (data.AcceptDelaySeconds.Value, data.BanHoverDelaySeconds.Value));
         }
 
         [Theory]

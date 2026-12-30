@@ -79,7 +79,7 @@ namespace LeagueAutoAccept
         public string Language;
 
         public readonly IntSetting AcceptDelaySeconds = new(0, MaxAcceptDelaySeconds, 7);
-        public readonly IntSetting PickHoverDelaySeconds = new(0, MaxDelaySeconds, 10);
+        public readonly IntSetting PickHoverDelaySeconds = new(0, MaxDelaySeconds, 10, new SpecialValue(-1, "never"));
         public readonly IntSetting PickLockDelayStartSeconds = new(0, MaxDelaySeconds, -1, new SpecialValue(-1, "never"));
         public readonly IntSetting PickLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
         public readonly IntSetting BanHoverDelaySeconds = new(0, MaxDelaySeconds, 2);
@@ -96,7 +96,7 @@ namespace LeagueAutoAccept
         /// <summary>For settings saved when the longest delay was used to mean never.</summary>
         public void ConvertOldNever()
         {
-            foreach (IntSetting delay in new[] { PickLockDelayStartSeconds, BanLockDelayStartSeconds })
+            foreach (IntSetting delay in new[] { PickHoverDelaySeconds, PickLockDelayStartSeconds, BanLockDelayStartSeconds })
             {
                 if (delay.Value == MaxDelaySeconds)
                 {

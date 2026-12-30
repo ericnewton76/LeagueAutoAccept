@@ -598,7 +598,9 @@ namespace LeagueAutoAccept
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return (currentTime - Settings.Current.PickHoverDelaySeconds.Value * 1000L) >= champSelectStart
+            IntSetting delay = Settings.Current.PickHoverDelaySeconds;
+            bool isDelayOver = delay.Is("never") == false && currentTime - delay.Value * 1000L >= champSelectStart;
+            return isDelayOver
                    || champSelectPhase != "PLANNING"
                    || Settings.Current.InstantHover.Value;
         }

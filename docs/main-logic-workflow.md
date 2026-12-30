@@ -130,7 +130,7 @@ flowchart TD
     N -- "no" --> P["Lock in when the lock delay allows"]
 ```
 
-It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed.
+It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed. If that is Never, nothing is hovered during `PLANNING`.
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
