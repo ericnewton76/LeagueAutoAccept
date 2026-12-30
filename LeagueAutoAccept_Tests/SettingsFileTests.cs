@@ -109,7 +109,6 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("Kai'Sa", saved);
             Assert.Equal("Support runes", loaded.SupportPicks[2].Runes.Name);
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
-            Assert.False(File.Exists(SettingsFile.BeforeRolesPath));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
             Assert.True(loaded.InstaLock);
             Assert.Equal(data.MaxQueueTime, loaded.MaxQueueTime);
@@ -119,7 +118,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenOneValueIsWrong_ThenOnlyThatSettingIsLostAndTheFileIsCopied()
         {
-            const string Json = """{ "instaLock": "maybe", "instaBan": true, "pickHoverDelay": 1.5, "ban": { "name": "Teemo", "id": "17" }, "new": 1, }""";
+            const string Json = """{ "instaLock": "maybe", "instaBan": true, "pickHoverDelay": 1.5, "topBans": [{ "name": "Teemo", "id": "17" }], "new": 1, }""";
             File.WriteAllText(SettingsFile.FilePath, Json);
 
             SettingsData data = SettingsFile.Load();
@@ -147,11 +146,10 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheFileHasNulls_ThenTheAppStillGetsUsableValues()
         {
             SettingsData data = SettingsFile.Parse(
-                """{ "ban": null, "topBans": [null, { "name": null }, { "name": "Teemo", "id": "17" }], "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
-                out _, out bool hasOldPicks);
+                """{ "topBans": [null, { "name": null }, { "name": "Teemo", "id": "17" }], "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
+                out _);
 
             Assert.Equal("Unselected", data.TopBans[0].Name);
-            Assert.False(hasOldPicks);
             Assert.All(RolePicks.Roles, role => Assert.Equal((3, 2), (data.PicksFor(role).Count, data.BansFor(role).Count)));
             Assert.All(data.TopBans, ban => Assert.Equal("Unselected", ban.Name));
             Assert.Equal("Unselected", data.TopPicks[1].Runes.Name);
@@ -167,7 +165,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenSmiteIsSavedForAnotherRole_ThenOnlyJunglersKeepIt()
         {
             const string Picks = """[{ "spell1": { "name": "Smite", "id": "11" }, "spell2": { "name": "Flash", "id": "4" } }]""";
-            SettingsData data = SettingsFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _, out _);
+            SettingsData data = SettingsFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _);
 
             foreach (Role role in new[] { Role.Top, Role.Jungle })
             {
@@ -176,40 +174,17 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        [Fact]
-        public void WhenTheFileIsFromBeforeThereWereRoles_ThenThePrimaryPicksAreForEveryRoleAndTheFileIsCopied()
-        {
-            const string Json = """
-                {
-                  "primaryChampion": { "name": "Briar", "id": "233" }, "primaryRunes": { "name": "Lethal", "id": "5" },
-                  "primaryBackupChampion": { "name": "Viego", "id": "234" }, "secondaryChampion": { "name": "Ahri", "id": "103" },
-                  "spell1": { "name": "Flash", "id": "4" }, "ban": { "name": "Teemo", "id": "17" }
-                }
-                """;
-            File.WriteAllText(SettingsFile.FilePath, Json);
-
-            SettingsData data = SettingsFile.Load();
-
-            Assert.Equal(new[] { "Briar", "Viego", "Unselected" }, data.TopPicks.Select(pick => pick.Champion.Name));
-            Assert.Equal("Lethal", data.TopPicks[0].Runes.Name);
-            Assert.All(RolePicks.Roles, role => Assert.Equal(("Briar", "Flash"), (data.PicksFor(role)[0].Champion.Name, data.PicksFor(role)[2].Spell1.Name)));
-            Assert.Equal("Teemo", data.TopBans[0].Name);
-            Assert.Equal(Json, File.ReadAllText(SettingsFile.BeforeRolesPath));
-
-            SettingsFile.Save(data);
-            Assert.Equal("Briar", SettingsFile.Load().TopPicks[0].Champion.Name);
-            Assert.False(File.Exists(SettingsFile.BrokenPath));
-        }
-
         [Theory]
         [InlineData(0)]
         [InlineData(1)]
-        public void WhenOnlyATextFileExists_ThenItIsImportedOnceAndKept(int index)
+        public void WhenOnlyATextFileExists_ThenItIsImportedOnceWithoutPicksAndBansAndKept(int index)
         {
-            string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True";
+            string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5";
             File.WriteAllText(SettingsFile.TextPaths[index], text);
 
-            Assert.Equal("Briar", SettingsFile.Load().TopPicks[0].Champion.Name);
+            SettingsData data = SettingsFile.Load();
+            Assert.Equal(5, data.MaxQueueTime);
+            Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
             Assert.True(File.Exists(SettingsFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsFile.TextPaths[index]));
 
@@ -229,7 +204,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenTheOldFormatIsParsed_ThenEverySettingIsRead()
+        public void WhenTheOldFormatIsParsed_ThenEverythingExceptPicksAndBansIsRead()
         {
             string[] choices =
             {
@@ -255,12 +230,11 @@ namespace LeagueAutoAccept_Tests
 
             SettingsData data = TextSettings.Parse(text);
 
-            Choice[] read =
+            Assert.All(RolePicks.Roles, role =>
             {
-                data.TopPicks[0].Champion, data.TopPicks[0].Runes, data.TopPicks[1].Champion, data.TopPicks[1].Runes,
-                data.TopBans[0], data.TopBans[1], data.TopPicks[0].Spell1, data.TopPicks[1].Spell2
-            };
-            Assert.Equal(new[] { 0, 1, 2, 3, 8, 9, 10, 11 }.Select(i => $"n{i} {i + 1}"), read.Select(choice => $"{choice.Name} {choice.Id}"));
+                Assert.Equivalent(RolePicks.CreateDefault(role), data.PicksFor(role), strict: true);
+                Assert.Equivalent(RolePicks.CreateBans(), data.BansFor(role), strict: true);
+            });
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
             // The old format is from before there were roles
             Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(bool) && field.Name != nameof(SettingsData.ShowEveryRole)),
@@ -275,12 +249,12 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenAnOldNameHasColonsOrCommas_ThenItIsNotCutOff()
+        public void WhenAnOldRunePageHasColonsOrCommas_ThenTheSettingsAroundItAreStillRead()
         {
-            SettingsData data = TextSettings.Parse("champName:Briar,champRuneName:Moba: lethal, fast,champRuneId:5");
+            SettingsData data = TextSettings.Parse("language:pt-BR,champRuneName:Moba: lethal, fast,champRuneId:5,instaLock:True");
 
-            Assert.Equal("Moba: lethal, fast", data.TopPicks[0].Runes.Name);
-            Assert.Equal("5", data.TopPicks[0].Runes.Id);
+            Assert.Equal("pt-BR", data.Language);
+            Assert.True(data.InstaLock);
         }
 
         [Fact]

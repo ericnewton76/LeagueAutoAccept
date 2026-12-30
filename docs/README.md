@@ -2,6 +2,7 @@
 
 - [MainLogic workflow](main-logic-workflow.md): how the app accepts the queue, picks, bans and sends chat messages
 - [Coding](coding.md): conventions for code and tests
+- [Building a release](releasing.md): how to version, build, check and publish the exe
 
 ## Viewing these docs
 

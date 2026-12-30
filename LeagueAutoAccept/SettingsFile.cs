@@ -41,9 +41,6 @@ namespace LeagueAutoAccept
         /// <summary>A copy of a settings file that couldn't be read, because the next save replaces it.</summary>
         internal static string BrokenPath => FilePath + ".broken";
 
-        /// <summary>A copy of the settings file from before there were picks for each role.</summary>
-        internal static string BeforeRolesPath => FilePath + ".before-roles";
-
         private static string TemporaryPath => FilePath + ".tmp";
 
         // The second one is how older versions misspelled it
@@ -107,7 +104,7 @@ namespace LeagueAutoAccept
             lock (Lock)
             {
                 IEnumerable<string> textPaths = FilePath == DefaultPath ? TextPaths : Enumerable.Empty<string>();
-                foreach (string path in textPaths.Append(FilePath).Append(BrokenPath).Append(BeforeRolesPath).Append(TemporaryPath))
+                foreach (string path in textPaths.Append(FilePath).Append(BrokenPath).Append(TemporaryPath))
                 {
                     File.Delete(path);
                 }
@@ -117,12 +114,7 @@ namespace LeagueAutoAccept
         private static SettingsData Read()
         {
             string json = File.ReadAllText(FilePath);
-            SettingsData data = Parse(json, out bool isComplete, out bool hasOldPicks);
-            if (hasOldPicks)
-            {
-                Log.Info("The picks are imported from before there were roles. The file is copied to {0}.", BeforeRolesPath);
-                File.Copy(FilePath, BeforeRolesPath, overwrite: true);
-            }
+            SettingsData data = Parse(json, out bool isComplete);
             if (isComplete == false)
             {
                 Log.Warn("Some settings couldn't be read. The file is copied to {0}.", BrokenPath);
@@ -132,12 +124,10 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>Reads each setting on its own, so that a bad value only loses that setting.</summary>
-        /// <param name="hasOldPicks">Whether the picks are from before there were picks for each role.</param>
-        internal static SettingsData Parse(string json, out bool isComplete, out bool hasOldPicks)
+        internal static SettingsData Parse(string json, out bool isComplete)
         {
             var data = new SettingsData();
             isComplete = true;
-            hasOldPicks = false;
             try
             {
                 using var document = JsonDocument.Parse(json, new JsonDocumentOptions
@@ -151,25 +141,6 @@ namespace LeagueAutoAccept
                 }
 
                 isComplete = ReadFields(document.RootElement, data);
-                // The old picks and bans are copied into these, so they must be complete
-                RemoveNulls(data);
-
-                // Every version with roles writes the picks of all roles
-                if (document.RootElement.TryGetProperty("primaryChampion", out _) && document.RootElement.TryGetProperty("junglePicks", out _) == false)
-                {
-                    hasOldPicks = true;
-                    var oldPicks = new OldPicks();
-                    isComplete &= ReadFields(document.RootElement, oldPicks);
-                    oldPicks.CopyTo(data);
-                }
-
-                // Every version with bans for each role writes the ones of all roles
-                if (document.RootElement.TryGetProperty("jungleBans", out _) == false)
-                {
-                    var oldBans = new OldBans();
-                    isComplete &= ReadFields(document.RootElement, oldBans);
-                    oldBans.CopyTo(data);
-                }
             }
             catch (JsonException ex)
             {
@@ -281,7 +252,6 @@ namespace LeagueAutoAccept
             }
 
             SettingsData data = TextSettings.Parse(File.ReadAllText(path));
-            RemoveSmiteOutsideJungle(data);
             try
             {
                 // The text file stays, so that an older version of the app still works

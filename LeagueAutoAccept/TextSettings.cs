@@ -5,45 +5,39 @@ using System.Text;
 
 namespace LeagueAutoAccept
 {
-    /// <summary>Reads the "key:value,key:value" settings of versions up to 3.7.</summary>
+    /// <summary>
+    /// Reads the "key:value,key:value" settings of versions up to 3.7, except the champions, bans, runes and spells.
+    /// Those don't say which role they are for, so they have no place in the settings of today.
+    /// </summary>
     internal static class TextSettings
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
+        // Not imported, but without their keys they would become part of the value before them
+        private static readonly string[] IgnoredKeys = new[] { "autoAcceptOn" }
+            .Concat(new[]
+            {
+                "champ", "champRune", "champBackup", "champBackupRune", "secondaryChamp", "secondaryChampRune",
+                "secondaryBackupChamp", "secondaryBackupChampRune", "spell1", "spell2", "ban", "backupBan"
+            }.SelectMany(prefix => new[] { prefix + "Name", prefix + "Id" }))
+            .ToArray();
 
-        private static readonly Dictionary<string, Action<OldPicks, string>> PickSetters = CreatePickSetters();
-        private static readonly Dictionary<string, Action<OldBans, string>> BanSetters = CreateBanSetters();
+        private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
 
         public static SettingsData Parse(string text)
         {
             var data = new SettingsData();
-            var oldPicks = new OldPicks();
-            var oldBans = new OldBans();
             foreach (var (key, value) in Split(text))
             {
                 try
                 {
-                    if (PickSetters.TryGetValue(key, out var setPick))
-                    {
-                        setPick(oldPicks, value);
-                    }
-                    else if (BanSetters.TryGetValue(key, out var setBan))
-                    {
-                        setBan(oldBans, value);
-                    }
-                    else
-                    {
-                        Setters[key](data, value);
-                    }
+                    Setters[key](data, value);
                 }
                 catch (Exception ex) when (ex is FormatException || ex is OverflowException)
                 {
                     Log.Warn(ex, "Failed to import the setting {0}, using its default.", key);
                 }
             }
-            oldPicks.CopyTo(data);
-            oldBans.CopyTo(data);
             return data;
         }
 
@@ -54,7 +48,7 @@ namespace LeagueAutoAccept
             foreach (string part in text.Split(','))
             {
                 int colon = part.IndexOf(':');
-                if (colon >= 0 && IsKey(part.Substring(0, colon)))
+                if (colon >= 0 && Setters.ContainsKey(part.Substring(0, colon)))
                 {
                     settings.Add((part.Substring(0, colon), part.Substring(colon + 1)));
                 }
@@ -66,16 +60,12 @@ namespace LeagueAutoAccept
             return settings;
         }
 
-        private static bool IsKey(string text) => Setters.ContainsKey(text) || PickSetters.ContainsKey(text) || BanSetters.ContainsKey(text);
-
         private static Dictionary<string, Action<SettingsData, string>> CreateSetters()
         {
             var setters = new Dictionary<string, Action<SettingsData, string>>
             {
                 ["arenaBravery"] = (data, value) => data.Bravery = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite = bool.Parse(value),
-                // No longer a setting, but without its key it would become part of the value before it
-                ["autoAcceptOn"] = (_, _) => { },
                 ["preloadData"] = (data, value) => data.PreloadData = bool.Parse(value),
                 ["instaLock"] = (data, value) => data.InstaLock = bool.Parse(value),
                 ["instaBan"] = (data, value) => data.InstaBan = bool.Parse(value),
@@ -100,39 +90,14 @@ namespace LeagueAutoAccept
             for (int i = 0; i < SettingsData.CrowdFavouriteCount; i++)
             {
                 int index = i;
-                AddChoice(setters, $"arenaCrowdFavourite{i + 1}", data => data.CrowdFavourites[index], idKey: $"arenaCrowdFavourite{i + 1}ChampId");
+                setters[$"arenaCrowdFavourite{i + 1}Name"] = (data, value) => data.CrowdFavourites[index].Name = value;
+                setters[$"arenaCrowdFavourite{i + 1}ChampId"] = (data, value) => data.CrowdFavourites[index].Id = value;
+            }
+            foreach (string key in IgnoredKeys)
+            {
+                setters[key] = (_, _) => { };
             }
             return setters;
-        }
-
-        private static Dictionary<string, Action<OldBans, string>> CreateBanSetters()
-        {
-            var setters = new Dictionary<string, Action<OldBans, string>>();
-            AddChoice(setters, "ban", bans => bans.Ban);
-            AddChoice(setters, "backupBan", bans => bans.BackupBan);
-            return setters;
-        }
-
-        private static Dictionary<string, Action<OldPicks, string>> CreatePickSetters()
-        {
-            var setters = new Dictionary<string, Action<OldPicks, string>>();
-            AddChoice(setters, "champ", picks => picks.PrimaryChampion);
-            AddChoice(setters, "champRune", picks => picks.PrimaryRunes);
-            AddChoice(setters, "champBackup", picks => picks.PrimaryBackupChampion);
-            AddChoice(setters, "champBackupRune", picks => picks.PrimaryBackupRunes);
-            AddChoice(setters, "secondaryChamp", picks => picks.SecondaryChampion);
-            AddChoice(setters, "secondaryChampRune", picks => picks.SecondaryRunes);
-            AddChoice(setters, "secondaryBackupChamp", picks => picks.SecondaryBackupChampion);
-            AddChoice(setters, "secondaryBackupChampRune", picks => picks.SecondaryBackupRunes);
-            AddChoice(setters, "spell1", picks => picks.Spell1);
-            AddChoice(setters, "spell2", picks => picks.Spell2);
-            return setters;
-        }
-
-        private static void AddChoice<T>(Dictionary<string, Action<T, string>> setters, string prefix, Func<T, Choice> choice, string idKey = null)
-        {
-            setters[prefix + "Name"] = (data, value) => choice(data).Name = value;
-            setters[idKey ?? prefix + "Id"] = (data, value) => choice(data).Id = value;
         }
     }
 }

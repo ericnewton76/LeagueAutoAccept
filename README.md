@@ -45,7 +45,7 @@ Debug builds of a git branch other than `main` have their own settings file in `
 | `feature/role-picks` | `4.0-role-picks.1` |
 | a commit with the tag `v4.0.0` | `4.0` |
 
-To release 4.0, tag the last commit of `release/4.0` with `v4.0.0`, build it, and merge the branch into `main`.
+See [Building a release](docs/releasing.md) for how to release a version.
 
 ## License
 Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

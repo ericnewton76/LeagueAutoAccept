@@ -30,18 +30,51 @@ namespace LeagueAutoAccept
         public static long currentSummonerId = 0;
         public static string currentChatId = "";
 
+        // Goes up when the data is forgotten, so that a load that started before that can tell
+        private static readonly object generationLock = new();
+        private static int generation;
+
         /// <summary>Forgets everything that came from League, because another account may log in next.</summary>
         public static void clear()
         {
-            // New lists, because the UI thread may be reading the old ones
-            champsSorted = new List<itemList>();
-            runesList = new List<itemList>();
-            spellsSorted = new List<spellList>();
-            currentSummonerId = 0;
+            lock (generationLock)
+            {
+                generation++;
+                // New lists, because the UI thread may be reading the old ones
+                champsSorted = new List<itemList>();
+                runesList = new List<itemList>();
+                spellsSorted = new List<spellList>();
+                currentSummonerId = 0;
+            }
+        }
+
+        private static int currentGeneration()
+        {
+            lock (generationLock)
+            {
+                return generation;
+            }
+        }
+
+        /// <summary>Stores what was loaded, unless the data was forgotten since the load started.</summary>
+        /// <returns>Whether it was stored.</returns>
+        private static bool store(int loadGeneration, Action change)
+        {
+            lock (generationLock)
+            {
+                if (generation != loadGeneration)
+                {
+                    Log.Info("League closed during a load, so the result is discarded.");
+                    return false;
+                }
+                change();
+                return true;
+            }
         }
 
         public static bool loadSummonerId(IStatusDisplay status)
         {
+            int loadGeneration = currentGeneration();
             Log.Debug("currentSummonerId={0}", currentSummonerId);
             if (currentSummonerId == 0)
             {
@@ -56,26 +89,30 @@ namespace LeagueAutoAccept
                     Log.Warn("Failed to load summoner id. statusCode={0}", currentSummoner.Status);
                     return false;
                 }
-                currentSummonerId = currentSummoner.Value.SummonerId;
+                return store(loadGeneration, () => currentSummonerId = currentSummoner.Value.SummonerId);
             }
             return true;
         }
 
         public static bool loadPlayerChatId()
         {
+            int loadGeneration = currentGeneration();
             var chatProfileResp = LeagueClients.Current.GetChatProfile();
             if (chatProfileResp.IsSuccess == false)
             {
                 Log.Warn("Failed to load player chat id. statusCode={0}", chatProfileResp.Status);
                 return false;
             }
-            currentChatId = chatProfileResp.Value.Id;
-            currentSummonerId = chatProfileResp.Value.SummonerId;
-            return true;
+            return store(loadGeneration, () =>
+            {
+                currentChatId = chatProfileResp.Value.Id;
+                currentSummonerId = chatProfileResp.Value.SummonerId;
+            });
         }
 
         public static bool loadChampionsList(IStatusDisplay status)
         {
+            int loadGeneration = currentGeneration();
             Log.Debug("champsSorted.Count={0}", champsSorted?.Count);
             if (!champsSorted.Any())
             {
@@ -109,7 +146,7 @@ namespace LeagueAutoAccept
                     .OrderBy(x => x.name)
                     .ToList();
 
-                champsSorted = champs;
+                return store(loadGeneration, () => champsSorted = champs);
             }
 
             return true;
@@ -117,6 +154,7 @@ namespace LeagueAutoAccept
 
         public static bool loadRunesList(IStatusDisplay status)
         {
+            int loadGeneration = currentGeneration();
             Log.Debug("runesList.Count={0}", runesList?.Count);
             if (!runesList.Any())
             {
@@ -142,10 +180,11 @@ namespace LeagueAutoAccept
                 var userPages = runesResp.Value.Where(x => x.IsEditable && x.IsTemporary == false && RecommendedRunes.IsOwnPage(x) == false).ToList();
                 Log.Info("Rune pages: {0}, made by the user: {1}", runesResp.Value.Length, userPages.Count);
 
-                runesList = userPages
+                var pages = userPages
                     .Where(x => x.IsValid == true)
                     .Select(x => new itemList() { name = (string)x.Name, id = x.Id.ToStringInvariant(), free = true })
                     .ToList();
+                return store(loadGeneration, () => runesList = pages);
             }
 
             return true;
@@ -153,6 +192,7 @@ namespace LeagueAutoAccept
 
         public static bool loadSpellsList(IStatusDisplay status)
         {
+            int loadGeneration = currentGeneration();
             Log.Debug("spellsSorted.Count={0}", spellsSorted?.Count);
             if (!spellsSorted.Any())
             {
@@ -206,7 +246,7 @@ namespace LeagueAutoAccept
                     if (spell.gameModes.Count == 0)
                         spellsTmp.Remove(spell);
                 }
-                spellsSorted = spellsTmp;
+                return store(loadGeneration, () => spellsSorted = spellsTmp);
             }
             return true;
         }

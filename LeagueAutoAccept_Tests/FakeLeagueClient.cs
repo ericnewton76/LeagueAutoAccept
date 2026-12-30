@@ -28,6 +28,9 @@ namespace LeagueAutoAccept_Tests
         /// <summary>Makes every query fail, as when League closes.</summary>
         public bool IsClosed { get; set; }
 
+        /// <summary>Runs while League answers a query, for what happens at the same time on another thread.</summary>
+        public Action DuringQuery { get; set; }
+
         public string Phase { get; set; } = "ChampSelect";
         public string GameMode { get; set; } = "CLASSIC";
         public int QueueId { get; set; } = 420;
@@ -88,6 +91,7 @@ namespace LeagueAutoAccept_Tests
 
         private ClientResult<T> Answer<T>(T value) where T : class
         {
+            DuringQuery?.Invoke();
             return IsClosed || value == null
                 ? new ClientResult<T>(false, HttpStatusCode.NotFound, null)
                 : new ClientResult<T>(true, HttpStatusCode.OK, value);

@@ -145,6 +145,43 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
+        [InlineData("champions", 1)]
+        [InlineData("champions", 2)]
+        [InlineData("runes", 1)]
+        [InlineData("runes", 2)]
+        [InlineData("spells", 1)]
+        [InlineData("chat", 1)]
+        public void WhenLeagueClosesDuringALoad_ThenTheAnswerIsDiscarded(string list, int closesDuringQuery)
+        {
+            var lifecycle = new ClientLifecycle(new FakeServer().Connect());
+            string chatId = Data.currentChatId;
+            int queries = 0;
+            league.DuringQuery = () =>
+            {
+                queries++;
+                if (queries == closesDuringQuery)
+                {
+                    lifecycle.Closed();
+                }
+            };
+
+            bool isLoaded = list switch
+            {
+                "champions" => Data.loadChampionsList(AppStatus.None),
+                "runes" => Data.loadRunesList(AppStatus.None),
+                "spells" => Data.loadSpellsList(AppStatus.None),
+                _ => Data.loadPlayerChatId()
+            };
+
+            Assert.False(isLoaded);
+            Assert.Empty(Data.champsSorted);
+            Assert.Empty(Data.runesList);
+            Assert.Empty(Data.spellsSorted);
+            Assert.Equal(0, Data.currentSummonerId);
+            Assert.Equal(chatId, Data.currentChatId);
+        }
+
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void WhenLeagueRestarts_ThenAPauseStaysAsItWas(bool isPaused)
