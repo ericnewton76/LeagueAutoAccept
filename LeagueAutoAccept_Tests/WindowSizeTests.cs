@@ -112,7 +112,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits()
         {
-            foreach (MenuScreen menu in new[] { Menus.Spells(new ChampionPick(), Role.Jungle), Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
+            foreach (MenuScreen menu in new MenuScreen[] { new SpellsScreen(new ChampionPick(), Role.Jungle), new SettingsScreen(), new DelaysScreen(), new ArenaScreen(), new LanguagesScreen() })
             {
                 var grid = new GridConsole(Minimum.Width, Minimum.Height);
                 var host = new ScreenHost(menu, () => Minimum);
@@ -127,7 +127,7 @@ namespace LeagueAutoAccept_Tests
 
                     // Compared as words, because the lines are wrapped
                     string shown = Words(string.Join(' ', grid.Lines));
-                    MenuItem item = menu.Items[Math.Min(i, menu.Items.Count - 1)];
+                    MenuItem item = menu.Menu.Items[Math.Min(i, menu.Menu.Items.Count - 1)];
                     Assert.Contains(Words(string.Join(' ', item.DescriptionKeys.Select(Strings.Get))), shown);
 
                     ui.Post(() => host.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false)));
@@ -141,14 +141,13 @@ namespace LeagueAutoAccept_Tests
         {
             // As many items as fit
             MenuItem[] items = Enumerable.Range(0, Minimum.Height - 4)
-                .Select(i => MenuItem.Toggle("Item" + i, true, "Description" + i))
+                .Select(i => new MenuItem("Item" + i, "Description" + i))
                 .ToArray();
-            var menu = new MenuScreen(new TestMenu(new Menu
+            var menu = new TestScreen(new MenuHandler(items)
             {
-                Items = items,
                 RowsAboveCenter = 3,
                 KeysExplanationPanel = ["Test key 1", "Test key 2"]
-            }));
+            });
             for (int i = 0; i < items.Length; i++)
             {
                 string[] lines = Draw(menu, Minimum.Width, Minimum.Height);
@@ -158,10 +157,7 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        private sealed class TestMenu(Menu menu) : MenuHandler
-        {
-            public override Menu CreateMenu() => menu;
-        }
+        private sealed class TestScreen(MenuHandler menu) : MenuScreen(menu);
 
         private static string Words(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 

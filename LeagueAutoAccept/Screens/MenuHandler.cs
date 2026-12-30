@@ -1,33 +1,195 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using LeagueAutoAccept.Terminal;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Screens
 {
-    /// <summary>Creates a menu, and defines what its items do.</summary>
-    internal abstract class MenuHandler
+    /// <summary>
+    /// Keeps the items of a menu and governs how they look, draws them as a vertical list with the selected item's
+    /// description below it, and passes the keys on to the actions of the screen.
+    /// </summary>
+    internal class MenuHandler
     {
+        protected const string Pointer = "->";
+        protected const int PointerWidth = 3;
+
+        private const string Unselected = "Unselected";
+        private const int LongestDelay = 8;
+        private const int LongestChampionName = 15;
+        private const int MinimumRowWidth = 44;
+        private const string KeysSeparator = " · ";
+
+        private readonly Dictionary<string, MenuItem> itemsById;
+
+        public MenuHandler(params MenuItem[] items)
+        {
+            Items = items;
+            itemsById = items.ToDictionary(item => item.Id);
+        }
+
+        public IReadOnlyList<MenuItem> Items { get; }
+
+        public MenuItem this[string id] => itemsById[id];
+
+        /// <summary>How far above the middle of the window the first item goes.</summary>
+        public int RowsAboveCenter { get; init; }
+
         /// <summary>
-        /// Called for every draw and key press, so the menu always follows the settings and the language.
-        /// The number of items and their order must stay the same.
+        /// Translation keys of what the keyboard keys do, always shown at the bottom of the window. Null for no panel.
         /// </summary>
-        public abstract Menu CreateMenu();
+        public IReadOnlyList<string> KeysExplanationPanel { get; init; }
 
-        public virtual void OnEnter(MenuItem item, ScreenHost host)
+        protected int SelectedIndex { get; private set; }
+
+        /// <summary>The language can change while the menu is open.</summary>
+        public void TranslateLabels()
         {
+            foreach (MenuItem item in Items.Where(item => item.LabelKey != null))
+            {
+                item.Label = Strings.Get(item.LabelKey);
+            }
         }
 
-        /// <param name="digit">The typed digit, or -1 for Backspace.</param>
-        public virtual void OnDigit(MenuItem item, int digit)
+        public void ShowYesNo(string id, bool isOn) => ShowOnOff(id, isOn, "yes", "no");
+
+        public void ShowOnOff(string id, bool isOn, string onKey, string offKey)
         {
+            MenuItem item = this[id];
+            item.Value = Strings.Get(isOn ? onKey : offKey);
+            item.ValueStyle = Theme.OnOff(isOn);
+            item.ValueWidth = Math.Max(Strings.Get(onKey).Length, Strings.Get(offKey).Length);
         }
 
-        /// <param name="step">-1 for the left arrow, or 1 for the right arrow.</param>
-        public virtual void OnStep(MenuItem item, int step)
+        /// <summary>Shows what is chosen in the screen that the item opens.</summary>
+        public void ShowChoice(string id, string name)
         {
+            MenuItem item = this[id];
+            item.Value = name;
+            item.ValueStyle = name == Unselected ? Theme.Muted : Theme.Value;
+            item.ValueWidth = LongestChampionName;
         }
 
-        public virtual void OnEscape(ScreenHost host) => host.Back();
+        public void ShowDelay(string id, int seconds)
+        {
+            MenuItem item = this[id];
+            item.Value = seconds + " s";
+            item.ValueWidth = LongestDelay;
+        }
 
-        protected static ArgumentException UnknownItem(string id) => new($"The menu has no action for '{id}'.");
+        /// <summary>Marks the item that is chosen among the items of this menu.</summary>
+        public void ShowSelected(string id, bool isSelected)
+        {
+            MenuItem item = this[id];
+            string selected = Strings.Get("selected");
+            item.Value = isSelected ? selected : "";
+            item.ValueStyle = Theme.On;
+            item.ValueWidth = selected.Length;
+        }
+
+        public virtual void Draw(TextGrid grid)
+        {
+            int bottom = KeysExplanationPanel == null ? grid.Size.Height : grid.Size.Height - 1;
+
+            // Moves up in a low window, by the same amount whichever item is selected
+            int descriptionHeight = Items.Max(item => DescriptionOf(item, grid.Size.Width).Count);
+            int height = Items.Count + (descriptionHeight == 0 ? 0 : 1 + descriptionHeight);
+            int top = Math.Clamp(bottom - height, 0, Math.Max(0, grid.CenterRow - RowsAboveCenter));
+            DrawRows(grid, 0, Items.Count, top);
+
+            List<string> description = DescriptionOf(Items[SelectedIndex], grid.Size.Width);
+            int row = Math.Min(top + Items.Count + 2, bottom - descriptionHeight);
+            foreach (string line in description)
+            {
+                grid.WriteCentered(row++, line);
+            }
+
+            if (KeysExplanationPanel != null)
+            {
+                grid.WriteCentered(bottom, string.Join(KeysSeparator, KeysExplanationPanel.Select(Strings.Get)), Theme.Muted);
+            }
+        }
+
+        private static List<string> DescriptionOf(MenuItem item, int width)
+        {
+            return item.DescriptionKeys.SelectMany(key => TextGrid.Wrap(Strings.Get(key), width - 2)).ToList();
+        }
+
+        /// <summary>Moves the selection, or has the screen act on the selected item.</summary>
+        public virtual void HandleKey(ConsoleKeyInfo key, MenuScreen screen, ScreenHost host)
+        {
+            MenuItem item = Items[SelectedIndex];
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                    Select(SelectedIndex - 1);
+                    break;
+                case ConsoleKey.DownArrow:
+                    Select(SelectedIndex + 1);
+                    break;
+                case ConsoleKey.LeftArrow:
+                    screen.OnStep(item, -1);
+                    break;
+                case ConsoleKey.RightArrow:
+                    screen.OnStep(item, 1);
+                    break;
+                case ConsoleKey.Enter:
+                    screen.OnEnter(item, host);
+                    break;
+                case ConsoleKey.Escape:
+                    screen.OnEscape(host);
+                    break;
+                case ConsoleKey.Backspace:
+                    screen.OnDigit(item, -1);
+                    break;
+                default:
+                    if (char.IsAsciiDigit(key.KeyChar))
+                    {
+                        screen.OnDigit(item, key.KeyChar - '0');
+                    }
+                    break;
+            }
+        }
+
+        protected void Select(int index) => SelectedIndex = Math.Clamp(index, 0, Items.Count - 1);
+
+        /// <summary>Draws some of the items as rows, and returns where the rows start and how wide they are.</summary>
+        protected (int Left, int Width) DrawRows(TextGrid grid, int first, int count, int top)
+        {
+            int width = WidthFor(Items.Skip(first).Take(count));
+            int left = (grid.Size.Width - width) / 2;
+            for (int i = first; i < first + count; i++)
+            {
+                MenuItem item = Items[i];
+                int row = top + i - first;
+                grid.WriteDotted(left, row, width, item.Label, item.Value, Theme.Label(i == SelectedIndex), item.ValueStyle);
+                DrawPointer(grid, i, left, row);
+            }
+            return (left, width);
+        }
+
+        /// <summary>The width at which every label and the room kept for its value fit.</summary>
+        private static int WidthFor(IEnumerable<MenuItem> rows)
+        {
+            int width = rows.Max(item => item.Label.Length + TextGrid.DotsWidth + item.ValueWidth);
+
+            // An even width, so that the rows stay centered in the default window
+            return Math.Max(MinimumRowWidth, width + width % 2);
+        }
+
+        protected void DrawButton(TextGrid grid, int index, int column, int row)
+        {
+            grid.Write(column, row, Items[index].Label, Theme.Label(index == SelectedIndex));
+            DrawPointer(grid, index, column, row);
+        }
+
+        private void DrawPointer(TextGrid grid, int index, int column, int row)
+        {
+            if (index == SelectedIndex)
+            {
+                grid.Write(column - PointerWidth, row, Pointer, Theme.Pointer);
+            }
+        }
     }
 }

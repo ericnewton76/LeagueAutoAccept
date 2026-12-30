@@ -3,29 +3,33 @@ using LeagueAutoAccept.Terminal;
 namespace LeagueAutoAccept.Screens
 {
     /// <summary>The two summoner spells of a pick.</summary>
-    internal sealed class SpellsMenu : MenuHandler
+    internal sealed class SpellsScreen : MenuScreen
     {
         private readonly ChampionPick pick;
         private readonly bool isJungle;
 
-        public SpellsMenu(ChampionPick pick, Role role)
+        public SpellsScreen(ChampionPick pick, Role role)
+            : base(CreateMenu(role == Role.Jungle))
         {
             this.pick = pick;
             isJungle = role == Role.Jungle;
         }
 
-        public override Menu CreateMenu()
+        private static MenuHandler CreateMenu(bool isJungle)
         {
-            string[] descriptionKeys = isJungle ? new[] { "desc_spells_swap", "desc_jungle_smite" } : new[] { "desc_spells_swap" };
-            return new Menu
+            string[] descriptionKeys = isJungle ? ["desc_spells_swap", "desc_jungle_smite"] : ["desc_spells_swap"];
+            return new MenuHandler(
+                new MenuItem("select_summoner_spell_1", descriptionKeys),
+                new MenuItem("select_summoner_spell_2", descriptionKeys))
             {
-                RowsAboveCenter = 2,
-                Items = new[]
-                {
-                    MenuItem.OpenWithValue("select_summoner_spell_1", pick.Spell1.Name, descriptionKeys),
-                    MenuItem.OpenWithValue("select_summoner_spell_2", pick.Spell2.Name, descriptionKeys)
-                }
+                RowsAboveCenter = 2
             };
+        }
+
+        protected override void UpdateItems()
+        {
+            Menu.ShowChoice("select_summoner_spell_1", pick.Spell1.Name);
+            Menu.ShowChoice("select_summoner_spell_2", pick.Spell2.Name);
         }
 
         public override void OnEnter(MenuItem item, ScreenHost host)

@@ -3,19 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Terminal;
+using Spectre.Console;
+using Spectre.Console.Rendering;
+using Spectre.Console.Testing;
 using Xunit;
 
 namespace LeagueAutoAccept_Tests
 {
+    [Collection("Static state")]
     public sealed class MenuScreenTests
     {
-        private readonly TestMenu handler = new();
-        private readonly MenuScreen screen;
-
-        public MenuScreenTests()
-        {
-            screen = new MenuScreen(handler);
-        }
+        private readonly TestScreen screen = new();
 
         private void Press(ConsoleKey key, char character = '\0')
         {
@@ -23,7 +21,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenAKeyIsPressed_ThenTheHandlerGetsItWithTheSelectedItem()
+        public void WhenAKeyIsPressed_ThenTheScreenActsOnTheSelectedItem()
         {
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
@@ -34,17 +32,43 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Escape);
 
-            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "digit item1 -1", "step item1 -1", "step item1 1", "escape" }, handler.Calls);
+            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "digit item1 -1", "step item1 -1", "step item1 1", "escape" }, screen.Calls);
         }
 
-        private sealed class TestMenu : MenuHandler
+        [Fact]
+        public void WhenAnItemChanges_ThenTheNextDrawShowsItsNewValueAndColor()
+        {
+            Assert.Equal(("low", Color.Red), DrawnValue());
+
+            screen.Value = "high";
+            screen.ValueStyle = new Style(Color.Green);
+
+            Assert.Equal(("high", Color.Green), DrawnValue());
+        }
+
+        /// <summary>The value of the last item, which is the last text on the screen.</summary>
+        private (string Text, Color Color) DrawnValue()
+        {
+            var size = new Size(80, 20);
+            Segment value = screen.Render(size)
+                .Render(RenderOptions.Create(new TestConsole()), size.Width)
+                .Last(segment => string.IsNullOrWhiteSpace(segment.Text) == false);
+            return (value.Text, value.Style.Foreground);
+        }
+
+        private sealed class TestScreen() : MenuScreen(new MenuHandler(new MenuItem("item0"), new MenuItem("item1")))
         {
             public List<string> Calls { get; } = new();
 
-            public override Menu CreateMenu() => new()
+            public string Value { get; set; } = "low";
+
+            public Style ValueStyle { get; set; } = new(Color.Red);
+
+            protected override void UpdateItems()
             {
-                Items = Enumerable.Range(0, 2).Select(i => new MenuItem { Id = "item" + i, Label = "Item " + i }).ToArray()
-            };
+                Menu["item1"].Value = Value;
+                Menu["item1"].ValueStyle = ValueStyle;
+            }
 
             public override void OnEnter(MenuItem item, ScreenHost host) => Calls.Add("enter " + item.Id);
 
