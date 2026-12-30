@@ -32,7 +32,7 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Escape);
 
-            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "digit item1 -1", "step item1 -1", "step item1 1", "escape" }, screen.Calls);
+            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "backspace item1", "decrease item1", "increase item1", "escape" }, screen.Calls);
         }
 
         [Fact]
@@ -80,7 +80,11 @@ namespace LeagueAutoAccept_Tests
 
             public override void OnDigit(MenuItem item, int digit) => Calls.Add($"digit {item.Id} {digit}");
 
-            public override void OnStep(MenuItem item, int step) => Calls.Add($"step {item.Id} {step}");
+            public override void OnBackspace(MenuItem item) => Calls.Add("backspace " + item.Id);
+
+            public override void OnDecrease(MenuItem item) => Calls.Add("decrease " + item.Id);
+
+            public override void OnIncrease(MenuItem item) => Calls.Add("increase " + item.Id);
 
             public override void OnEscape(ScreenHost host) => Calls.Add("escape");
         }

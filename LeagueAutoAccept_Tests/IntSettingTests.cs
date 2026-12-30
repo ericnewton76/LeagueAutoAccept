@@ -44,22 +44,26 @@ namespace LeagueAutoAccept_Tests
         public void WhenSteppingPastTheRange_ThenTheSpecialValuesFollowAndItStopsAtTheEnds()
         {
             special.Value = 1;
-            Assert.Equal(new[] { 0, -1, -2, -2 }, Steps(special, -1, 4));
-            Assert.Equal(new[] { -1, 0, 1 }, Steps(special, 1, 3));
+            Assert.Equal(new[] { 0, -1, -2, -2 }, Decrease(special, 4));
+            Assert.Equal(new[] { -1, 0, 1 }, Increase(special, 3));
 
             special.Value = 9;
-            Assert.Equal(new[] { 10, 10 }, Steps(special, 1, 2));
+            Assert.Equal(new[] { 10, 10 }, Increase(special, 2));
 
             plain.Value = 1;
-            Assert.Equal(new[] { 0, 0 }, Steps(plain, -1, 2));
+            Assert.Equal(new[] { 0, 0 }, Decrease(plain, 2));
         }
 
-        private static int[] Steps(IntSetting setting, int step, int count)
+        private static int[] Decrease(IntSetting setting, int count) => Repeat(setting, setting.Decrease, count);
+
+        private static int[] Increase(IntSetting setting, int count) => Repeat(setting, setting.Increase, count);
+
+        private static int[] Repeat(IntSetting setting, Action change, int count)
         {
             var values = new int[count];
             for (int i = 0; i < count; i++)
             {
-                setting.Step(step);
+                change();
                 values[i] = setting.Value;
             }
             return values;

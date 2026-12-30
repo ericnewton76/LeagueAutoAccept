@@ -45,13 +45,21 @@ namespace LeagueAutoAccept.Screens
         {
         }
 
-        /// <param name="digit">The typed digit, or -1 for Backspace.</param>
         public virtual void OnDigit(MenuItem item, int digit)
         {
         }
 
-        /// <param name="step">-1 for the left arrow, or 1 for the right arrow.</param>
-        public virtual void OnStep(MenuItem item, int step)
+        public virtual void OnBackspace(MenuItem item)
+        {
+        }
+
+        /// <summary>The left arrow.</summary>
+        public virtual void OnDecrease(MenuItem item)
+        {
+        }
+
+        /// <summary>The right arrow.</summary>
+        public virtual void OnIncrease(MenuItem item)
         {
         }
 

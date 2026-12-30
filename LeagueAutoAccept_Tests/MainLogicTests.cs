@@ -263,15 +263,15 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData(0, true)]
-        [InlineData(SettingsData.Never, false)]
-        public void WhenTheTurnStarts_ThenTheChampionIsLockedInUnlessTheDelayIsNever(int delay, bool expected)
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WhenTheTurnStarts_ThenTheChampionIsLockedInUnlessTheDelayIsNever(bool isNever)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.PickLockDelayStartSeconds.Value = delay;
+            settings.PickLockDelayStartSeconds.Value = isNever ? SettingsData.Never.Value : 0;
             league.IsPickTurn = true;
             Poll(2);
-            Assert.Equal(expected, league.IsPickLocked);
+            Assert.Equal(isNever == false, league.IsPickLocked);
         }
 
         [Fact]

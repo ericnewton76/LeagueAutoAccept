@@ -163,8 +163,8 @@ namespace LeagueAutoAccept_Tests
         [InlineData("""{ "pickLockDelayStartSeconds": -1 }""")]
         public void WhenALockDelayWasSavedAsNever_ThenItIsStillNever(string json)
         {
-            Assert.Equal(SettingsData.Never, SettingsFile.Parse(json, out _).PickLockDelayStartSeconds.Value);
-            Assert.Equal(SettingsData.Never, TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Value);
+            Assert.Equal(SettingsData.Never, SettingsFile.Parse(json, out _).PickLockDelayStartSeconds.Special);
+            Assert.Equal(SettingsData.Never, TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Special);
         }
 
         [Fact]

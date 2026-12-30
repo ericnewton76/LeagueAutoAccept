@@ -40,7 +40,7 @@ namespace LeagueAutoAccept
         public const int MaxDelaySeconds = 999999;
 
         /// <summary>For the delays that don't have to end.</summary>
-        public const int Never = -1;
+        public static SpecialValue Never { get; } = new(-1, "never");
 
         // One field for each role, so that a value that can't be read only loses that role
         public List<ChampionPick> TopPicks = RolePicks.CreateDefault(Role.Top);
@@ -83,10 +83,10 @@ namespace LeagueAutoAccept
 
         public readonly IntSetting AcceptDelaySeconds = new(0, MaxAcceptDelaySeconds, 7);
         public readonly IntSetting PickHoverDelaySeconds = new(0, MaxDelaySeconds, 10);
-        public readonly IntSetting PickLockDelayStartSeconds = new(0, MaxDelaySeconds, Never, new SpecialValue(Never, "never"));
+        public readonly IntSetting PickLockDelayStartSeconds = new(0, MaxDelaySeconds, Never.Value, Never);
         public readonly IntSetting PickLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
         public readonly IntSetting BanHoverDelaySeconds = new(0, MaxDelaySeconds, 2);
-        public readonly IntSetting BanLockDelayStartSeconds = new(0, MaxDelaySeconds, Never, new SpecialValue(Never, "never"));
+        public readonly IntSetting BanLockDelayStartSeconds = new(0, MaxDelaySeconds, Never.Value, Never);
         public readonly IntSetting BanLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
         public readonly IntSetting MaxQueueTimeSeconds = new(0, MaxDelaySeconds, 300);
         public readonly IntSetting ChatMessagesDelaySeconds = new(0, MaxDelaySeconds, 1);
@@ -103,7 +103,7 @@ namespace LeagueAutoAccept
             {
                 if (delay.Value == MaxDelaySeconds)
                 {
-                    delay.Value = Never;
+                    delay.Value = Never.Value;
                 }
             }
         }

@@ -132,10 +132,10 @@ namespace LeagueAutoAccept.Screens
                     Select(SelectedIndex + 1);
                     break;
                 case ConsoleKey.LeftArrow:
-                    screen.OnStep(item, -1);
+                    screen.OnDecrease(item);
                     break;
                 case ConsoleKey.RightArrow:
-                    screen.OnStep(item, 1);
+                    screen.OnIncrease(item);
                     break;
                 case ConsoleKey.Enter:
                     screen.OnEnter(item, host);
@@ -144,7 +144,7 @@ namespace LeagueAutoAccept.Screens
                     screen.OnEscape(host);
                     break;
                 case ConsoleKey.Backspace:
-                    screen.OnDigit(item, -1);
+                    screen.OnBackspace(item);
                     break;
                 default:
                     if (char.IsAsciiDigit(key.KeyChar))

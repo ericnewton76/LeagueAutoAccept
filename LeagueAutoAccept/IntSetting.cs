@@ -59,9 +59,13 @@ namespace LeagueAutoAccept
 
         public bool IsAllowed(int number) => IsInRange(number) || AllowedOutsideRange().Contains(number);
 
-        /// <summary>Goes to the next allowed value, including the special ones, and stays at either end.</summary>
-        /// <param name="step">-1 for the one below, or 1 for the one above.</param>
-        public void Step(int step)
+        /// <summary>Goes to the next lower value that is allowed, including the special ones, if there is one.</summary>
+        public void Decrease() => Step(-1);
+
+        /// <summary>Goes to the next higher value that is allowed, including the special ones, if there is one.</summary>
+        public void Increase() => Step(1);
+
+        private void Step(int step)
         {
             if (IsInRange(value) && IsInRange((long)value + step))
             {

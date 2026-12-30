@@ -36,21 +36,25 @@ namespace LeagueAutoAccept.Screens
 
         public override void OnDigit(MenuItem item, int digit)
         {
-            IntSetting setting = SettingFor(item.Id);
-            if (digit == -1)
-            {
-                setting.RemoveDigit();
-            }
-            else
-            {
-                setting.TypeDigit(digit);
-            }
+            SettingFor(item.Id).TypeDigit(digit);
             Settings.saveIfEnabled();
         }
 
-        public override void OnStep(MenuItem item, int step)
+        public override void OnBackspace(MenuItem item)
         {
-            SettingFor(item.Id).Step(step);
+            SettingFor(item.Id).RemoveDigit();
+            Settings.saveIfEnabled();
+        }
+
+        public override void OnDecrease(MenuItem item)
+        {
+            SettingFor(item.Id).Decrease();
+            Settings.saveIfEnabled();
+        }
+
+        public override void OnIncrease(MenuItem item)
+        {
+            SettingFor(item.Id).Increase();
             Settings.saveIfEnabled();
         }
 
