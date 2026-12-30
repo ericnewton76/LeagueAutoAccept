@@ -5,6 +5,7 @@ namespace LeagueAutoAccept.Screens
         public override Menu CreateMenu() => new()
         {
             RowsAboveCenter = 3,
+            KeysExplanationPanel = ["keys_decrease_increase", "keys_go_back"],
             Items = new[]
             {
                 Delay("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
@@ -25,7 +26,7 @@ namespace LeagueAutoAccept.Screens
 
         private static MenuItem Delay(string id, params string[] descriptionKeys)
         {
-            return MenuItem.Delay(id, SettingFor(id), [.. descriptionKeys, "desc_delay_keys"]);
+            return MenuItem.Delay(id, SettingFor(id), descriptionKeys);
         }
 
         private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelaySeconds : SettingsData.MaxDelaySeconds;

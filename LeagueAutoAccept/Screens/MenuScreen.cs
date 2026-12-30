@@ -17,6 +17,7 @@ namespace LeagueAutoAccept.Screens
         protected const int PointerWidth = 3;
 
         private const int MinimumRowWidth = 44;
+        private const string KeysSeparator = " · ";
 
         private readonly MenuHandler handler;
 
@@ -38,17 +39,24 @@ namespace LeagueAutoAccept.Screens
 
         protected virtual void Draw(TextGrid grid, Menu menu)
         {
+            int bottom = menu.KeysExplanationPanel == null ? grid.Size.Height : grid.Size.Height - 1;
+
             // Moves up in a low window, by the same amount whichever item is selected
             int descriptionHeight = menu.Items.Max(item => DescriptionOf(item, grid.Size.Width).Count);
             int height = menu.Items.Count + (descriptionHeight == 0 ? 0 : 1 + descriptionHeight);
-            int top = Math.Clamp(grid.Size.Height - height, 0, Math.Max(0, grid.CenterRow - menu.RowsAboveCenter));
+            int top = Math.Clamp(bottom - height, 0, Math.Max(0, grid.CenterRow - menu.RowsAboveCenter));
             DrawRows(grid, menu.Items, 0, menu.Items.Count, top);
 
             List<string> description = DescriptionOf(menu.Items[SelectedIndex], grid.Size.Width);
-            int row = Math.Min(top + menu.Items.Count + 2, grid.Size.Height - descriptionHeight);
+            int row = Math.Min(top + menu.Items.Count + 2, bottom - descriptionHeight);
             foreach (string line in description)
             {
                 grid.WriteCentered(row++, line);
+            }
+
+            if (menu.KeysExplanationPanel != null)
+            {
+                grid.WriteCentered(bottom, string.Join(KeysSeparator, menu.KeysExplanationPanel.Select(Strings.Get)), Theme.Muted);
             }
         }
 

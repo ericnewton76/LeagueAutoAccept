@@ -78,7 +78,7 @@ namespace LeagueAutoAccept
         /// <summary>Null until the user chooses one or it is taken from the League client.</summary>
         public string Language;
 
-        public int AcceptDelaySeconds = 3;
+        public int AcceptDelaySeconds = 7;
         public int PickHoverDelaySeconds = 10;
         public int PickLockDelayStartSeconds = MaxDelaySeconds;
         public int PickLockDelayEndSeconds = 1;

@@ -9,5 +9,10 @@ namespace LeagueAutoAccept.Screens
 
         /// <summary>How far above the middle of the window the first item goes.</summary>
         public int RowsAboveCenter { get; init; }
+
+        /// <summary>
+        /// Translation keys of what the keyboard keys do, always shown at the bottom of the window. Null for no panel.
+        /// </summary>
+        public IReadOnlyList<string> KeysExplanationPanel { get; init; }
     }
 }

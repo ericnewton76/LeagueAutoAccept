@@ -136,6 +136,33 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
+        [Fact]
+        public void WhenAMenuExplainsItsKeys_ThenThatStaysBelowEveryDescriptionInTheSmallestWindow()
+        {
+            // As many items as fit
+            MenuItem[] items = Enumerable.Range(0, Minimum.Height - 4)
+                .Select(i => MenuItem.Toggle("Item" + i, true, "Description" + i))
+                .ToArray();
+            var menu = new MenuScreen(new TestMenu(new Menu
+            {
+                Items = items,
+                RowsAboveCenter = 3,
+                KeysExplanationPanel = ["Test key 1", "Test key 2"]
+            }));
+            for (int i = 0; i < items.Length; i++)
+            {
+                string[] lines = Draw(menu, Minimum.Width, Minimum.Height);
+                Assert.Equal("Description" + i, lines[^2].Trim());
+                Assert.Equal("Test key 1 · Test key 2", lines[^1].Trim());
+                menu.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false), null);
+            }
+        }
+
+        private sealed class TestMenu(Menu menu) : MenuHandler
+        {
+            public override Menu CreateMenu() => menu;
+        }
+
         private static string Words(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
         [Fact]
