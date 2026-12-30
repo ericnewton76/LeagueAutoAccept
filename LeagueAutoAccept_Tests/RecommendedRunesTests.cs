@@ -19,7 +19,7 @@ namespace LeagueAutoAccept_Tests
         private const string Mordekaiser = "82";
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
-        private readonly Settings settings = SettingsStore.Current;
+        private readonly AppSettings settings = SettingsStore.Current;
         private readonly ChampionPick pick;
         private readonly FakeLeagueClient league = new()
         {

@@ -8,7 +8,7 @@ namespace LeagueAutoAccept_Tests
     [Collection("Static state")]
     public sealed class SavedLanguageTests : IDisposable
     {
-        private readonly Settings originalSettings = SettingsStore.Current;
+        private readonly AppSettings originalSettings = SettingsStore.Current;
         private readonly bool originalSaveSettings = SettingsStore.saveSettings;
 
         public SavedLanguageTests()
@@ -33,7 +33,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(null, null, "en")]
         public void WhenTheSavedLanguageHasNoFile_ThenItIsIgnored(string saved, string expectedSetting, string expectedLanguage)
         {
-            SettingsJsonFile.Save(new Settings { Language = saved, AutoRestartQueue = { Value = true } });
+            SettingsJsonFile.Save(new AppSettings { Language = saved, AutoRestartQueue = { Value = true } });
 
             SettingsStore.loadSettings();
 

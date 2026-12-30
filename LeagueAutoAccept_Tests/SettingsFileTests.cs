@@ -43,7 +43,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenABranchHasNoFileYet_ThenItStartsWithACopyAndLeavesTheOtherFilesAlone()
         {
-            SettingsJsonFile.Save(new Settings { AutoRestartQueue = { Value = true } });
+            SettingsJsonFile.Save(new AppSettings { AutoRestartQueue = { Value = true } });
             string original = File.ReadAllText(TestSettingsFile.Path);
             File.WriteAllText(SettingsJsonFile.TextPaths[0], "champName:Briar,champId:233");
             SettingsJsonFile.branch = "feature/a";
@@ -51,8 +51,8 @@ namespace LeagueAutoAccept_Tests
             {
                 Assert.True(SettingsJsonFile.Load(out _).AutoRestartQueue.Value);
 
-                SettingsJsonFile.Save(new Settings { AutoPickOrderTrade = { Value = true } });
-                Settings loaded = SettingsJsonFile.Load(out _);
+                SettingsJsonFile.Save(new AppSettings { AutoPickOrderTrade = { Value = true } });
+                AppSettings loaded = SettingsJsonFile.Load(out _);
                 Assert.Equal((false, true), (loaded.AutoRestartQueue.Value, loaded.AutoPickOrderTrade.Value));
 
                 SettingsJsonFile.Delete();
@@ -72,9 +72,9 @@ namespace LeagueAutoAccept_Tests
         public void WhenSettingsAreSaved_ThenEveryFieldIsLoadedAgain()
         {
             // Gives every field a value that isn't its default, so that a field added later is covered too
-            var data = new Settings();
+            var data = new AppSettings();
             int number = 1;
-            foreach (var field in typeof(Settings).GetFields().Where(field => field.IsLiteral == false))
+            foreach (var field in typeof(AppSettings).GetFields().Where(field => field.IsLiteral == false))
             {
                 number++;
                 if (field.GetValue(data) is IntSetting setting)
@@ -113,7 +113,7 @@ namespace LeagueAutoAccept_Tests
 
             SettingsJsonFile.Save(data);
             string saved = File.ReadAllText(SettingsJsonFile.FilePath);
-            Settings loaded = SettingsJsonFile.Load(out _);
+            AppSettings loaded = SettingsJsonFile.Load(out _);
             SettingsJsonFile.Save(loaded);
 
             Assert.Equal(saved, File.ReadAllText(SettingsJsonFile.FilePath));
@@ -132,7 +132,7 @@ namespace LeagueAutoAccept_Tests
             const string Json = """{ "instaLock": "maybe", "instaBan": true, "pickHoverDelay": 1.5, "topBans": [{ "name": "Teemo", "id": "17" }], "new": 1, }""";
             File.WriteAllText(SettingsJsonFile.FilePath, Json);
 
-            Settings data = SettingsJsonFile.Load(out _);
+            AppSettings data = SettingsJsonFile.Load(out _);
 
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.BanLockDelayStartSeconds.Is("instant"));
@@ -149,7 +149,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(999999999, 999999)]
         public void WhenADelayWasSavedInMilliseconds_ThenItIsRoundedUpToSeconds(int milliseconds, int seconds)
         {
-            Settings data = SettingsJsonFile.Parse($$"""{ "banHoverDelay": {{milliseconds}} }""", out bool isComplete);
+            AppSettings data = SettingsJsonFile.Parse($$"""{ "banHoverDelay": {{milliseconds}} }""", out bool isComplete);
             Assert.True(isComplete);
             Assert.Equal(seconds, data.BanHoverDelaySeconds.Value);
             Assert.Equal(seconds, SettingsTxtFile.Parse("banStartHoverDelay:" + milliseconds).BanHoverDelaySeconds.Value);
@@ -165,7 +165,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("""{ "pickLockDelayStartSeconds": -1, "pickHoverDelaySeconds": -1 }""")]
         public void WhenADelayWasSavedAsNever_ThenItIsStillNever(string json)
         {
-            Settings data = SettingsJsonFile.Parse(json, out _);
+            AppSettings data = SettingsJsonFile.Parse(json, out _);
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.PickHoverDelaySeconds.Is("never"));
             Assert.True(SettingsTxtFile.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Is("never"));
@@ -177,7 +177,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("null", null)]
         public void WhenAnInstantSwitchWasSaved_ThenItsDelayIsInstantOnlyIfItWasOn(string value, string expected)
         {
-            Settings data = SettingsJsonFile.Parse($$"""
+            AppSettings data = SettingsJsonFile.Parse($$"""
                 {
                     "instaLock": {{value}}, "instaBan": {{value}}, "instantHover": {{value}},
                     "pickLockDelayStartSeconds": 3, "banLockDelayStartSeconds": 3, "pickHoverDelaySeconds": 3
@@ -195,7 +195,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnInstantSwitchIsImported_ThenTheDelayAfterItDoesNotReplaceIt()
         {
-            Settings data = SettingsTxtFile.Parse("instaLock:True,pickStartlockDelay:3000,instaBan:False,banStartlockDelay:3000");
+            AppSettings data = SettingsTxtFile.Parse("instaLock:True,pickStartlockDelay:3000,instaBan:False,banStartlockDelay:3000");
             Assert.True(data.PickLockDelayStartSeconds.Is("instant"));
             Assert.Equal(3, data.BanLockDelayStartSeconds.Value);
         }
@@ -203,7 +203,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenASavedDelayIsOutOfRange_ThenTheNearestAllowedOneIsUsed()
         {
-            Settings data = SettingsJsonFile.Parse("""{ "acceptDelaySeconds": 60, "banHoverDelaySeconds": -5 }""", out _);
+            AppSettings data = SettingsJsonFile.Parse("""{ "acceptDelaySeconds": 60, "banHoverDelaySeconds": -5 }""", out _);
             Assert.Equal((10, 0), (data.AcceptDelaySeconds.Value, data.BanHoverDelaySeconds.Value));
         }
 
@@ -222,7 +222,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheFileHasNulls_ThenTheAppStillGetsUsableValues()
         {
-            Settings data = SettingsJsonFile.Parse(
+            AppSettings data = SettingsJsonFile.Parse(
                 """{ "topBans": [null, { "name": null }, { "name": "Teemo", "id": "17" }], "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
                 out _);
 
@@ -242,7 +242,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenSmiteIsSavedForAnotherRole_ThenOnlyJunglersKeepIt()
         {
             const string Picks = """[{ "spell1": { "name": "Smite", "id": "11" }, "spell2": { "name": "Flash", "id": "4" } }]""";
-            Settings data = SettingsJsonFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _);
+            AppSettings data = SettingsJsonFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _);
 
             foreach (Role role in new[] { Role.Top, Role.Jungle })
             {
@@ -259,14 +259,14 @@ namespace LeagueAutoAccept_Tests
             string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5000";
             File.WriteAllText(SettingsJsonFile.TextPaths[index], text);
 
-            Settings data = SettingsJsonFile.Load(out bool isImported);
+            AppSettings data = SettingsJsonFile.Load(out bool isImported);
             Assert.True(isImported);
             Assert.Equal(5, data.MaxQueueTimeSeconds.Value);
             Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
             Assert.True(File.Exists(SettingsJsonFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsJsonFile.TextPaths[index]));
 
-            SettingsJsonFile.Save(new Settings { TopBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
+            SettingsJsonFile.Save(new AppSettings { TopBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
             Assert.Equal("Teemo", SettingsJsonFile.Load(out isImported).TopBans[0].Name);
             Assert.False(isImported);
         }
@@ -307,7 +307,7 @@ namespace LeagueAutoAccept_Tests
                 .Append("chatMessages:" + Base64("hi|olá"))
                 .Append("language:pt_BR"));
 
-            Settings data = SettingsTxtFile.Parse(text);
+            AppSettings data = SettingsTxtFile.Parse(text);
 
             Assert.All(RolePicks.Roles, role =>
             {
@@ -316,7 +316,7 @@ namespace LeagueAutoAccept_Tests
             });
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
             // The old format is from before there were roles
-            Assert.All(typeof(Settings).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(Settings.ShowEveryRole)),
+            Assert.All(typeof(AppSettings).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(AppSettings.ShowEveryRole)),
                 field => Assert.True(((BoolSetting)field.GetValue(data)).Value));
             // The instant switches are on, whatever their delays are
             Assert.Equal(new[] { 0, 0, 3, 4, 0, 6, 7, 8 }, new[]
@@ -331,7 +331,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnOldRunePageHasColonsOrCommas_ThenTheSettingsAroundItAreStillRead()
         {
-            Settings data = SettingsTxtFile.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,autoRestartQueue:True");
+            AppSettings data = SettingsTxtFile.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,autoRestartQueue:True");
 
             Assert.Equal("pt_BR", data.Language);
             Assert.True(data.AutoRestartQueue.Value);
@@ -340,7 +340,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnOldValueIsWrong_ThenTheOthersAreStillRead()
         {
-            Settings data = SettingsTxtFile.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
+            AppSettings data = SettingsTxtFile.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
 
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.Empty(data.ChatMessages);

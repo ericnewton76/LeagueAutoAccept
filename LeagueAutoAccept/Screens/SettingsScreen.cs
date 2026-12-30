@@ -5,9 +5,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class SettingsScreen : MenuScreen
     {
-        private readonly Settings.Settings _Settings;
+        private readonly AppSettings _Settings;
 
-        public SettingsScreen(Settings.Settings settings)
+        public SettingsScreen(AppSettings settings)
         {
             this._Settings = settings;
             InitializeComponent();

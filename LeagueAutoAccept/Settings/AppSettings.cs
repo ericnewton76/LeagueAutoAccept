@@ -29,7 +29,7 @@ namespace LeagueAutoAccept.Settings
     /// Everything that is kept in the settings file, with the defaults. Each field is one property in the JSON,
     /// so renaming a field loses its saved value.
     /// </summary>
-    internal sealed class Settings
+    internal sealed class AppSettings
     {
         public const int CrowdFavouriteCount = 5;
 

@@ -25,11 +25,11 @@ namespace LeagueAutoAccept.Settings
         // These switches are delays now. They are read last, because they applied whatever the delay was.
         private static readonly string[] InstantKeys = { "instaLock", "instaBan", "instantHover" };
 
-        private static readonly Dictionary<string, Action<Settings, string>> Setters = CreateSetters();
+        private static readonly Dictionary<string, Action<AppSettings, string>> Setters = CreateSetters();
 
-        public static Settings Parse(string text)
+        public static AppSettings Parse(string text)
         {
-            var data = new Settings();
+            var data = new AppSettings();
             foreach (var (key, value) in Split(text).OrderBy(setting => InstantKeys.Contains(setting.Key)))
             {
                 try
@@ -71,9 +71,9 @@ namespace LeagueAutoAccept.Settings
             }
         }
 
-        private static Dictionary<string, Action<Settings, string>> CreateSetters()
+        private static Dictionary<string, Action<AppSettings, string>> CreateSetters()
         {
-            var setters = new Dictionary<string, Action<Settings, string>>
+            var setters = new Dictionary<string, Action<AppSettings, string>>
             {
                 ["arenaBravery"] = (data, value) => data.Bravery.Value = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite.Value = bool.Parse(value),
@@ -85,20 +85,20 @@ namespace LeagueAutoAccept.Settings
                 ["instantHover"] = (data, value) => ChooseInstant(data.PickHoverDelaySeconds, value),
                 ["autoRestartQueue"] = (data, value) => data.AutoRestartQueue.Value = bool.Parse(value),
                 ["cancelQueueAfterDodge"] = (data, value) => data.CancelQueueAfterDodge.Value = bool.Parse(value),
-                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds.Value = Settings.ToSeconds(int.Parse(value)),
-                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
+                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds.Value = AppSettings.ToSeconds(int.Parse(value)),
                 ["chatMessages"] = (data, value) => data.ChatMessages = Encoding.UTF8.GetString(Convert.FromBase64String(value))
                     .Split('|', StringSplitOptions.RemoveEmptyEntries).ToList(),
                 ["language"] = (data, value) => data.Language = value
             };
 
-            for (int i = 0; i < Settings.CrowdFavouriteCount; i++)
+            for (int i = 0; i < AppSettings.CrowdFavouriteCount; i++)
             {
                 int index = i;
                 setters[$"arenaCrowdFavourite{i + 1}Name"] = (data, value) => data.CrowdFavourites[index].Name = value;

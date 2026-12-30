@@ -19,7 +19,7 @@ namespace LeagueAutoAccept.Settings
         private static bool isSavePending;
 
         /// <summary>What is kept in the settings file. Replaced as a whole when the file is loaded.</summary>
-        public static Settings Current { get; internal set; } = new();
+        public static AppSettings Current { get; internal set; } = new();
 
         public static bool saveSettings = false;
 
@@ -183,7 +183,7 @@ namespace LeagueAutoAccept.Settings
         /// <returns>Whether they were imported from the text file of an older version.</returns>
         public static bool loadSettings()
         {
-            Settings saved = SettingsJsonFile.Load(out bool isImported);
+            AppSettings saved = SettingsJsonFile.Load(out bool isImported);
             if (saved == null)
             {
                 return false;

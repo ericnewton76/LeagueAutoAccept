@@ -277,9 +277,9 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.LeftArrow);
             Assert.Equal(4, SettingsStore.Current.AcceptDelaySeconds.Value);
 
-            SettingsStore.Current.AcceptDelaySeconds.Value = Settings.MaxAcceptDelaySeconds - 1;
+            SettingsStore.Current.AcceptDelaySeconds.Value = AppSettings.MaxAcceptDelaySeconds - 1;
             Press(ConsoleKey.RightArrow, 3);
-            Assert.Equal(Settings.MaxAcceptDelaySeconds, SettingsStore.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(AppSettings.MaxAcceptDelaySeconds, SettingsStore.Current.AcceptDelaySeconds.Value);
 
             SettingsStore.Current.AcceptDelaySeconds.Value = 1;
             Press(ConsoleKey.LeftArrow, 3);

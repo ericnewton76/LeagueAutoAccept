@@ -78,7 +78,7 @@ namespace LeagueAutoAccept
         /// Whether to show the picks of all roles, instead of only the two that the player queues for. Always so if
         /// these aren't known yet, or if the player queues as Fill.
         /// </summary>
-        public static bool UsesEveryRole(Settings.Settings settings)
+        public static bool UsesEveryRole(AppSettings settings)
         {
             return settings.ShowEveryRole.Value
                 || settings.PrimaryRole is null or Role.Any
@@ -86,14 +86,14 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>Every role, or the two that the player queues for.</summary>
-        public static Role[] RolesToShow(Settings.Settings settings)
+        public static Role[] RolesToShow(AppSettings settings)
         {
             return UsesEveryRole(settings) ? Roles : new[] { settings.PrimaryRole.Value, settings.SecondaryRole.Value }.Distinct().ToArray();
         }
 
         /// <summary>The assigned role, or the first one that the player queues for in modes without roles.</summary>
         /// <returns>Null if that isn't known, or if it is Fill.</returns>
-        private static Role? RoleToUse(Settings.Settings settings, Role role)
+        private static Role? RoleToUse(AppSettings settings, Role role)
         {
             Role? used = role == Role.Any ? settings.PrimaryRole : role;
             return used == Role.Any ? null : used;
@@ -103,7 +103,7 @@ namespace LeagueAutoAccept
         /// Whether the player picks and bans for themselves, because League assigned a role that they didn't queue for
         /// and that nothing is chosen for.
         /// </summary>
-        public static bool IsLeftToPlayer(Settings.Settings settings, Role role)
+        public static bool IsLeftToPlayer(AppSettings settings, Role role)
         {
             if (RoleToUse(settings, role) is not Role used)
             {
@@ -117,13 +117,13 @@ namespace LeagueAutoAccept
         /// <summary>
         /// The picks to use for a role, also if it isn't shown. There are none if the role is left to the player.
         /// </summary>
-        public static IReadOnlyList<ChampionPick> For(Settings.Settings settings, Role role)
+        public static IReadOnlyList<ChampionPick> For(AppSettings settings, Role role)
         {
             return IsLeftToPlayer(settings, role) ? Array.Empty<ChampionPick>() : settings.PicksFor(RoleToUse(settings, role).Value);
         }
 
         /// <summary>The bans to use for a role, in order of priority. They follow the same rules as the picks.</summary>
-        public static IReadOnlyList<Choice> BansFor(Settings.Settings settings, Role role)
+        public static IReadOnlyList<Choice> BansFor(AppSettings settings, Role role)
         {
             return IsLeftToPlayer(settings, role) ? Array.Empty<Choice>() : settings.BansFor(RoleToUse(settings, role).Value);
         }

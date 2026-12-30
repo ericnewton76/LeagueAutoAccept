@@ -71,7 +71,7 @@ namespace LeagueAutoAccept.Settings
 
         /// <param name="isImported">Whether they come from the text file of an older version.</param>
         /// <returns>Null if there are no saved settings.</returns>
-        public static Settings Load(out bool isImported)
+        public static AppSettings Load(out bool isImported)
         {
             isImported = false;
             lock (Lock)
@@ -89,7 +89,7 @@ namespace LeagueAutoAccept.Settings
                         return Read();
                     }
 
-                    Settings imported = Import();
+                    AppSettings imported = Import();
                     isImported = imported != null;
                     return imported;
                 }
@@ -101,7 +101,7 @@ namespace LeagueAutoAccept.Settings
             }
         }
 
-        public static void Save(Settings data)
+        public static void Save(AppSettings data)
         {
             lock (Lock)
             {
@@ -127,10 +127,10 @@ namespace LeagueAutoAccept.Settings
             }
         }
 
-        private static Settings Read()
+        private static AppSettings Read()
         {
             string json = File.ReadAllText(FilePath);
-            Settings data = Parse(json, out bool isComplete);
+            AppSettings data = Parse(json, out bool isComplete);
             if (isComplete == false)
             {
                 Log.Warn("Some settings couldn't be read. The file is copied to {0}.", BrokenPath);
@@ -140,9 +140,9 @@ namespace LeagueAutoAccept.Settings
         }
 
         /// <summary>Reads each setting on its own, so that a bad value only loses that setting.</summary>
-        internal static Settings Parse(string json, out bool isComplete)
+        internal static AppSettings Parse(string json, out bool isComplete)
         {
-            var data = new Settings();
+            var data = new AppSettings();
             isComplete = true;
             try
             {
@@ -216,7 +216,7 @@ namespace LeagueAutoAccept.Settings
                 if (current is IntSetting setting)
                 {
                     int number = value.Deserialize<int>(Options);
-                    setting.Value = isMilliseconds ? Settings.ToSeconds(number) : number;
+                    setting.Value = isMilliseconds ? AppSettings.ToSeconds(number) : number;
                     if (number == OldNever && setting.SpecialValues.Any(special => special.NameKey == "never"))
                     {
                         setting.Choose("never");
@@ -241,12 +241,12 @@ namespace LeagueAutoAccept.Settings
 
         // The rest of the app counts on every choice having a name and an id, on five crowd favourites, on the
         // same number of picks and bans for every role, and on only junglers having Smite
-        private static void RemoveNulls(Settings data)
+        private static void RemoveNulls(AppSettings data)
         {
             data.ChatMessages.RemoveAll(string.IsNullOrEmpty);
             data.CrowdFavourites = data.CrowdFavourites
-                .Concat(Enumerable.Repeat<Choice>(null, Settings.CrowdFavouriteCount))
-                .Take(Settings.CrowdFavouriteCount)
+                .Concat(Enumerable.Repeat<Choice>(null, AppSettings.CrowdFavouriteCount))
+                .Take(AppSettings.CrowdFavouriteCount)
                 .Select(choice => choice ?? new Choice())
                 .ToList();
 
@@ -293,7 +293,7 @@ namespace LeagueAutoAccept.Settings
         }
 
         // Only junglers can have it
-        private static void RemoveSmiteOutsideJungle(Settings data)
+        private static void RemoveSmiteOutsideJungle(AppSettings data)
         {
             foreach (Role role in RolePicks.Roles.Where(role => role != Role.Jungle))
             {
@@ -301,7 +301,7 @@ namespace LeagueAutoAccept.Settings
             }
         }
 
-        private static Settings Import()
+        private static AppSettings Import()
         {
             string path = TextPaths.FirstOrDefault(File.Exists);
             if (path == null)
@@ -309,7 +309,7 @@ namespace LeagueAutoAccept.Settings
                 return null;
             }
 
-            Settings data = SettingsTxtFile.Parse(File.ReadAllText(path));
+            AppSettings data = SettingsTxtFile.Parse(File.ReadAllText(path));
             try
             {
                 // The text file stays, so that an older version of the app still works
