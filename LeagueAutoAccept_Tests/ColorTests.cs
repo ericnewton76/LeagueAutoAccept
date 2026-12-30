@@ -47,7 +47,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenARowIsSelected_ThenItsPointerAndLabelStandOut()
         {
-            List<Segment> row = RowWith("Enable Bravery", new ArenaScreen());
+            List<Segment> row = RowWith("Enable Bravery", new ArenaScreen(Settings.Current));
 
             Assert.Equal("->", row[0].Text);
             Assert.Equal(Theme.Pointer, row[0].Style);
@@ -61,17 +61,17 @@ namespace LeagueAutoAccept_Tests
         {
             Settings.Current.BanCrowdFavourite = isOn;
 
-            Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", new ArenaScreen()).Last().Style);
+            Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", new ArenaScreen(Settings.Current)).Last().Style);
         }
 
         [Fact]
         public void WhenAChampionIsChosen_ThenItsNameIsNotMutedAnymore()
         {
             Settings.Current.CrowdFavourites[0] = new Choice();
-            Assert.Equal(Theme.Muted, RowWith("Crowd favourite 1st", new ArenaScreen()).Last().Style);
+            Assert.Equal(Theme.Muted, RowWith("Crowd favourite 1st", new ArenaScreen(Settings.Current)).Last().Style);
 
             Settings.Current.CrowdFavourites[0] = new Choice { Name = "Teemo", Id = "17" };
-            Segment value = RowWith("Crowd favourite 1st", new ArenaScreen()).Last();
+            Segment value = RowWith("Crowd favourite 1st", new ArenaScreen(Settings.Current)).Last();
             Assert.Equal("Teemo", value.Text);
             Assert.Equal(Theme.Value, value.Style);
         }

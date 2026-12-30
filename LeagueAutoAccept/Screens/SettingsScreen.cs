@@ -4,9 +4,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class SettingsScreen : MenuScreen
     {
-        private readonly SettingsData settings = Settings.Current;
+        private readonly SettingsData settings;
 
-        public SettingsScreen()
+        public SettingsScreen(SettingsData settings)
             : base(new MenuHandler(
                 new MenuItem("save_settings_config", "desc_save_settings_1", "desc_save_settings_2"),
                 new MenuItem("preload_data", "desc_preload_data_1", "desc_preload_data_2"),
@@ -23,6 +23,7 @@ namespace LeagueAutoAccept.Screens
                 RowsAboveCenter = 4
             })
         {
+            this.settings = settings;
         }
 
         protected override void UpdateItems()
@@ -71,7 +72,7 @@ namespace LeagueAutoAccept.Screens
                     Settings.toggle(ref settings.CancelQueueAfterDodge);
                     break;
                 case "delay_settings":
-                    host.Push(new DelaysScreen());
+                    host.Push(new DelaysScreen(settings));
                     break;
                 case "language":
                     host.Push(new LanguagesScreen());

@@ -157,7 +157,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAMenuItemIsSelected_ThenItsDescriptionIsTranslatedAndFits()
         {
-            foreach (MenuScreen menu in new MenuScreen[] { new SettingsScreen(), new DelaysScreen(), new ArenaScreen(), new LanguagesScreen() })
+            foreach (MenuScreen menu in new MenuScreen[] { new SettingsScreen(Settings.Current), new DelaysScreen(Settings.Current), new ArenaScreen(Settings.Current), new LanguagesScreen() })
             {
                 Open(menu);
                 for (int i = 0; i < 12; i++)
@@ -172,7 +172,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheBanLockDelayIsSelected_ThenTheDescriptionIsAboutTheBan()
         {
-            Open(new DelaysScreen());
+            Open(new DelaysScreen(Settings.Current));
             Press(ConsoleKey.DownArrow, 5);
 
             Assert.StartsWith("-> Ban lock delay upon phase start", SelectedRow);
@@ -183,7 +183,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenASettingIsToggled_ThenTheWholeRowIsRedrawn()
         {
-            Open(new ArenaScreen());
+            Open(new ArenaScreen(Settings.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.EndsWith(". Yes", SelectedRow);
@@ -195,7 +195,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenPreloadingIsTurnedOn_ThenSavingTurnsOnAndTurningSavingOffDeletesTheFile()
         {
-            Open(new SettingsScreen());
+            Open(new SettingsScreen(Settings.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.True(Settings.saveSettings);
@@ -212,7 +212,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnotherSettingChanges_ThenItIsOnlySavedWhileSavingIsOn()
         {
-            Open(new ArenaScreen());
+            Open(new ArenaScreen(Settings.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.False(File.Exists(TestSettingsFile.Path));
@@ -225,7 +225,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTypingInADelay_ThenOnlyDigitsAndBackspaceAreAccepted()
         {
-            Open(new DelaysScreen());
+            Open(new DelaysScreen(Settings.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
@@ -239,7 +239,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheAcceptDelayIsTooLong_ThenItIsCappedAtTenSeconds()
         {
-            Open(new DelaysScreen());
+            Open(new DelaysScreen(Settings.Current));
             Press(ConsoleKey.D5, character: '5');
             Assert.Equal(10, Settings.Current.AcceptDelaySeconds);
             Assert.EndsWith(". 10 s", SelectedRow);
@@ -248,7 +248,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnArrowIsPressedOnADelay_ThenItChangesByOneWithinItsLimits()
         {
-            Open(new DelaysScreen());
+            Open(new DelaysScreen(Settings.Current));
             Press(ConsoleKey.RightArrow, 2);
             Assert.Equal(5, Settings.Current.AcceptDelaySeconds);
             Assert.EndsWith(". 5 s", SelectedRow);
@@ -270,7 +270,7 @@ namespace LeagueAutoAccept_Tests
         {
             Strings.AvailableLanguages.Clear();
             Strings.AvailableLanguages.AddRange(new[] { ("en", "English"), ("xx", "Test language") });
-            Open(new SettingsScreen());
+            Open(new SettingsScreen(Settings.Current));
             Press(ConsoleKey.DownArrow, 10);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);

@@ -4,9 +4,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class ArenaScreen : MenuScreen
     {
-        private readonly SettingsData settings = Settings.Current;
+        private readonly SettingsData settings;
 
-        public ArenaScreen()
+        public ArenaScreen(SettingsData settings)
             : base(new MenuHandler(
                 new MenuItem("enable_bravery", "desc_enable_bravery_1", "desc_enable_bravery_2"),
                 new MenuItem("ban_crowd_favourite", "desc_ban_crowd_favourite_1", "desc_ban_crowd_favourite_2"),
@@ -19,6 +19,7 @@ namespace LeagueAutoAccept.Screens
                 RowsAboveCenter = 4
             })
         {
+            this.settings = settings;
         }
 
         protected override void UpdateItems()

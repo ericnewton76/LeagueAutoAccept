@@ -65,10 +65,10 @@ namespace LeagueAutoAccept.Screens
                     TogglePause();
                     break;
                 case "nav_settings":
-                    host.Push(new SettingsScreen());
+                    host.Push(new SettingsScreen(Settings.Current));
                     break;
                 case "nav_arena":
-                    host.Push(new ArenaScreen());
+                    host.Push(new ArenaScreen(Settings.Current));
                     break;
                 case "nav_info":
                     host.Push(new InfoScreen());

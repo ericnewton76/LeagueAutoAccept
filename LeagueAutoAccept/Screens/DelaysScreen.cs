@@ -2,9 +2,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class DelaysScreen : MenuScreen
     {
-        private readonly SettingsData settings = Settings.Current;
+        private readonly SettingsData settings;
 
-        public DelaysScreen()
+        public DelaysScreen(SettingsData settings)
             : base(new MenuHandler(
                 new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
                 new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"),
@@ -20,6 +20,7 @@ namespace LeagueAutoAccept.Screens
                 KeysExplanationPanel = ["keys_decrease_increase", "keys_go_back"]
             })
         {
+            this.settings = settings;
         }
 
         protected override void UpdateItems()

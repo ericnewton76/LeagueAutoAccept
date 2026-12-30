@@ -112,7 +112,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits()
         {
-            foreach (MenuScreen menu in new MenuScreen[] { new SpellsScreen(new ChampionPick(), Role.Jungle), new SettingsScreen(), new DelaysScreen(), new ArenaScreen(), new LanguagesScreen() })
+            foreach (MenuScreen menu in new MenuScreen[] { new SpellsScreen(new ChampionPick(), Role.Jungle), new SettingsScreen(Settings.Current), new DelaysScreen(Settings.Current), new ArenaScreen(Settings.Current), new LanguagesScreen() })
             {
                 var grid = new GridConsole(Minimum.Width, Minimum.Height);
                 var host = new ScreenHost(menu, () => Minimum);
