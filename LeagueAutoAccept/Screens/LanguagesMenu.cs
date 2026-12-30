@@ -10,7 +10,7 @@ namespace LeagueAutoAccept.Screens
         {
             RowsAboveCenter = 2,
             Items = Strings.AvailableLanguages
-                .Select(language => MenuItem.Choice(language.Code, language.Name, language.Code == Settings.currentLanguage))
+                .Select(language => MenuItem.Choice(language.Code, language.Name, language.Code == Strings.CurrentLanguage))
                 .ToArray()
         };
 

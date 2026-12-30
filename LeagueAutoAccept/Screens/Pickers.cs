@@ -9,11 +9,11 @@ namespace LeagueAutoAccept.Screens
         // League's champions with higher ids only exist in special game modes
         private const int FirstSpecialChampionId = 10000;
 
-        public static PickerScreen<itemList> Champions(string[] setting) => Champions(setting, isBan: false);
+        public static PickerScreen<itemList> Champions(Choice setting) => Champions(setting, isBan: false);
 
-        public static PickerScreen<itemList> Bans(string[] setting) => Champions(setting, isBan: true);
+        public static PickerScreen<itemList> Bans(Choice setting) => Champions(setting, isBan: true);
 
-        public static PickerScreen<itemList> Runes(string[] setting) => new(new PickerSource<itemList>
+        public static PickerScreen<itemList> Runes(Choice setting) => new(new PickerSource<itemList>
         {
             Name = rune => rune.name,
             IsLoaded = () => Data.runesList.Count > 0,
@@ -22,7 +22,7 @@ namespace LeagueAutoAccept.Screens
             FailedKey = "failed_load_runes"
         }, rune => Settings.select(setting, rune.name, rune.id));
 
-        public static PickerScreen<spellList> Spells(string[] setting) => new(new PickerSource<spellList>
+        public static PickerScreen<spellList> Spells(Choice setting) => new(new PickerSource<spellList>
         {
             Name = spell => spell.name,
             IsLoaded = () => Data.spellsSorted.Count > 0,
@@ -33,7 +33,7 @@ namespace LeagueAutoAccept.Screens
 
         private static itemList Unselected => new() { name = "Unselected", id = "0" };
 
-        private static PickerScreen<itemList> Champions(string[] setting, bool isBan) => new(new PickerSource<itemList>
+        private static PickerScreen<itemList> Champions(Choice setting, bool isBan) => new(new PickerSource<itemList>
         {
             Name = champion => champion.name,
             IsLoaded = () => Data.champsSorted.Count > 0,

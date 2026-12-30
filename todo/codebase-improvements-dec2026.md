@@ -26,7 +26,7 @@ All findings come from reading the code. Nothing was built or run during the ana
 
 1. ~~Is an in-house renderer the preferred direction, or should a TUI library be used instead?~~ Resolved: our own screens and renderer on top of the Spectre.Console package. Its prompts and live display are not used, because they are not thread safe; `SynchronizedAnsiConsole` is a thread-safe `IAnsiConsole`, and one UI thread does all drawing and key handling.
 2. What does the League client do with a lock request for champion id 0? This decides whether the suspected instant-ban bug (step 1.16) is real.
-3. Should the settings file keep its current name and location (`%AppData%\League Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?
+3. ~~Should the settings file keep its current name and location (`%AppData%\League Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?~~ Resolved: a new file, `%AppData%\LeagueAutoAccept.settings.json`, with a one-time import. The text file stays for older versions, until saving is turned off.
 4. Should the update check keep pointing at `sweetriverfish/LeagueAutoAccept`, or at this fork?
 5. ~~Is the "Leauge" typo worth fixing?~~ Resolved: fixed everywhere, and the old config file is renamed on startup. The exe is now `LeagueAutoAccept.exe`; the next release must ship an asset with that name for the README download link to work.
 6. ~~Target framework: move to .NET 10 (LTS)?~~ Resolved: moved to .NET 10 in `8bbbee2`.
@@ -40,7 +40,7 @@ Each item is a small, self-contained change and can be its own commit. Items are
 - [x] 1.1 Key loop dies permanently. `Navigation.cs:22-26` uses `break` where `continue` was meant. Once the window is too small, pressing any key other than Esc ends the key-reading loop for good.
 - [ ] 1.2 Wrap each worker loop in a try/catch that logs and continues: `Navigation.ReadKeys`, `MainLogic.acceptQueue`, `LCU.CheckIfLeagueClientIsOpenTask`, `SizeHandler.SizeReader`. Today an exception kills the task silently and the UI still says auto accept is enabled. Likely throw sites: `ulong.Parse` at `MainLogic.cs:301` and `:309`, null `LocalMember` at `:334`, null `Timer` at `:441`. Partly done: the UI thread now logs and continues, and the resize watcher is gone. Still open for `MainLogic.acceptQueue` and `LCU.CheckIfLeagueClientIsOpenTask`.
 - [x] 1.3 Startup crash when the parent process has exited. `Program.cs:27-28` dereferences `parentProc.ProcessName`, but `ParentProcessUtilities.GetParentProcess` can return null.
-- [ ] 1.4 Startup crash on a corrupt settings file. Wrap `Settings.loadSettings` in a try/catch that logs and falls back to defaults (`Boolean.Parse` / `Int32.Parse` at `Settings.cs:591-778`). Stopgap until Phase 3.
+- [x] 1.4 Startup crash on a corrupt settings file. Wrap `Settings.loadSettings` in a try/catch that logs and falls back to defaults (`Boolean.Parse` / `Int32.Parse` at `Settings.cs:591-778`). Stopgap until Phase 3.
 - [x] 1.5 Resize doesn't redraw two screens. `UI.reloadWindow` (`UI.cs:114`) has no case for `arenaMenu` or `chatMessagesEdit`. Coming back from "too small" on those leaves the too-small message on screen.
 - [x] 1.6 Non-printing keys are typed into the search box and chat message editor. `handleInput` appends `key.KeyChar` unfiltered (`Navigation.cs:398`, `:406`), so F-keys, Home or Delete add a NUL character. Ignore control characters.
 - [x] 1.7 Wrong description text. `delayMenuDesc` case 4 (ban lock delay start) shows the pick description (`UI.cs:546`). Add `desc_ban_lock_delay_start` to `en.json` and `pt-BR.json`.
@@ -90,11 +90,11 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 
 ## Phase 3: settings persistence
 
-- [ ] 3.1 Introduce a settings class serialized with `System.Text.Json`. Replace the `string[] { name, id }` pairs with a small type, and the five numbered `crowdFavouraiteChampN` fields with a list. This also fixes names containing `:` or `,`, which are cut off when loaded today (a rune page called "Moba: ..." becomes "Moba").
-- [ ] 3.2 One-time import of the existing `key:value,key:value` file (see OQ3).
-- [ ] 3.3 Tolerate a corrupt or partial file field by field, replacing the blanket try/catch from step 1.4.
-- [ ] 3.4 Store chat messages as a JSON array. Today they are joined with `|` and base64-encoded, so a message containing `|` is split in two on reload. Since Phase 2 the editor ignores `|`; allow it again once this is done.
-- [ ] 3.5 Replace the repeated `if (saveSettings) settingsSave();` blocks with a single save path.
+- [x] 3.1 Introduce a settings class serialized with `System.Text.Json`. Replace the `string[] { name, id }` pairs with a small type, and the five numbered `crowdFavouraiteChampN` fields with a list. This also fixes names containing `:` or `,`, which are cut off when loaded today (a rune page called "Moba: ..." becomes "Moba").
+- [x] 3.2 One-time import of the existing `key:value,key:value` file (see OQ3).
+- [x] 3.3 Tolerate a corrupt or partial file field by field, replacing the blanket try/catch from step 1.4.
+- [x] 3.4 Store chat messages as a JSON array. Today they are joined with `|` and base64-encoded, so a message containing `|` is split in two on reload. Since Phase 2 the editor ignores `|`; allow it again once this is done.
+- [x] 3.5 Replace the repeated `if (saveSettings) settingsSave();` blocks with a single save path.
 
 ## Phase 4: auto-accept logic and LCU client
 
@@ -116,4 +116,4 @@ Steps 4.3 and 4.4, and the rest of 1.2, are planned in `todo/league-client-abstr
 
 ## Suggested order
 
-Phase 1 first, top to bottom: the easy bugs, then the easy wins. All of them are independent of the later phases. Phase 2 is done, so Phase 3 can be next. Phases 4 and 5 are independent.
+Phase 1 first, top to bottom: the easy bugs, then the easy wins. All of them are independent of the later phases. Phases 2 and 3 are done. Phases 4 and 5 are independent.

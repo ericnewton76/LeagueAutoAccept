@@ -51,7 +51,7 @@ namespace LeagueAutoAccept
 
                         Log.Info("Phase={0}", gameSession.Phase);
 
-                        if (Settings.autoRestartQueue)
+                        if (Settings.Current.AutoRestartQueue)
                         {
                             handleQueueRestart(gameSession.Phase);
                         }
@@ -118,7 +118,7 @@ namespace LeagueAutoAccept
 
         private static void handleMatchmakingCancel()
         {
-            if (!Settings.cancelQueueAfterDodge)
+            if (!Settings.Current.CancelQueueAfterDodge)
             {
                 return;
             }
@@ -131,7 +131,7 @@ namespace LeagueAutoAccept
 
         private static void handleMatchmakingAccept()
         {
-            if (!Settings.cancelQueueAfterDodge)
+            if (!Settings.Current.CancelQueueAfterDodge)
             {
                 LCU.clientRequest("POST", "lol-matchmaking/v1/ready-check/accept");
                 return;
@@ -159,7 +159,7 @@ namespace LeagueAutoAccept
             else if (phase == "Matchmaking")
             {
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                if ((currentTime - Settings.queueMaxTime) > queueStartTime)
+                if ((currentTime - Settings.Current.MaxQueueTime) > queueStartTime)
                 {
                     LCU.clientRequest("DELETE", "lol-lobby/v2/lobby/matchmaking/search");
                     LCU.clientRequest("POST", "lol-lobby/v2/lobby/matchmaking/search");
@@ -212,12 +212,12 @@ namespace LeagueAutoAccept
                 else
                 {
                     // Get more needed data from the current champ select
-                    if (Settings.currentChamp[1] == "0" && !isArena)
+                    if (Settings.Current.PrimaryChampion.Id == "0" && !isArena)
                     {
                         pickedChamp = true;
                         lockedChamp = true;
                     }
-                    if (Settings.currentBan[1] == "0")
+                    if (Settings.Current.Ban.Id == "0")
                     {
                         pickedBan = true;
                         lockedBan = true;
@@ -228,7 +228,7 @@ namespace LeagueAutoAccept
                     }
                     else
                     {
-                        if (Settings.chatMessages.Count == 0)
+                        if (Settings.Current.ChatMessages.Count == 0)
                         {
                             sentChatMessages = true;
                         }
@@ -269,8 +269,8 @@ namespace LeagueAutoAccept
                     }
 
                     // Handle Summoner Spell selection
-                    handleSpell(1, Settings.currentSpell1[1], gameMode, ref pickedSpell1);
-                    handleSpell(2, Settings.currentSpell2[1], gameMode, ref pickedSpell2);
+                    handleSpell(1, Settings.Current.Spell1.Id, gameMode, ref pickedSpell1);
+                    handleSpell(2, Settings.Current.Spell2.Id, gameMode, ref pickedSpell2);
                 }
             }
         }
@@ -357,7 +357,7 @@ namespace LeagueAutoAccept
 
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                if ((currentTime - Settings.chatMessagesDelay) > champSelectStart)
+                if ((currentTime - Settings.Current.ChatMessagesDelay) > champSelectStart)
                 {
                     handleChampSelectChatSendMsg(chatId);
                 }
@@ -368,7 +368,7 @@ namespace LeagueAutoAccept
 
         private static void handleChampSelectChatSendMsg(string chatId)
         {
-            foreach (var message in Settings.chatMessages)
+            foreach (var message in Settings.Current.ChatMessages)
             {
                 Log.Info("Sending chat message '{0}'.", message);
 
@@ -435,9 +435,9 @@ namespace LeagueAutoAccept
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return (currentTime - Settings.pickStartHoverDelay) > champSelectStart
+            return (currentTime - Settings.Current.PickHoverDelay) > champSelectStart
                    || champSelectPhase != "PLANNING"
-                   || Settings.instantHover;
+                   || Settings.Current.InstantHover;
         }
 
         private static bool isInCrowdFavoriteChamps(string champId) =>
@@ -488,11 +488,11 @@ namespace LeagueAutoAccept
                 if (isArena)
                 {
                     string[] favorites = {
-                        Settings.crowdFavouraiteChamp1[1],
-                        Settings.crowdFavouraiteChamp2[1],
-                        Settings.crowdFavouraiteChamp3[1],
-                        Settings.crowdFavouraiteChamp4[1],
-                        Settings.crowdFavouraiteChamp5[1]
+                        Settings.Current.CrowdFavourites[0].Id,
+                        Settings.Current.CrowdFavourites[1].Id,
+                        Settings.Current.CrowdFavourites[2].Id,
+                        Settings.Current.CrowdFavourites[3].Id,
+                        Settings.Current.CrowdFavourites[4].Id
                     };
 
                     foreach (var favIdStr in favorites)
@@ -510,20 +510,20 @@ namespace LeagueAutoAccept
 
                 if (!pickedChamp && championId != -3)  //TODO: -3 is what???
                 {
-                    int primaryChampId = ParseId(usePrimaryChamp ? Settings.currentChamp[1] : Settings.secondaryChamp[1]);
-                    int primaryRunesId = ParseId(usePrimaryChamp ? Settings.currentChampRunes[1] : Settings.secondaryChampRunes[1]);
-                    int backupChampId = ParseId(usePrimaryChamp ? Settings.currentBackupChamp[1] : Settings.secondaryBackupChamp[1]);
-                    int backupRunesId = ParseId(usePrimaryChamp ? Settings.currentBackupChampRunes[1] : Settings.secondaryBackupChampRunes[1]);
+                    int primaryChampId = ParseId(usePrimaryChamp ? Settings.Current.PrimaryChampion.Id : Settings.Current.SecondaryChampion.Id);
+                    int primaryRunesId = ParseId(usePrimaryChamp ? Settings.Current.PrimaryRunes.Id : Settings.Current.SecondaryRunes.Id);
+                    int backupChampId = ParseId(usePrimaryChamp ? Settings.Current.PrimaryBackupChampion.Id : Settings.Current.SecondaryBackupChampion.Id);
+                    int backupRunesId = ParseId(usePrimaryChamp ? Settings.Current.PrimaryBackupRunes.Id : Settings.Current.SecondaryBackupRunes.Id);
 
                     if (primaryChampId == 0 && !usePrimaryChamp)
                     {
-                        primaryChampId = ParseId(Settings.currentChamp[1]);
-                        primaryRunesId = ParseId(Settings.currentChampRunes[1]);
+                        primaryChampId = ParseId(Settings.Current.PrimaryChampion.Id);
+                        primaryRunesId = ParseId(Settings.Current.PrimaryRunes.Id);
                     }
                     if (backupChampId == 0 && !usePrimaryChamp)
                     {
-                        backupChampId = ParseId(Settings.currentBackupChamp[1]);
-                        backupRunesId = ParseId(Settings.currentBackupChampRunes[1]);
+                        backupChampId = ParseId(Settings.Current.PrimaryBackupChampion.Id);
+                        backupRunesId = ParseId(Settings.Current.PrimaryBackupRunes.Id);
                     }
 
                     // Try first choice based on player is assigned primary or secondary role, then the backup
@@ -557,7 +557,7 @@ namespace LeagueAutoAccept
                 if (Log.IsDebugEnabled)
                     Log.Debug($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
 
-                if (isArena && Settings.bravery)
+                if (isArena && Settings.Current.Bravery)
                 {
                     if (!pickedChamp)
                     {
@@ -571,7 +571,7 @@ namespace LeagueAutoAccept
                 // Nothing to lock in if no champion could be hovered
                 if (lockedChamp == false && championId != 0)
                 {
-                    if (Settings.instaLock) 
+                    if (Settings.Current.InstaLock) 
                         lockChampion(actId, championId, "pick");
                     else 
                         checkLockDelay(actId, championId, currentChampSelect, "pick");
@@ -592,24 +592,24 @@ namespace LeagueAutoAccept
                     // Hover champion when champ select starts
                     long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                    if (currentTime - Settings.banStartHoverDelay > champSelectStart) // Check if enough time has passed since planning phase has started
+                    if (currentTime - Settings.Current.BanHoverDelay > champSelectStart) // Check if enough time has passed since planning phase has started
                     {
                         // Ban none if the setting is disabled.
-                        bool dontBanCrowd = isArena && Settings.banCrowdFavourite && isInCrowdFavoriteChamps(Settings.currentBan[1]);
+                        bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite && isInCrowdFavoriteChamps(Settings.Current.Ban.Id);
 
                         string banTargetId;
                         if (dontBanCrowd)
                         {
                             banTargetId = "0";
                         }
-                        else if (isTeammateOnChampion(currentChampSelect, Settings.currentBan[1]))
+                        else if (isTeammateOnChampion(currentChampSelect, Settings.Current.Ban.Id))
                         {
                             // Avoid banning a champion a teammate already picked or is intent on picking
-                            banTargetId = Settings.currentBackupBan[1];
+                            banTargetId = Settings.Current.BackupBan.Id;
                         }
                         else
                         {
-                            banTargetId = Settings.currentBan[1];
+                            banTargetId = Settings.Current.Ban.Id;
                         }
 
                         hoverChampion(actId, ParseId(banTargetId), "ban");
@@ -619,7 +619,7 @@ namespace LeagueAutoAccept
                 if (!lockedBan)
                 {
                     // Check the instaBan setting
-                    if (!Settings.instaBan)
+                    if (!Settings.Current.InstaBan)
                     {
                         checkLockDelay(actId, championId, currentChampSelect, "ban");
                     }
@@ -687,8 +687,8 @@ namespace LeagueAutoAccept
             long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
             long elapsed = timer.TotalTimeInPhase - remaining;
 
-            int startDelay = actType == "pick" ? Settings.pickStartlockDelay : Settings.banStartlockDelay;
-            int endDelay = actType == "pick" ? Settings.pickEndlockDelay : Settings.banEndlockDelay;
+            int startDelay = actType == "pick" ? Settings.Current.PickLockDelayStart : Settings.Current.BanLockDelayStart;
+            int endDelay = actType == "pick" ? Settings.Current.PickLockDelayEnd : Settings.Current.BanLockDelayEnd;
 
             if (remaining <= endDelay || elapsed >= startDelay)
             {
@@ -700,7 +700,7 @@ namespace LeagueAutoAccept
         private static void handlePickOrderSwap()
         {
             // Return if we already locked in or if the settings is off
-            if (!Settings.autoPickOrderTrade || lockedChamp)
+            if (!Settings.Current.AutoPickOrderTrade || lockedChamp)
             {
                 return;
             }

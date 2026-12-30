@@ -30,21 +30,21 @@ namespace LeagueAutoAccept.Screens
             switch (id)
             {
                 case "pick_hover_delay":
-                    return ref Settings.pickStartHoverDelay;
+                    return ref Settings.Current.PickHoverDelay;
                 case "pick_lock_delay_start":
-                    return ref Settings.pickStartlockDelay;
+                    return ref Settings.Current.PickLockDelayStart;
                 case "pick_lock_delay_end":
-                    return ref Settings.pickEndlockDelay;
+                    return ref Settings.Current.PickLockDelayEnd;
                 case "ban_hover_delay":
-                    return ref Settings.banStartHoverDelay;
+                    return ref Settings.Current.BanHoverDelay;
                 case "ban_lock_delay_start":
-                    return ref Settings.banStartlockDelay;
+                    return ref Settings.Current.BanLockDelayStart;
                 case "ban_lock_delay_end":
-                    return ref Settings.banEndlockDelay;
+                    return ref Settings.Current.BanLockDelayEnd;
                 case "max_queue_time":
-                    return ref Settings.queueMaxTime;
+                    return ref Settings.Current.MaxQueueTime;
                 case "chat_messages_delay":
-                    return ref Settings.chatMessagesDelay;
+                    return ref Settings.Current.ChatMessagesDelay;
                 default:
                     throw UnknownItem(id);
             }
