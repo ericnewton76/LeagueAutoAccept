@@ -1,11 +1,23 @@
 ﻿﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace LeagueAutoAccept
 {
     internal class Settings
     {
+        private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
+
+        // Each change restarts the wait, so that a series of changes is written once. Tests set it to 0 to save right away.
+        internal static int saveDelayMilliseconds = 5000;
+
+        // Also held while writing, so that turning saving off can't be followed by a write that was already on its way
+        private static readonly object SaveLock = new();
+        private static readonly Timer SaveTimer = new(_ => savePending());
+        private static bool isSavePending;
+
         /// <summary>What is kept in the settings file. Replaced as a whole when the file is loaded.</summary>
         public static SettingsData Current { get; internal set; } = new();
 
@@ -25,7 +37,12 @@ namespace LeagueAutoAccept
                 // Useless without a saved file
                 Current.PreloadData.Value = false;
                 Current.DisableUpdateCheck.Value = false;
-                SettingsFile.Delete();
+                lock (SaveLock)
+                {
+                    isSavePending = false;
+                    SaveTimer.Change(Timeout.Infinite, Timeout.Infinite);
+                    SettingsFile.Delete();
+                }
             }
         }
 
@@ -83,12 +100,48 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
-        /// <summary>To be called after changing a setting.</summary>
+        /// <summary>To be called after changing a setting. The file is written once the changes stop for a while.</summary>
         public static void saveIfEnabled()
         {
-            if (saveSettings)
+            if (saveSettings == false)
             {
-                SettingsFile.Save(Current);
+                return;
+            }
+
+            lock (SaveLock)
+            {
+                isSavePending = true;
+                if (saveDelayMilliseconds > 0)
+                {
+                    SaveTimer.Change(saveDelayMilliseconds, Timeout.Infinite);
+                }
+                else
+                {
+                    savePending();
+                }
+            }
+        }
+
+        /// <summary>Writes the changes that are still waiting, if any. To be called before the app exits.</summary>
+        public static void savePending()
+        {
+            lock (SaveLock)
+            {
+                if (isSavePending == false)
+                {
+                    return;
+                }
+
+                try
+                {
+                    SettingsFile.Save(Current);
+                    isSavePending = false;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Would end the app if it left the timer. The next change or the exit tries again.
+                    Log.Error(ex, "Failed to save the settings.");
+                }
             }
         }
 
