@@ -71,17 +71,23 @@ The longest time between polls, not including request time. An event ends the wa
 
 ## Champ select
 
-`handleChampSelect` runs on every poll during champ select. Six flags record what is already done, so each poll only attempts what is left: `pickedChamp`, `lockedChamp`, `pickedBan`, `lockedBan`, `pickedSpells` and `sentChatMessages`. "Picked" means hovered; "locked" means confirmed.
+`handleChampSelect` runs on every poll during champ select. What is already done is remembered, so each poll only attempts what is left. The pick (`champState`) and the ban (`banState`) each have one of three states:
+
+- `NotPicked`: the app has not hovered anything.
+- `NotLocked`: a champion is hovered, but not locked in.
+- `Picked`: locked in. This stays so for the rest of the champ select, except in Arena with bravery on.
+
+A pick or ban that nothing is chosen for is left to the player and counts as done. This is worked out from the settings on every poll, so a champion that is chosen during champ select is still used. `pickedSpells` and `sentChatMessages` are flags.
 
 ```mermaid
 flowchart TD
     A["GET champ select session"] --> B{"New chat room?"}
-    B -- "yes" --> C["Reset all flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
+    B -- "yes" --> C["Reset the states and flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
     B -- "no" --> R
     C --> R["handleRoleChange<br/>if the assigned role changed"]
-    R --> D{"All flags done?"}
+    R --> D{"Everything done?"}
     D -- "yes" --> E["Nothing, and wait longer"]
-    D -- "no" --> F["Mark steps with no setting as done<br/>Use the runes of the champion the player has"]
+    D -- "no" --> F["Use the runes of the champion the player has"]
     F --> G{"Arena?"}
     G -- "yes" --> H["GET crowd favourites, up to 5"]
     G -- "no" --> I
@@ -110,7 +116,7 @@ If the role changes during champ select, the picks of the new role are used. A c
 
 ```mermaid
 flowchart TD
-    A{"Is a champion hovered?"} -- "no" --> B["pickedChamp = false"]
+    A{"Is a champion hovered?"} -- "no" --> B["A hover that was not<br/>locked in: NotPicked"]
     A -- "yes" --> C
     B --> C{"Not picked yet, and<br/>time to hover?"}
     C -- "no" --> K

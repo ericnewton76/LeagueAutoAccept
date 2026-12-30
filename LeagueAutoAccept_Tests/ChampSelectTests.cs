@@ -377,6 +377,26 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
+        public void WhenAPickAndBanAreOnlyChosenDuringChampSelect_ThenTheyAreStillUsed()
+        {
+            settings.PickLockDelayStartSeconds.Choose("instant");
+            settings.BanLockDelayStartSeconds.Choose("instant");
+            settings.BanHoverDelaySeconds.Value = 0;
+            settings.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
+            league.Position = "middle";
+            league.IsBanTurn = true;
+            league.IsPickTurn = true;
+            Poll(3);
+            Assert.Empty(league.Actions);
+
+            Choose(settings.MiddlePicks[0], Ahri, runes: 3, spell1: 4, spell2: 14);
+            settings.MiddleBans[0].Set("Lux", Lux.ToString());
+            Poll(2);
+            Assert.Equal((Ahri, true), (league.PickedChampion, league.IsPickLocked));
+            Assert.Equal((Lux, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
         public void WhenTheSpellsAreSet_ThenNoRequestAsksForTheSameSpellTwice()
         {
             league.Position = "jungle";

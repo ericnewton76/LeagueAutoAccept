@@ -24,18 +24,13 @@ namespace LeagueAutoAccept
         /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
         internal static string currentPhase { get; private set; } = "";
 
-        private static bool pickedChamp = false;
-        private static bool lockedChamp = false;
-        private static bool pickedBan = false;
-        private static bool lockedBan = false;
+        private static ChampState champState = ChampState.NotPicked;
+        private static BanState banState = BanState.NotPicked;
         private static bool pickedSpells = false;
         private static bool sentChatMessages = false;
 
         // Null until the first poll of a champ select
         private static Role? currentRole = null;
-        // Whether the pick is only marked as done because no champion is chosen for the role
-        private static bool leavesPickToPlayer = false;
-        private static bool leavesBanToPlayer = false;
         // Whose runes and spells are used, or null if that isn't known yet
         private static ChampionPick activePick = null;
         // How often to still try to set the runes of that pick, or 0 when done
@@ -267,7 +262,7 @@ namespace LeagueAutoAccept
         /// <summary>Logs what is done in this champ select, but only when that changed since the last poll.</summary>
         private static void logProgress()
         {
-            string progress = $"pickedChamp={pickedChamp} lockedChamp={lockedChamp} pickedBan={pickedBan} lockedBan={lockedBan} pickedSpells={pickedSpells} sentChatMessages={sentChatMessages}";
+            string progress = $"champState={champState} banState={banState} pickedSpells={pickedSpells} sentChatMessages={sentChatMessages}";
             if (progress != lastLoggedProgress)
             {
                 lastLoggedProgress = progress;
@@ -290,14 +285,10 @@ namespace LeagueAutoAccept
                     // Reset stuff in case someone dodged the champ select
                     Log.Debug("Resetting variables due to chat room change. currentChatRoom={0} lastChatRoom={1}", currentChatRoom, lastChatRoom);
 
-                    pickedChamp = false;
-                    lockedChamp = false;
-                    pickedBan = false;
-                    lockedBan = false;
+                    champState = ChampState.NotPicked;
+                    banState = BanState.NotPicked;
                     pickedSpells = false;
                     currentRole = null;
-                    leavesPickToPlayer = false;
-                    leavesBanToPlayer = false;
                     activePick = null;
                     runeAttemptsLeft = 0;
                     sentChatMessages = false;
@@ -325,7 +316,9 @@ namespace LeagueAutoAccept
                     handleRoleChange(role);
                 }
 
-                if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
+                bool isPickDone = champState == ChampState.Picked || isPickLeftToPlayer();
+                bool isBanDone = banState == BanState.Picked || isBanLeftToPlayer();
+                if (isPickDone && isBanDone && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
                 {
                     return true;
                 }
@@ -335,21 +328,9 @@ namespace LeagueAutoAccept
                     var picks = RolePicks.For(SettingsStore.Current, role);
                     if (isArena == false)
                     {
-                        if (picks.Any(pick => pick.Champion.IsSelected) == false)
-                        {
-                            leavesPickToPlayer = true;
-                            pickedChamp = true;
-                            lockedChamp = true;
-                        }
                         handlePlayerChampion(currentChampSelect.Value, picks, player?.ChampionId ?? 0);
                     }
                     var bans = RolePicks.BansFor(SettingsStore.Current, role);
-                    if (bans.Any(ban => ban.IsSelected) == false)
-                    {
-                        leavesBanToPlayer = true;
-                        pickedBan = true;
-                        lockedBan = true;
-                    }
                     if (!SettingsStore.chatMessagesEnabled)
                     {
                         sentChatMessages = true;
@@ -378,7 +359,7 @@ namespace LeagueAutoAccept
                         }
                     }
                     
-                    if (isArena || !pickedChamp || !lockedChamp || !pickedBan || !lockedBan)
+                    if (isArena || isPickDone == false || isBanDone == false)
                     {
                         handleChampSelectActions(currentChampSelect.Value, currentChampSelect.Value.LocalPlayerCellId, picks, bans);
                     }
@@ -402,25 +383,34 @@ namespace LeagueAutoAccept
             return false;
         }
 
+        /// <summary>Whether no champion is chosen for the role. Arena has more to choose from than the picks of the role.</summary>
+        private static bool isPickLeftToPlayer()
+        {
+            return isArena == false
+                && RolePicks.For(SettingsStore.Current, currentRole ?? Role.Any).Any(pick => pick.Champion.IsSelected) == false;
+        }
+
+        /// <summary>Whether no ban is chosen for the role.</summary>
+        private static bool isBanLeftToPlayer()
+        {
+            return RolePicks.BansFor(SettingsStore.Current, currentRole ?? Role.Any).Any(ban => ban.IsSelected) == false;
+        }
+
         /// <summary>Starts over with the picks and bans of another role, except for what is locked in already.</summary>
         private static void handleRoleChange(Role role)
         {
             Log.Info("Role={0}", role);
             currentRole = role;
             pickedSpells = false;
-            if (lockedChamp == false || leavesPickToPlayer)
+            if (champState != ChampState.Picked)
             {
-                pickedChamp = false;
-                lockedChamp = false;
-                leavesPickToPlayer = false;
+                champState = ChampState.NotPicked;
                 activePick = null;
                 runeAttemptsLeft = 0;
             }
-            if (lockedBan == false || leavesBanToPlayer)
+            if (banState != BanState.Picked)
             {
-                pickedBan = false;
-                lockedBan = false;
-                leavesBanToPlayer = false;
+                banState = BanState.NotPicked;
             }
         }
 
@@ -436,7 +426,7 @@ namespace LeagueAutoAccept
             }
             else if (activePick == null)
             {
-                if (leavesPickToPlayer || championId > 0)
+                if (isPickLeftToPlayer() || championId > 0)
                 {
                     usePick(RolePicks.WithoutChampion(picks));
                 }
@@ -650,10 +640,25 @@ namespace LeagueAutoAccept
 
         private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
         {
-            // Check if the hover gets cleared (by either a ban or teammate taking it)
-            if (championId == 0) pickedChamp = false;
+            if (isPickLeftToPlayer())
+            {
+                return;
+            }
 
-            if (!pickedChamp && ShouldHoverChampion(currentChampSelect))
+            // With bravery on, it is locked in again for as long as League still waits for the pick
+            bool usesBravery = isArena && ActIsInProgress && SettingsStore.Current.Bravery.Value;
+            if (usesBravery && champState == ChampState.Picked)
+            {
+                champState = ChampState.NotLocked;
+            }
+
+            // Check if the hover gets cleared (by either a ban or teammate taking it)
+            if (championId == 0 && champState == ChampState.NotLocked)
+            {
+                champState = ChampState.NotPicked;
+            }
+
+            if (champState == ChampState.NotPicked && ShouldHoverChampion(currentChampSelect))
             {
                 if (isArena)
                 {
@@ -667,10 +672,10 @@ namespace LeagueAutoAccept
 
                     foreach (var favIdStr in favorites)
                     {
-                        if (!pickedChamp && int.TryParse(favIdStr, out int favId) && isInCrowdFavoriteChamps(favIdStr))
+                        if (champState == ChampState.NotPicked && int.TryParse(favIdStr, out int favId) && isInCrowdFavoriteChamps(favIdStr))
                         {
                             hoverChampion(actId, favId, "pick");
-                            if (pickedChamp) championId = favId; // assign only if hover succeeded
+                            if (champState == ChampState.NotLocked) championId = favId; // assign only if hover succeeded
                         }
                     }
 
@@ -678,7 +683,7 @@ namespace LeagueAutoAccept
                     pickedSpells = true;
                 }
 
-                if (!pickedChamp && championId != -3)  //TODO: -3 is what???
+                if (champState == ChampState.NotPicked && championId != -3)  //TODO: -3 is what???
                 {
                     foreach (var pick in picks)
                     {
@@ -696,7 +701,7 @@ namespace LeagueAutoAccept
                         }
 
                         hoverChampion(actId, champId, "pick");
-                        if (pickedChamp)
+                        if (champState == ChampState.NotLocked)
                         {
                             championId = champId;
                             usePick(pick);
@@ -709,21 +714,16 @@ namespace LeagueAutoAccept
             if (ActIsInProgress == true)
             {
                 if (Log.IsTraceEnabled)
-                    Log.Trace($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
+                    Log.Trace($"ActIsInProgress: {ActIsInProgress} | champState: {champState}, championId: {championId}");
 
-                if (isArena && SettingsStore.Current.Bravery.Value)
+                if (usesBravery && champState == ChampState.NotPicked)
                 {
-                    if (!pickedChamp)
-                    {
-                        hoverChampion(actId, -3, "pick");
-                        if (pickedChamp) championId = -3;
-                    }
-
-                    lockedChamp = false;
+                    hoverChampion(actId, -3, "pick");
+                    if (champState == ChampState.NotLocked) championId = -3;
                 }
 
                 // Nothing to lock in if no champion could be hovered
-                if (lockedChamp == false && championId != 0)
+                if (champState != ChampState.Picked && championId != 0)
                 {
                     checkLockDelay(actId, championId, currentChampSelect, "pick");
                 }
@@ -748,7 +748,7 @@ namespace LeagueAutoAccept
         private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
             // make sure it's my turn to ban and that it is not the planning phase anymore
-            if (lockedBan || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
+            if (banState == BanState.Picked || isBanLeftToPlayer() || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
             {
                 return;
             }
@@ -767,22 +767,22 @@ namespace LeagueAutoAccept
             bool dontBanCrowd = isArena && SettingsStore.Current.BanCrowdFavourite.Value && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
 
             // Check if the hover got cleared
-            if (championId == 0 && dontBanCrowd == false) pickedBan = false;
+            if (championId == 0 && dontBanCrowd == false) banState = BanState.NotPicked;
 
             // Check if enough time has passed since planning phase has started
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (pickedBan == false && nextBan != null && currentTime - SettingsStore.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
+            if (banState == BanState.NotPicked && nextBan != null && currentTime - SettingsStore.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
             {
                 int banTargetId = dontBanCrowd ? 0 : ParseId(nextBan.Id);
                 hoverChampion(actId, banTargetId, "ban");
-                if (pickedBan)
+                if (banState == BanState.NotLocked)
                 {
                     // The session is from before the hover
                     championId = banTargetId;
                 }
             }
 
-            bool isHovered = championId != 0 || (dontBanCrowd && pickedBan);
+            bool isHovered = championId != 0 || (dontBanCrowd && banState == BanState.NotLocked);
             if (isHovered == false)
             {
                 return;
@@ -797,11 +797,11 @@ namespace LeagueAutoAccept
             {
                 if (actType == "pick")
                 {
-                    pickedChamp = true;
+                    champState = ChampState.NotLocked;
                 }
                 else if (actType == "ban")
                 {
-                    pickedBan = true;
+                    banState = BanState.NotLocked;
                 }
             }
         }
@@ -836,11 +836,11 @@ namespace LeagueAutoAccept
             {
                 if (actType == "pick")
                 {
-                    lockedChamp = true;
+                    champState = ChampState.Picked;
                 }
                 else if (actType == "ban")
                 {
-                    lockedBan = true;
+                    banState = BanState.Picked;
                 }
             }
         }
@@ -876,8 +876,8 @@ namespace LeagueAutoAccept
 
         private static void handlePickOrderSwap()
         {
-            // Return if we already locked in or if the settings is off
-            if (SettingsStore.Current.AutoPickOrderTrade.Value == false || lockedChamp)
+            // Return if we already locked in, if the player picks, or if the setting is off
+            if (SettingsStore.Current.AutoPickOrderTrade.Value == false || champState == ChampState.Picked || isPickLeftToPlayer())
             {
                 return;
             }
