@@ -38,6 +38,7 @@ namespace LeagueAutoAccept
                     Log.Warn(ex, "Failed to import the setting {0}, using its default.", key);
                 }
             }
+            data.ConvertOldNever();
             return data;
         }
 
@@ -74,14 +75,14 @@ namespace LeagueAutoAccept
                 ["instantHover"] = (data, value) => data.InstantHover = bool.Parse(value),
                 ["autoRestartQueue"] = (data, value) => data.AutoRestartQueue = bool.Parse(value),
                 ["cancelQueueAfterDodge"] = (data, value) => data.CancelQueueAfterDodge = bool.Parse(value),
-                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds = SettingsData.ToSeconds(int.Parse(value)),
-                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds = SettingsData.ToSeconds(int.Parse(value)),
+                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
                 ["chatMessages"] = (data, value) => data.ChatMessages = Encoding.UTF8.GetString(Convert.FromBase64String(value))
                     .Split('|', StringSplitOptions.RemoveEmptyEntries).ToList(),
                 ["language"] = (data, value) => data.Language = value

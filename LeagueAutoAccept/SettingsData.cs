@@ -36,8 +36,11 @@ namespace LeagueAutoAccept
         /// <summary>How long League lets players accept a game.</summary>
         public const int MaxAcceptDelaySeconds = 10;
 
-        /// <summary>The longest delay that can be set, which is long enough to mean never.</summary>
+        /// <summary>The longest delay that can be set.</summary>
         public const int MaxDelaySeconds = 999999;
+
+        /// <summary>For the delays that don't have to end.</summary>
+        public const int Never = -1;
 
         // One field for each role, so that a value that can't be read only loses that role
         public List<ChampionPick> TopPicks = RolePicks.CreateDefault(Role.Top);
@@ -78,20 +81,32 @@ namespace LeagueAutoAccept
         /// <summary>Null until the user chooses one or it is taken from the League client.</summary>
         public string Language;
 
-        public int AcceptDelaySeconds = 7;
-        public int PickHoverDelaySeconds = 10;
-        public int PickLockDelayStartSeconds = MaxDelaySeconds;
-        public int PickLockDelayEndSeconds = 1;
-        public int BanHoverDelaySeconds = 2;
-        public int BanLockDelayStartSeconds = MaxDelaySeconds;
-        public int BanLockDelayEndSeconds = 1;
-        public int MaxQueueTimeSeconds = 300;
-        public int ChatMessagesDelaySeconds = 1;
+        public readonly IntSetting AcceptDelaySeconds = new(0, MaxAcceptDelaySeconds, 7);
+        public readonly IntSetting PickHoverDelaySeconds = new(0, MaxDelaySeconds, 10);
+        public readonly IntSetting PickLockDelayStartSeconds = new(0, MaxDelaySeconds, Never, new SpecialValue(Never, "never"));
+        public readonly IntSetting PickLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
+        public readonly IntSetting BanHoverDelaySeconds = new(0, MaxDelaySeconds, 2);
+        public readonly IntSetting BanLockDelayStartSeconds = new(0, MaxDelaySeconds, Never, new SpecialValue(Never, "never"));
+        public readonly IntSetting BanLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
+        public readonly IntSetting MaxQueueTimeSeconds = new(0, MaxDelaySeconds, 300);
+        public readonly IntSetting ChatMessagesDelaySeconds = new(0, MaxDelaySeconds, 1);
 
         /// <summary>
         /// For delays saved before they were in seconds. Rounds up, because locking in 0 seconds before the end is a dodge.
         /// </summary>
         public static int ToSeconds(int milliseconds) => (int)Math.Clamp((milliseconds + 999L) / 1000, 0, MaxDelaySeconds);
+
+        /// <summary>For settings saved when the longest delay was used to mean never.</summary>
+        public void ConvertOldNever()
+        {
+            foreach (IntSetting delay in new[] { PickLockDelayStartSeconds, BanLockDelayStartSeconds })
+            {
+                if (delay.Value == MaxDelaySeconds)
+                {
+                    delay.Value = Never;
+                }
+            }
+        }
 
         public List<ChampionPick> PicksFor(Role role) => role switch
         {

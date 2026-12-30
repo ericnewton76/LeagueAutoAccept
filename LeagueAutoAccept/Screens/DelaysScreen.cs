@@ -17,10 +17,10 @@ namespace LeagueAutoAccept.Screens
 
             Menu.Add(new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"));
             Menu.Add(new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"));
-            Menu.Add(new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999"));
+            Menu.Add(new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_never"));
             Menu.Add(new MenuItem("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"));
             Menu.Add(new MenuItem("ban_hover_delay", "desc_ban_hover_delay", "desc_default_2"));
-            Menu.Add(new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_999999"));
+            Menu.Add(new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_never"));
             Menu.Add(new MenuItem("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1"));
             Menu.Add(new MenuItem("max_queue_time", "desc_max_queue_time", "desc_default_300"));
             Menu.Add(new MenuItem("chat_messages_delay", "desc_chat_messages_delay", "desc_default_1"));
@@ -34,34 +34,48 @@ namespace LeagueAutoAccept.Screens
             }
         }
 
-        public override void OnDigit(MenuItem item, int digit) => Settings.editDelay(ref SettingFor(item.Id), digit, MaxFor(item.Id));
+        public override void OnDigit(MenuItem item, int digit)
+        {
+            IntSetting setting = SettingFor(item.Id);
+            if (digit == -1)
+            {
+                setting.RemoveDigit();
+            }
+            else
+            {
+                setting.TypeDigit(digit);
+            }
+            Settings.saveIfEnabled();
+        }
 
-        public override void OnStep(MenuItem item, int step) => Settings.stepDelay(ref SettingFor(item.Id), step, MaxFor(item.Id));
+        public override void OnStep(MenuItem item, int step)
+        {
+            SettingFor(item.Id).Step(step);
+            Settings.saveIfEnabled();
+        }
 
-        private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelaySeconds : SettingsData.MaxDelaySeconds;
-
-        private ref int SettingFor(string id)
+        private IntSetting SettingFor(string id)
         {
             switch (id)
             {
                 case "accept_delay":
-                    return ref settings.AcceptDelaySeconds;
+                    return settings.AcceptDelaySeconds;
                 case "pick_hover_delay":
-                    return ref settings.PickHoverDelaySeconds;
+                    return settings.PickHoverDelaySeconds;
                 case "pick_lock_delay_start":
-                    return ref settings.PickLockDelayStartSeconds;
+                    return settings.PickLockDelayStartSeconds;
                 case "pick_lock_delay_end":
-                    return ref settings.PickLockDelayEndSeconds;
+                    return settings.PickLockDelayEndSeconds;
                 case "ban_hover_delay":
-                    return ref settings.BanHoverDelaySeconds;
+                    return settings.BanHoverDelaySeconds;
                 case "ban_lock_delay_start":
-                    return ref settings.BanLockDelayStartSeconds;
+                    return settings.BanLockDelayStartSeconds;
                 case "ban_lock_delay_end":
-                    return ref settings.BanLockDelayEndSeconds;
+                    return settings.BanLockDelayEndSeconds;
                 case "max_queue_time":
-                    return ref settings.MaxQueueTimeSeconds;
+                    return settings.MaxQueueTimeSeconds;
                 case "chat_messages_delay":
-                    return ref settings.ChatMessagesDelaySeconds;
+                    return settings.ChatMessagesDelaySeconds;
                 default:
                     throw UnknownItem(id);
             }

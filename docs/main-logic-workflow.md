@@ -152,12 +152,12 @@ If the hover gets cleared, the target is hovered again.
 
 `checkLockDelay` locks in when either condition is true, using the client's timer for the current phase:
 
-- Time elapsed is at least `PickLockDelayStartSeconds` or `BanLockDelayStartSeconds`
+- Time elapsed is at least `PickLockDelayStartSeconds` or `BanLockDelayStartSeconds`, unless that is Never (-1)
 - Time remaining is at most `PickLockDelayEndSeconds` or `BanLockDelayEndSeconds`
 
 The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
 
-With the defaults (start 999999 s, end 1 s), it locks in during the last second.
+With the defaults (start Never, end 1 s), it locks in during the last second.
 
 ### Chat messages
 

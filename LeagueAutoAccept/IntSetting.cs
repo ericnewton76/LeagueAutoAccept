@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LeagueAutoAccept
+{
+    /// <summary>A number that means something else, such as -1 for never.</summary>
+    /// <param name="NameKey">The translation key of what it means.</param>
+    internal sealed record SpecialValue(int Value, string NameKey);
+
+    /// <summary>A setting with a number, which knows what it can be set to.</summary>
+    internal sealed class IntSetting
+    {
+        private int value;
+
+        /// <param name="specialValues">
+        /// Can also be chosen. They must be outside the range, so that a number never has two meanings.
+        /// </param>
+        public IntSetting(int min, int max, int defaultValue, params SpecialValue[] specialValues)
+        {
+            if (min > max)
+            {
+                throw new ArgumentException($"The range {min} to {max} is empty.");
+            }
+
+            Min = min;
+            Max = max;
+            SpecialValues = specialValues;
+            if (specialValues.Any(special => IsInRange(special.Value)))
+            {
+                throw new ArgumentException($"The special values must be outside {min} to {max}.", nameof(specialValues));
+            }
+            if (IsAllowed(defaultValue) == false)
+            {
+                throw new ArgumentOutOfRangeException(nameof(defaultValue), defaultValue, null);
+            }
+
+            Default = defaultValue;
+            value = defaultValue;
+        }
+
+        public int Min { get; }
+
+        public int Max { get; }
+
+        public int Default { get; }
+
+        public IReadOnlyList<SpecialValue> SpecialValues { get; }
+
+        /// <summary>A value that isn't allowed becomes the nearest one that is.</summary>
+        public int Value
+        {
+            get => value;
+            set => this.value = IsAllowed(value) ? value : AllowedOutsideRange().Append(Min).Append(Max).MinBy(allowed => Math.Abs((long)allowed - value));
+        }
+
+        /// <summary>The special value that is chosen, or null if it is a normal number.</summary>
+        public SpecialValue Special => SpecialValues.FirstOrDefault(special => special.Value == value);
+
+        public bool IsAllowed(int number) => IsInRange(number) || AllowedOutsideRange().Contains(number);
+
+        /// <summary>Goes to the next allowed value, including the special ones, and stays at either end.</summary>
+        /// <param name="step">-1 for the one below, or 1 for the one above.</param>
+        public void Step(int step)
+        {
+            if (IsInRange(value) && IsInRange((long)value + step))
+            {
+                value += step;
+                return;
+            }
+
+            IEnumerable<int> next = AllowedOutsideRange().Append(Min).Append(Max).Where(allowed => step < 0 ? allowed < value : allowed > value);
+            value = next.DefaultIfEmpty(value).MinBy(allowed => Math.Abs((long)allowed - value));
+        }
+
+        /// <summary>Adds a digit at the end. After a special value it starts a new number.</summary>
+        public void TypeDigit(int digit)
+        {
+            long number = (Special == null ? value * 10L : 0) + digit;
+            Value = (int)Math.Min(number, Max);
+        }
+
+        /// <summary>Removes the last digit. A special value has none, so it stays.</summary>
+        public void RemoveDigit()
+        {
+            if (Special == null)
+            {
+                Value = value / 10;
+            }
+        }
+
+        private bool IsInRange(long number) => number >= Min && number <= Max;
+
+        private IEnumerable<int> AllowedOutsideRange() => SpecialValues.Select(special => special.Value);
+    }
+}

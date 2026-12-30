@@ -74,11 +74,11 @@ namespace LeagueAutoAccept.Screens
             item.ValueWidth = LongestChampionName;
         }
 
-        public void ShowDelay(string id, int seconds)
+        public void ShowDelay(string id, IntSetting seconds)
         {
             MenuItem item = this[id];
-            item.Value = seconds + " s";
-            item.ValueWidth = LongestDelay;
+            item.Value = seconds.Special == null ? seconds.Value + " s" : Strings.Get(seconds.Special.NameKey);
+            item.ValueWidth = seconds.SpecialValues.Select(special => Strings.Get(special.NameKey).Length).Append(LongestDelay).Max();
         }
 
         /// <summary>Marks the item that is chosen among the items of this menu.</summary>

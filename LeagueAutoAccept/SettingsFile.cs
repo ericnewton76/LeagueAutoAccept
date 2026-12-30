@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LeagueAutoAccept
 {
@@ -19,7 +20,8 @@ namespace LeagueAutoAccept
             WriteIndented = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             // Keeps names such as Kai'Sa readable
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            Converters = { new IntSettingWriter() }
         };
 
         // The League client watcher can save the language while the UI thread saves a setting
@@ -151,6 +153,7 @@ namespace LeagueAutoAccept
             }
 
             RemoveNulls(data);
+            data.ConvertOldNever();
             return data;
         }
 
@@ -178,9 +181,16 @@ namespace LeagueAutoAccept
         {
             try
             {
-                field.SetValue(data, isMilliseconds
-                    ? SettingsData.ToSeconds(value.Deserialize<int>(Options))
-                    : value.Deserialize(field.FieldType, Options));
+                if (field.GetValue(data) is IntSetting setting)
+                {
+                    // Keeps the object, because it knows what is allowed
+                    int number = value.Deserialize<int>(Options);
+                    setting.Value = isMilliseconds ? SettingsData.ToSeconds(number) : number;
+                }
+                else
+                {
+                    field.SetValue(data, value.Deserialize(field.FieldType, Options));
+                }
                 return true;
             }
             catch (JsonException ex)
@@ -272,6 +282,14 @@ namespace LeagueAutoAccept
                 Log.Warn(ex, "Failed to save the settings imported from {0}. The next start tries again.", path);
             }
             return data;
+        }
+
+        /// <summary>Saves only the number. Reading is up to <see cref="TrySet"/>.</summary>
+        private sealed class IntSettingWriter : JsonConverter<IntSetting>
+        {
+            public override void Write(Utf8JsonWriter writer, IntSetting value, JsonSerializerOptions options) => writer.WriteNumberValue(value.Value);
+
+            public override IntSetting Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
         }
     }
 }

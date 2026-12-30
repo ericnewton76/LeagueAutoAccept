@@ -75,10 +75,15 @@ namespace LeagueAutoAccept_Tests
             foreach (var field in typeof(SettingsData).GetFields().Where(field => field.IsLiteral == false))
             {
                 number++;
+                if (field.GetValue(data) is IntSetting setting)
+                {
+                    setting.Value = number;
+                    Assert.NotEqual(setting.Default, setting.Value);
+                    continue;
+                }
                 field.SetValue(data, field.FieldType switch
                 {
                     var type when type == typeof(bool) => true,
-                    var type when type == typeof(int) => number,
                     var type when type == typeof(Role?) => Role.Support,
                     var type when type == typeof(string) => "text" + number,
                     var type when type == typeof(Choice) => new Choice { Name = "a:b,c|\"é'" + number, Id = number.ToString() },
@@ -111,7 +116,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
             Assert.True(loaded.InstaLock);
-            Assert.Equal(data.MaxQueueTimeSeconds, loaded.MaxQueueTimeSeconds);
+            Assert.Equal(data.MaxQueueTimeSeconds.Value, loaded.MaxQueueTimeSeconds.Value);
             Assert.False(File.Exists(SettingsFile.BrokenPath));
         }
 
@@ -125,7 +130,7 @@ namespace LeagueAutoAccept_Tests
 
             Assert.False(data.InstaLock);
             Assert.True(data.InstaBan);
-            Assert.Equal(10, data.PickHoverDelaySeconds);
+            Assert.Equal(10, data.PickHoverDelaySeconds.Value);
             Assert.Equal("Teemo", data.TopBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
         }
@@ -140,12 +145,29 @@ namespace LeagueAutoAccept_Tests
         {
             SettingsData data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}} }""", out bool isComplete);
             Assert.True(isComplete);
-            Assert.Equal(seconds, data.PickHoverDelaySeconds);
-            Assert.Equal(seconds, TextSettings.Parse("pickStartHoverDelay:" + milliseconds).PickHoverDelaySeconds);
+            Assert.Equal(seconds, data.PickHoverDelaySeconds.Value);
+            Assert.Equal(seconds, TextSettings.Parse("pickStartHoverDelay:" + milliseconds).PickHoverDelaySeconds.Value);
 
             // The new name wins
             data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}}, "pickHoverDelaySeconds": 4 }""", out _);
-            Assert.Equal(4, data.PickHoverDelaySeconds);
+            Assert.Equal(4, data.PickHoverDelaySeconds.Value);
+        }
+
+        [Theory]
+        [InlineData("""{ "pickLockDelayStartSeconds": 999999 }""")]
+        [InlineData("""{ "pickLockDelayStart": 999999999 }""")]
+        [InlineData("""{ "pickLockDelayStartSeconds": -1 }""")]
+        public void WhenALockDelayWasSavedAsNever_ThenItIsStillNever(string json)
+        {
+            Assert.Equal(SettingsData.Never, SettingsFile.Parse(json, out _).PickLockDelayStartSeconds.Value);
+            Assert.Equal(SettingsData.Never, TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Value);
+        }
+
+        [Fact]
+        public void WhenASavedDelayIsOutOfRange_ThenTheNearestAllowedOneIsUsed()
+        {
+            SettingsData data = SettingsFile.Parse("""{ "acceptDelaySeconds": 60, "pickHoverDelaySeconds": -5 }""", out _);
+            Assert.Equal((10, 0), (data.AcceptDelaySeconds.Value, data.PickHoverDelaySeconds.Value));
         }
 
         [Theory]
@@ -201,7 +223,7 @@ namespace LeagueAutoAccept_Tests
             File.WriteAllText(SettingsFile.TextPaths[index], text);
 
             SettingsData data = SettingsFile.Load();
-            Assert.Equal(5, data.MaxQueueTimeSeconds);
+            Assert.Equal(5, data.MaxQueueTimeSeconds.Value);
             Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
             Assert.True(File.Exists(SettingsFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsFile.TextPaths[index]));
@@ -259,8 +281,8 @@ namespace LeagueAutoAccept_Tests
                 field => Assert.True((bool)field.GetValue(data)));
             Assert.Equal(Enumerable.Range(1, 8), new[]
             {
-                data.PickHoverDelaySeconds, data.PickLockDelayStartSeconds, data.PickLockDelayEndSeconds, data.BanHoverDelaySeconds, data.BanLockDelayStartSeconds,
-                data.BanLockDelayEndSeconds, data.MaxQueueTimeSeconds, data.ChatMessagesDelaySeconds
+                data.PickHoverDelaySeconds.Value, data.PickLockDelayStartSeconds.Value, data.PickLockDelayEndSeconds.Value, data.BanHoverDelaySeconds.Value, data.BanLockDelayStartSeconds.Value,
+                data.BanLockDelayEndSeconds.Value, data.MaxQueueTimeSeconds.Value, data.ChatMessagesDelaySeconds.Value
             });
             Assert.Equal(new[] { "hi", "olá" }, data.ChatMessages);
             Assert.Equal("pt_BR", data.Language);
@@ -282,7 +304,7 @@ namespace LeagueAutoAccept_Tests
 
             Assert.False(data.InstaLock);
             Assert.Empty(data.ChatMessages);
-            Assert.Equal(300, data.MaxQueueTimeSeconds);
+            Assert.Equal(300, data.MaxQueueTimeSeconds.Value);
             Assert.True(data.InstaBan);
             Assert.Null(data.Language);
         }

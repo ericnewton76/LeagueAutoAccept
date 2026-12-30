@@ -229,7 +229,7 @@ namespace LeagueAutoAccept
             // Checked on every poll instead of sleeping, so that a pause in the meantime still counts
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             readyCheckStart ??= currentTime;
-            long remaining = readyCheckStart.Value + Settings.Current.AcceptDelaySeconds * 1000L - currentTime;
+            long remaining = readyCheckStart.Value + Settings.Current.AcceptDelaySeconds.Value * 1000L - currentTime;
             if (remaining > 0)
             {
                 return (int)Math.Min(remaining, longestWait);
@@ -247,7 +247,7 @@ namespace LeagueAutoAccept
             else if (phase == "Matchmaking")
             {
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                if ((currentTime - Settings.Current.MaxQueueTimeSeconds * 1000L) > queueStartTime)
+                if ((currentTime - Settings.Current.MaxQueueTimeSeconds.Value * 1000L) >= queueStartTime)
                 {
                     LeagueClients.Current.StopQueue();
                     LeagueClients.Current.StartQueue();
@@ -521,7 +521,7 @@ namespace LeagueAutoAccept
 
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                if ((currentTime - Settings.Current.ChatMessagesDelaySeconds * 1000L) > champSelectStart)
+                if ((currentTime - Settings.Current.ChatMessagesDelaySeconds.Value * 1000L) >= champSelectStart)
                 {
                     handleChampSelectChatSendMsg(chatId);
                 }
@@ -598,7 +598,7 @@ namespace LeagueAutoAccept
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return (currentTime - Settings.Current.PickHoverDelaySeconds * 1000L) > champSelectStart
+            return (currentTime - Settings.Current.PickHoverDelaySeconds.Value * 1000L) >= champSelectStart
                    || champSelectPhase != "PLANNING"
                    || Settings.Current.InstantHover;
         }
@@ -767,7 +767,7 @@ namespace LeagueAutoAccept
 
             // Check if enough time has passed since planning phase has started
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelaySeconds * 1000L > champSelectStart)
+            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
             {
                 int banTargetId = dontBanCrowd ? 0 : ParseId(nextBan.Id);
                 hoverChampion(actId, banTargetId, "ban");
@@ -861,10 +861,11 @@ namespace LeagueAutoAccept
             long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
             long elapsed = timer.TotalTimeInPhase - remaining;
 
-            long startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds * 1000L : Settings.Current.BanLockDelayStartSeconds * 1000L;
-            long endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds * 1000L : Settings.Current.BanLockDelayEndSeconds * 1000L;
+            IntSetting startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds : Settings.Current.BanLockDelayStartSeconds;
+            IntSetting endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds : Settings.Current.BanLockDelayEndSeconds;
+            bool isStartDelayOver = startDelay.Value != SettingsData.Never && elapsed >= startDelay.Value * 1000L;
 
-            if (remaining <= endDelay || elapsed >= startDelay)
+            if (remaining <= endDelay.Value * 1000L || isStartDelayOver)
             {
                 Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2} sinceUpdate={3}", actType, elapsed, remaining, sinceUpdate);
                 lockChampion(actId, championId, actType);

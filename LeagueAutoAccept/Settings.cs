@@ -65,20 +65,6 @@ namespace LeagueAutoAccept
             }
         }
 
-        /// <param name="digit">The digit to add at the end, or -1 to remove the last one.</param>
-        public static void editDelay(ref int delay, int digit, int max)
-        {
-            delay = Math.Min(delayCalculateNewValue(delay, digit), max);
-            saveIfEnabled();
-        }
-
-        /// <summary>Adds the step, which can be negative, and stays between 0 and the maximum.</summary>
-        public static void stepDelay(ref int delay, int step, int max)
-        {
-            delay = (int)Math.Clamp((long)delay + step, 0, max);
-            saveIfEnabled();
-        }
-
         /// <param name="setting">One of the choices in <see cref="Current"/>.</param>
         public static void select(Choice setting, string name, string id)
         {
@@ -104,38 +90,13 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
-        private static void saveIfEnabled()
+        /// <summary>To be called after changing a setting.</summary>
+        public static void saveIfEnabled()
         {
             if (saveSettings)
             {
                 SettingsFile.Save(Current);
             }
-        }
-
-        public static int delayCalculateNewValue(int oldValue, int modifier)
-        {
-            string newNumString = oldValue.ToString();
-
-            if (modifier >= 0)
-            {
-                newNumString = newNumString + modifier.ToString();
-                if (newNumString.Length > SettingsData.MaxDelaySeconds.ToString().Length)
-                {
-                    newNumString = SettingsData.MaxDelaySeconds.ToString();
-                }
-            }
-            else
-            {
-                newNumString = newNumString.Substring(0, newNumString.Length - 1);
-                if (newNumString.Length == 0)
-                {
-                    newNumString = "0";
-                }
-            }
-
-            int newNum = Int32.Parse(newNumString);
-
-            return newNum;
         }
 
         /// <summary>Replaces the message at the index, or adds a new one if there is none.</summary>
