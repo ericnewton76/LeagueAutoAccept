@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Terminal
 {
@@ -13,11 +14,21 @@ namespace LeagueAutoAccept.Terminal
         /// <summary>Tells the app that it's already in its own window.</summary>
         internal const string InWindowArgument = "--in-window";
 
+        /// <summary>The size of a new window.</summary>
+        public static readonly Size StartSize = new(120, 30);
+
+        /// <summary>The smallest window that every screen fits in.</summary>
+        public static readonly Size MinimumSize = new(70, 20);
+
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        public static bool IsOwnWindow(string[] args)
+        /// <summary>Whether the app runs in Windows Terminal, which sets this variable for everything started in it.</summary>
+        public static bool IsWindowsTerminal => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WT_SESSION")) == false;
+
+        /// <summary>Whether to start again in a new window, rather than stay in this one.</summary>
+        public static bool IsNeeded(string[] args, bool isWindowsTerminal)
         {
-            return args.Contains(InWindowArgument);
+            return isWindowsTerminal == false && args.Contains(InWindowArgument) == false;
         }
 
         /// <summary>Opens the app in Windows Terminal, or in the classic console if that isn't installed.</summary>

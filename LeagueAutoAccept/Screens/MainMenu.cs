@@ -9,7 +9,6 @@ namespace LeagueAutoAccept.Screens
 
         public override Menu CreateMenu() => new()
         {
-            RowsAboveCenter = 1,
             Items = new[]
             {
                 MenuItem.OpenWithValue("select_primary_champion", Settings.Current.PrimaryChampion.Name),

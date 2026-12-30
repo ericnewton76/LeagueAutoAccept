@@ -84,7 +84,7 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 - [ ] Champion, ban, rune and spell pickers: load, filter by typing, scroll right, Esc while loading. The chosen item shows in the menu.
 - [ ] Chat messages: add, edit and delete. `|` can't be typed. The messages are sent in champ select.
 - [ ] Settings, delays, language, arena, info and exit screens, in English and Portuguese.
-- [ ] Resize with a picker and with the chat editor open: the position and the typed text stay. Below 120x30 a message asks for a larger window.
+- [ ] Resize with a picker and with the chat editor open: the position and the typed text stay. Below 70x20 a message asks for a larger window.
 - [ ] Close and reopen League: the "cannot be found" message appears, then the main menu comes back.
 - [ ] Settings are the same after a restart.
 

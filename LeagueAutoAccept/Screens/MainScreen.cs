@@ -1,21 +1,14 @@
+using System;
 using System.Linq;
 using LeagueAutoAccept.Terminal;
+using Spectre.Console;
 
 namespace LeagueAutoAccept.Screens
 {
     internal sealed class MainScreen : MenuScreen
     {
-        private static readonly string[] Logo =
-        {
-            @"  _                                                 _                                     _   ",
-            @" | |                                     /\        | |            /\                     | |  ",
-            @" | |     ___  __ _  __ _ _   _  ___     /  \  _   _| |_ ___      /  \   ___ ___ ___ _ __ | |_ ",
-            @" | |    / _ \/ _` |/ _` | | | |/ _ \   / /\ \| | | | __/ _ \    / /\ \ / __/ __/ _ \ '_ \| __|",
-            @" | |___|  __/ (_| | (_| | |_| |  __/  / ____ \ |_| | || (_) |  / ____ \ (_| (_|  __/ |_) | |_ ",
-            @" |______\___|\__,_|\__, |\__,_|\___| /_/    \_\__,_|\__\___/  /_/    \_\___\___\___| .__/ \__|",
-            @"                    __/ |                                                          | |        ",
-            @"                   |___/                                                           |_|        "
-        };
+        // Empty rows between the banner and the menu, if there is room
+        private const int BannerGap = 3;
 
         public MainScreen()
             : base(new MainMenu())
@@ -24,23 +17,31 @@ namespace LeagueAutoAccept.Screens
 
         protected override void Draw(TextGrid grid, Menu menu)
         {
-            for (int i = 0; i < Logo.Length; i++)
+            Size size = grid.Size;
+            int rowCount = menu.Items.Count - MainMenu.ButtonCount;
+
+            // The rows, an empty one and the buttons
+            int menuHeight = rowCount + 2;
+            string[] banner = Banner.For(size.Width, size.Height - menuHeight - 1);
+            int gap = Math.Clamp(size.Height - menuHeight - banner.Length, 1, BannerGap);
+            int top = Math.Max(0, (size.Height - banner.Length - gap - menuHeight) / 2);
+            for (int i = 0; i < banner.Length; i++)
             {
-                grid.WriteCentered(grid.CenterRow - 12 + i, Logo[i], Theme.Logo);
+                grid.WriteCentered(top + i, banner[i], Theme.Logo);
             }
 
-            int rowCount = menu.Items.Count - MainMenu.ButtonCount;
-            var (left, width) = DrawRows(grid, menu, rowCount);
+            int menuTop = top + banner.Length + gap;
+            var (left, width) = DrawRows(grid, menu, rowCount, menuTop);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = menu.Items.Skip(rowCount).Select(button => button.Label).ToArray();
-            int[] columns = { left, (grid.Size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
+            int[] columns = { left, (size.Width - labels[1].Length) / 2, left + width - labels[2].Length };
             for (int i = 0; i < labels.Length; i++)
             {
-                DrawButton(grid, menu, rowCount + i, columns[i], grid.CenterRow + rowCount);
+                DrawButton(grid, menu, rowCount + i, columns[i], menuTop + rowCount + 1);
             }
 
-            grid.Write(0, grid.Size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
+            grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
         }
     }
 }

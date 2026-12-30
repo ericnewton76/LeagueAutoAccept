@@ -36,13 +36,23 @@ namespace LeagueAutoAccept.Screens
 
         protected virtual void Draw(TextGrid grid, Menu menu)
         {
-            DrawRows(grid, menu, menu.Items.Count);
+            // Moves up in a low window, by the same amount whichever item is selected
+            int descriptionHeight = menu.Items.Max(item => DescriptionOf(item, grid.Size.Width).Count);
+            int height = menu.Items.Count + (descriptionHeight == 0 ? 0 : 1 + descriptionHeight);
+            int top = Math.Clamp(grid.Size.Height - height, 0, Math.Max(0, grid.CenterRow - menu.RowsAboveCenter));
+            DrawRows(grid, menu, menu.Items.Count, top);
 
-            int row = grid.CenterRow - menu.RowsAboveCenter + menu.Items.Count + 2;
-            foreach (string key in menu.Items[SelectedIndex].DescriptionKeys)
+            List<string> description = DescriptionOf(menu.Items[SelectedIndex], grid.Size.Width);
+            int row = Math.Min(top + menu.Items.Count + 2, grid.Size.Height - descriptionHeight);
+            foreach (string line in description)
             {
-                grid.WriteCentered(row++, Strings.Get(key));
+                grid.WriteCentered(row++, line);
             }
+        }
+
+        private static List<string> DescriptionOf(MenuItem item, int width)
+        {
+            return item.DescriptionKeys.SelectMany(key => TextGrid.Wrap(Strings.Get(key), width - 2)).ToList();
         }
 
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
@@ -76,11 +86,10 @@ namespace LeagueAutoAccept.Screens
         }
 
         /// <summary>Draws the first items as rows, and returns where the rows start and how wide they are.</summary>
-        protected (int Left, int Width) DrawRows(TextGrid grid, Menu menu, int count)
+        protected (int Left, int Width) DrawRows(TextGrid grid, Menu menu, int count, int top)
         {
             int width = DottedRow.WidthFor(menu.Items.Take(count));
             int left = (grid.Size.Width - width) / 2;
-            int top = grid.CenterRow - menu.RowsAboveCenter;
             for (int i = 0; i < count; i++)
             {
                 MenuItem item = menu.Items[i];

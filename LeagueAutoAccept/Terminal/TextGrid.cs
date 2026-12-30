@@ -58,6 +58,21 @@ namespace LeagueAutoAccept.Terminal
 
         public void WriteCentered(int row, string text, Style? style = null) => Write((Size.Width - text.Length) / 2, row, text, style);
 
+        /// <summary>Splits text into lines of at most this width, between words where possible.</summary>
+        public static List<string> Wrap(string text, int width)
+        {
+            var lines = new List<string>();
+            while (text.Length > width)
+            {
+                int space = text.LastIndexOf(' ', width);
+                int end = space > 0 ? space : width;
+                lines.Add(text.Substring(0, end));
+                text = text.Substring(end).TrimStart();
+            }
+            lines.Add(text);
+            return lines;
+        }
+
         public Measurement Measure(RenderOptions options, int maxWidth) => new(Size.Width, Size.Width);
 
         public IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
