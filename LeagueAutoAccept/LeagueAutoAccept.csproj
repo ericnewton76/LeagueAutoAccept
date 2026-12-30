@@ -35,7 +35,7 @@
     <InternalsVisibleTo Include="LeagueAutoAccept_Tests" />
   </ItemGroup>
 
-  <!-- Debug builds know their git branch, so that each branch gets its own settings file. See SettingsFile.cs. -->
+  <!-- Debug builds know their git branch, so that each branch gets its own settings file. See SettingsJsonFile.cs. -->
   <Target Name="AddGitBranch" BeforeTargets="GetAssemblyAttributes" Condition="'$(Configuration)' == 'Debug'">
     <Exec Command="git branch --show-current" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="GitBranch" />

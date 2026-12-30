@@ -19,7 +19,7 @@ namespace LeagueAutoAccept_Tests
         private bool failsToOpen;
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
-        private readonly string originalLanguage = Settings.Current.Language;
+        private readonly string originalLanguage = SettingsStore.Current.Language;
         private readonly FakeLeagueClient league = new()
         {
             Champions = FakeLeagueClient.Read<LolChampionsInventoriesChampionsMinimalV1[]>("""
@@ -42,7 +42,7 @@ namespace LeagueAutoAccept_Tests
 
         public ClientLifecycleTests()
         {
-            Assert.False(Settings.saveSettings);
+            Assert.False(SettingsStore.saveSettings);
             Strings.LoadLanguages();
             LeagueClients.Current = league;
             Data.clear();
@@ -51,9 +51,9 @@ namespace LeagueAutoAccept_Tests
         public void Dispose()
         {
             LeagueClients.Current = originalClient;
-            Settings.Current.Language = originalLanguage;
+            SettingsStore.Current.Language = originalLanguage;
             Strings.CurrentLanguage = "en";
-            Settings.Current.PreloadData.Value = false;
+            SettingsStore.Current.PreloadData.Value = false;
             MainLogic.isPaused = false;
             MainLogic.isClientOpen = false;
             Data.clear();
@@ -128,8 +128,8 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenLeagueOpensAndCloses_ThenTheDataIsLoadedAndForgotten()
         {
-            Settings.Current.Language = null;
-            Settings.Current.PreloadData.Value = true;
+            SettingsStore.Current.Language = null;
+            SettingsStore.Current.PreloadData.Value = true;
             league.Locale = "pt_BR";
             var lifecycle = CreateLifecycle();
 
@@ -221,7 +221,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenALanguageWasChosen_ThenTheOneOfLeagueIsIgnored()
         {
-            Settings.Current.Language = "en";
+            SettingsStore.Current.Language = "en";
             league.Locale = "pt_BR";
             CreateLifecycle().Opened(new LcuConnection(1, 1, ""));
             Assert.Equal("en", Strings.CurrentLanguage);

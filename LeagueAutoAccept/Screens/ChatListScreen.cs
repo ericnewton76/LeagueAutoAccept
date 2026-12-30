@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-using Config = LeagueAutoAccept.Settings;
+using Config = LeagueAutoAccept.SettingsStore;
 
 namespace LeagueAutoAccept.Screens
 {

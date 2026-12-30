@@ -9,7 +9,7 @@ namespace LeagueAutoAccept
     /// Reads the "key:value,key:value" settings of versions up to 3.7, except the champions, bans, runes and spells.
     /// Those don't say which role they are for, so they have no place in the settings of today.
     /// </summary>
-    internal static class TextSettings
+    internal static class SettingsTxtFile
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
@@ -25,11 +25,11 @@ namespace LeagueAutoAccept
         // These switches are delays now. They are read last, because they applied whatever the delay was.
         private static readonly string[] InstantKeys = { "instaLock", "instaBan", "instantHover" };
 
-        private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
+        private static readonly Dictionary<string, Action<Settings, string>> Setters = CreateSetters();
 
-        public static SettingsData Parse(string text)
+        public static Settings Parse(string text)
         {
-            var data = new SettingsData();
+            var data = new Settings();
             foreach (var (key, value) in Split(text).OrderBy(setting => InstantKeys.Contains(setting.Key)))
             {
                 try
@@ -71,9 +71,9 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static Dictionary<string, Action<SettingsData, string>> CreateSetters()
+        private static Dictionary<string, Action<Settings, string>> CreateSetters()
         {
-            var setters = new Dictionary<string, Action<SettingsData, string>>
+            var setters = new Dictionary<string, Action<Settings, string>>
             {
                 ["arenaBravery"] = (data, value) => data.Bravery.Value = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite.Value = bool.Parse(value),
@@ -85,20 +85,20 @@ namespace LeagueAutoAccept
                 ["instantHover"] = (data, value) => ChooseInstant(data.PickHoverDelaySeconds, value),
                 ["autoRestartQueue"] = (data, value) => data.AutoRestartQueue.Value = bool.Parse(value),
                 ["cancelQueueAfterDodge"] = (data, value) => data.CancelQueueAfterDodge.Value = bool.Parse(value),
-                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
-                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),
+                ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["pickStartlockDelay"] = (data, value) => data.PickLockDelayStartSeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["pickEndlockDelay"] = (data, value) => data.PickLockDelayEndSeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["banStartHoverDelay"] = (data, value) => data.BanHoverDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["banStartlockDelay"] = (data, value) => data.BanLockDelayStartSeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["banEndlockDelay"] = (data, value) => data.BanLockDelayEndSeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["queueMaxTime"] = (data, value) => data.MaxQueueTimeSeconds.Value = Settings.ToSeconds(int.Parse(value)),
+                ["chatMessagesDelay"] = (data, value) => data.ChatMessagesDelaySeconds.Value = Settings.ToSeconds(int.Parse(value)),
                 ["chatMessages"] = (data, value) => data.ChatMessages = Encoding.UTF8.GetString(Convert.FromBase64String(value))
                     .Split('|', StringSplitOptions.RemoveEmptyEntries).ToList(),
                 ["language"] = (data, value) => data.Language = value
             };
 
-            for (int i = 0; i < SettingsData.CrowdFavouriteCount; i++)
+            for (int i = 0; i < Settings.CrowdFavouriteCount; i++)
             {
                 int index = i;
                 setters[$"arenaCrowdFavourite{i + 1}Name"] = (data, value) => data.CrowdFavourites[index].Name = value;

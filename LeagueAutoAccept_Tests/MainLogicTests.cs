@@ -20,7 +20,7 @@ namespace LeagueAutoAccept_Tests
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly FakeLeagueClient league = new();
-        private readonly SettingsData settings = Settings.Current;
+        private readonly Settings settings = SettingsStore.Current;
 
         public MainLogicTests()
         {
@@ -53,8 +53,8 @@ namespace LeagueAutoAccept_Tests
 
         private void ResetSettings()
         {
-            var defaults = new SettingsData();
-            foreach (FieldInfo field in typeof(SettingsData).GetFields().Where(field => field.IsLiteral == false && field.Name != nameof(SettingsData.Language)))
+            var defaults = new Settings();
+            foreach (FieldInfo field in typeof(Settings).GetFields().Where(field => field.IsLiteral == false && field.Name != nameof(Settings.Language)))
             {
                 field.SetValue(settings, field.GetValue(defaults));
             }
@@ -122,7 +122,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAGameIsFound_ThenItIsOnlyAcceptedAfterTheDelay()
         {
-            settings.AcceptDelaySeconds.Value = SettingsData.MaxAcceptDelaySeconds;
+            settings.AcceptDelaySeconds.Value = Settings.MaxAcceptDelaySeconds;
             league.Phase = "ReadyCheck";
             Poll();
             Assert.Equal(1000, MainLogic.poll());

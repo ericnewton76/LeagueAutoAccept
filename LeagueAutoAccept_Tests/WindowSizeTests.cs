@@ -27,7 +27,7 @@ namespace LeagueAutoAccept_Tests
         public void Dispose()
         {
             Strings.CurrentLanguage = "en";
-            Settings.Current.ChatMessages = new List<string>();
+            SettingsStore.Current.ChatMessages = new List<string>();
         }
 
         private string[] Draw(IScreen screen, int width, int height)
@@ -112,7 +112,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits()
         {
-            foreach (MenuScreen menu in new MenuScreen[] { new SpellsScreen(new ChampionPick(), Role.Jungle), new SettingsScreen(Settings.Current), new DelaysScreen(Settings.Current), new ArenaScreen(Settings.Current), new LanguagesScreen() })
+            foreach (MenuScreen menu in new MenuScreen[] { new SpellsScreen(new ChampionPick(), Role.Jungle), new SettingsScreen(SettingsStore.Current), new DelaysScreen(SettingsStore.Current), new ArenaScreen(SettingsStore.Current), new LanguagesScreen() })
             {
                 var grid = new GridConsole(Minimum.Width, Minimum.Height);
                 var host = new ScreenHost(menu, () => Minimum);
@@ -170,7 +170,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenALongMessageIsEditedInTheSmallestWindow_ThenAllOfItAndTheButtonsAreShown()
         {
             string message = string.Concat(Enumerable.Range(0, 200).Select(i => (char)('a' + i % 26)));
-            Settings.Current.ChatMessages = new List<string> { message };
+            SettingsStore.Current.ChatMessages = new List<string> { message };
 
             string[] lines = Draw(new ChatEditScreen(0), Minimum.Width, Minimum.Height);
 
@@ -181,7 +181,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenThereAreManyMessagesInTheSmallestWindow_ThenThePageLineDoesNotOverlap()
         {
-            Settings.Current.ChatMessages = Enumerable.Range(0, 300).Select(i => "Message" + i).ToList();
+            SettingsStore.Current.ChatMessages = Enumerable.Range(0, 300).Select(i => "Message" + i).ToList();
 
             string[] lines = Draw(new ChatListScreen(), Minimum.Width, Minimum.Height);
 

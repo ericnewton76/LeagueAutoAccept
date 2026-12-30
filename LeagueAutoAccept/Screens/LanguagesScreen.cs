@@ -30,7 +30,7 @@ namespace LeagueAutoAccept.Screens
 
         public override void OnEnter(MenuItem item, ScreenHost host)
         {
-            Settings.selectLanguage(item.Id);
+            SettingsStore.selectLanguage(item.Id);
             host.Back();
         }
     }

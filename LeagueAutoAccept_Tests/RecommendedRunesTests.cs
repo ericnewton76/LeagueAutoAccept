@@ -18,7 +18,7 @@ namespace LeagueAutoAccept_Tests
         private const string Mordekaiser = "82";
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
-        private readonly SettingsData settings = Settings.Current;
+        private readonly Settings settings = SettingsStore.Current;
         private readonly ChampionPick pick;
         private readonly FakeLeagueClient league = new()
         {
@@ -143,13 +143,13 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheChampionChanges_ThenOnlyRecommendedRunesAreCleared()
         {
             Choose(0);
-            Settings.selectChampion(pick, "Mordekaiser", Mordekaiser);
+            SettingsStore.selectChampion(pick, "Mordekaiser", Mordekaiser);
             Assert.True(RecommendedRunes.IsRecommended(pick.Runes));
-            Settings.selectChampion(pick, "Briar", "233");
+            SettingsStore.selectChampion(pick, "Briar", "233");
             Assert.False(pick.Runes.IsSelected);
 
             pick.Runes.Set("Mine", "1");
-            Settings.selectChampion(pick, "Mordekaiser", Mordekaiser);
+            SettingsStore.selectChampion(pick, "Mordekaiser", Mordekaiser);
             Assert.Equal("Mine", pick.Runes.Name);
         }
 

@@ -10,7 +10,7 @@ using System.Text.Json.Serialization;
 namespace LeagueAutoAccept
 {
     /// <summary>Reads and writes the settings file, and imports the text file of versions up to 3.7.</summary>
-    internal static class SettingsFile
+    internal static class SettingsJsonFile
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
@@ -38,7 +38,7 @@ namespace LeagueAutoAccept
         internal static string folder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
         // Only debug builds have one, see the project file
-        internal static string branch = typeof(SettingsFile).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        internal static string branch = typeof(SettingsJsonFile).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(attribute => attribute.Key == "GitBranch")?.Value;
 
         internal static string FilePath => Path.Combine(folder, FileName(branch));
@@ -70,7 +70,7 @@ namespace LeagueAutoAccept
         }
 
         /// <returns>Null if there are no saved settings.</returns>
-        public static SettingsData Load()
+        public static Settings Load()
         {
             lock (Lock)
             {
@@ -92,7 +92,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        public static void Save(SettingsData data)
+        public static void Save(Settings data)
         {
             lock (Lock)
             {
@@ -118,10 +118,10 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static SettingsData Read()
+        private static Settings Read()
         {
             string json = File.ReadAllText(FilePath);
-            SettingsData data = Parse(json, out bool isComplete);
+            Settings data = Parse(json, out bool isComplete);
             if (isComplete == false)
             {
                 Log.Warn("Some settings couldn't be read. The file is copied to {0}.", BrokenPath);
@@ -131,9 +131,9 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>Reads each setting on its own, so that a bad value only loses that setting.</summary>
-        internal static SettingsData Parse(string json, out bool isComplete)
+        internal static Settings Parse(string json, out bool isComplete)
         {
-            var data = new SettingsData();
+            var data = new Settings();
             isComplete = true;
             try
             {
@@ -207,7 +207,7 @@ namespace LeagueAutoAccept
                 if (current is IntSetting setting)
                 {
                     int number = value.Deserialize<int>(Options);
-                    setting.Value = isMilliseconds ? SettingsData.ToSeconds(number) : number;
+                    setting.Value = isMilliseconds ? Settings.ToSeconds(number) : number;
                     if (number == OldNever && setting.SpecialValues.Any(special => special.NameKey == "never"))
                     {
                         setting.Choose("never");
@@ -232,12 +232,12 @@ namespace LeagueAutoAccept
 
         // The rest of the app counts on every choice having a name and an id, on five crowd favourites, on the
         // same number of picks and bans for every role, and on only junglers having Smite
-        private static void RemoveNulls(SettingsData data)
+        private static void RemoveNulls(Settings data)
         {
             data.ChatMessages.RemoveAll(string.IsNullOrEmpty);
             data.CrowdFavourites = data.CrowdFavourites
-                .Concat(Enumerable.Repeat<Choice>(null, SettingsData.CrowdFavouriteCount))
-                .Take(SettingsData.CrowdFavouriteCount)
+                .Concat(Enumerable.Repeat<Choice>(null, Settings.CrowdFavouriteCount))
+                .Take(Settings.CrowdFavouriteCount)
                 .Select(choice => choice ?? new Choice())
                 .ToList();
 
@@ -284,7 +284,7 @@ namespace LeagueAutoAccept
         }
 
         // Only junglers can have it
-        private static void RemoveSmiteOutsideJungle(SettingsData data)
+        private static void RemoveSmiteOutsideJungle(Settings data)
         {
             foreach (Role role in RolePicks.Roles.Where(role => role != Role.Jungle))
             {
@@ -292,7 +292,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static SettingsData Import()
+        private static Settings Import()
         {
             string path = TextPaths.FirstOrDefault(File.Exists);
             if (path == null)
@@ -300,7 +300,7 @@ namespace LeagueAutoAccept
                 return null;
             }
 
-            SettingsData data = TextSettings.Parse(File.ReadAllText(path));
+            Settings data = SettingsTxtFile.Parse(File.ReadAllText(path));
             try
             {
                 // The text file stays, so that an older version of the app still works

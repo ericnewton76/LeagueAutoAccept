@@ -18,7 +18,7 @@ namespace LeagueAutoAccept
         {
             transport.Connect(connection);
             ApplyLanguage();
-            if (Settings.Current.PreloadData.Value)
+            if (SettingsStore.Current.PreloadData.Value)
             {
                 Preload();
             }
@@ -41,7 +41,7 @@ namespace LeagueAutoAccept
         /// <summary>Uses the language of League, until the user chooses one.</summary>
         private static void ApplyLanguage()
         {
-            if (Settings.Current.Language != null)
+            if (SettingsStore.Current.Language != null)
             {
                 return;
             }
@@ -49,7 +49,7 @@ namespace LeagueAutoAccept
             string language = Strings.MatchLocale(LeagueClients.Current.GetRegionLocale().Value?.Locale);
             if (language != null)
             {
-                Settings.selectLanguage(language);
+                SettingsStore.selectLanguage(language);
             }
         }
 

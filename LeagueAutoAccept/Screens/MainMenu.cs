@@ -60,7 +60,7 @@ namespace LeagueAutoAccept.Screens
         {
             get
             {
-                Role[] roles = RolePicks.RolesToShow(Settings.Current);
+                Role[] roles = RolePicks.RolesToShow(SettingsStore.Current);
                 return roles[SelectedColumn(roles)];
             }
         }
@@ -70,7 +70,7 @@ namespace LeagueAutoAccept.Screens
         /// <param name="offset">How many columns to go to the right.</param>
         private void MoveToRole(int offset)
         {
-            Role[] roles = RolePicks.RolesToShow(Settings.Current);
+            Role[] roles = RolePicks.RolesToShow(SettingsStore.Current);
             selectedRole = roles[Math.Clamp(SelectedColumn(roles) + offset, 0, roles.Length - 1)];
         }
 
@@ -164,7 +164,7 @@ namespace LeagueAutoAccept.Screens
         /// <returns>The row below the bans and picks.</returns>
         private int DrawGrid(TextGrid grid, int top, int gapAbovePicks)
         {
-            Role[] roles = RolePicks.RolesToShow(Settings.Current);
+            Role[] roles = RolePicks.RolesToShow(SettingsStore.Current);
             int selectedColumn = SelectedColumn(roles);
             int labelWidth = gridItems.Max(item => item.Label.Length) + 1;
             int visible = Math.Clamp((grid.Size.Width - labelWidth) / MinimumColumnWidth, 1, roles.Length);
@@ -219,11 +219,11 @@ namespace LeagueAutoAccept.Screens
         {
             if (item.Part == GridPart.Ban)
             {
-                Choice ban = Settings.Current.BansFor(role)[item.Index];
+                Choice ban = SettingsStore.Current.BansFor(role)[item.Index];
                 return (NameOf(ban), ban.IsSelected == false);
             }
 
-            ChampionPick pick = Settings.Current.PicksFor(role)[item.Index];
+            ChampionPick pick = SettingsStore.Current.PicksFor(role)[item.Index];
             string text = TextOf(pick, item.Part);
             return (text, text == Nothing || RolePicks.IsEmpty(pick));
         }

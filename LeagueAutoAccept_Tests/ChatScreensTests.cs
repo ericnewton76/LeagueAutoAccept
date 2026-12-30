@@ -22,7 +22,7 @@ namespace LeagueAutoAccept_Tests
         {
             Strings.LoadLanguages();
             Strings.CurrentLanguage = "en";
-            Assert.False(Settings.saveSettings);
+            Assert.False(SettingsStore.saveSettings);
             host = new ScreenHost(new FakeScreen("root"), () => new Size(120, 30));
             ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
             ui.ProcessQueue(0);
@@ -30,8 +30,8 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            Settings.Current.ChatMessages = new List<string>();
-            Settings.saveSettings = false;
+            SettingsStore.Current.ChatMessages = new List<string>();
+            SettingsStore.saveSettings = false;
             File.Delete(TestSettingsFile.Path);
         }
 
@@ -41,7 +41,7 @@ namespace LeagueAutoAccept_Tests
 
         private void Open(params string[] messages)
         {
-            Settings.Current.ChatMessages = messages.ToList();
+            SettingsStore.Current.ChatMessages = messages.ToList();
             ui.Post(() => new ChatListScreen().Open(host));
             ui.ProcessQueue(0);
         }
@@ -82,8 +82,8 @@ namespace LeagueAutoAccept_Tests
             Type("team");
             Press(ConsoleKey.Enter);
 
-            Assert.Equal(new[] { "hello team" }, Settings.Current.ChatMessages);
-            Assert.True(Settings.chatMessagesEnabled);
+            Assert.Equal(new[] { "hello team" }, SettingsStore.Current.ChatMessages);
+            Assert.True(SettingsStore.chatMessagesEnabled);
             Assert.Equal("hello team", PointedAt);
             Assert.False(MainLogic.isPaused);
         }
@@ -102,9 +102,9 @@ namespace LeagueAutoAccept_Tests
             Type("!");
             Press(ConsoleKey.Enter);
 
-            Assert.Equal("Message28!", Settings.Current.ChatMessages[27]);
-            Assert.Equal("Message2", Settings.Current.ChatMessages[1]);
-            Assert.Equal(30, Settings.Current.ChatMessages.Count);
+            Assert.Equal("Message28!", SettingsStore.Current.ChatMessages[27]);
+            Assert.Equal("Message2", SettingsStore.Current.ChatMessages[1]);
+            Assert.Equal(30, SettingsStore.Current.ChatMessages.Count);
             Assert.Equal("Message28!", PointedAt);
         }
 
@@ -117,8 +117,8 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Enter);
 
-            Assert.Equal(29, Settings.Current.ChatMessages.Count);
-            Assert.DoesNotContain("Message28", Settings.Current.ChatMessages);
+            Assert.Equal(29, SettingsStore.Current.ChatMessages.Count);
+            Assert.DoesNotContain("Message28", SettingsStore.Current.ChatMessages);
         }
 
         [Fact]
@@ -165,7 +165,7 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.Backspace, 3);
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "c" }, Settings.Current.ChatMessages);
+            Assert.Equal(new[] { "c" }, SettingsStore.Current.ChatMessages);
         }
 
         [Fact]
@@ -175,8 +175,8 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
-            Assert.Empty(Settings.Current.ChatMessages);
-            Assert.False(Settings.chatMessagesEnabled);
+            Assert.Empty(SettingsStore.Current.ChatMessages);
+            Assert.False(SettingsStore.chatMessagesEnabled);
             Assert.Equal("[new message]", PointedAt);
         }
 
@@ -197,7 +197,7 @@ namespace LeagueAutoAccept_Tests
                 Press(ConsoleKey.RightArrow, 5);
                 Press(ConsoleKey.Enter);
             }
-            Assert.Equal(new[] { "a" }, Settings.Current.ChatMessages);
+            Assert.Equal(new[] { "a" }, SettingsStore.Current.ChatMessages);
             Assert.Equal("a", PointedAt);
 
             Press(ConsoleKey.Escape);
@@ -213,7 +213,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains(grid.Lines, line => line.Trim() == new string('a', 100));
             Assert.Contains(grid.Lines, line => line.Trim() == new string('b', 100));
             Press(ConsoleKey.Enter);
-            Assert.Equal(200, Settings.Current.ChatMessages[0].Length);
+            Assert.Equal(200, SettingsStore.Current.ChatMessages[0].Length);
             Assert.EndsWith("...", PointedAt);
         }
 
@@ -228,7 +228,7 @@ namespace LeagueAutoAccept_Tests
             Type("hi");
             Press(key, character: character);
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "hi" }, Settings.Current.ChatMessages);
+            Assert.Equal(new[] { "hi" }, SettingsStore.Current.ChatMessages);
         }
 
         [Fact]
@@ -248,23 +248,23 @@ namespace LeagueAutoAccept_Tests
         public void WhenMessagesAreSavedToTheFile_ThenTheyAreAJsonArray()
         {
             Open("a");
-            Settings.saveSettings = true;
+            SettingsStore.saveSettings = true;
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Type("b|c");
             Press(ConsoleKey.Enter);
-            Assert.Equal(new[] { "a", "b|c" }, SettingsFile.Load().ChatMessages);
+            Assert.Equal(new[] { "a", "b|c" }, SettingsJsonFile.Load().ChatMessages);
         }
 
         [Fact]
         public void WhenMessagesChangeWhileBeingRead_ThenTheReaderIsNotDisturbed()
         {
             Open("a", "b");
-            foreach (string _ in Settings.Current.ChatMessages)
+            foreach (string _ in SettingsStore.Current.ChatMessages)
             {
-                Settings.saveChatMessage(9, "c");
+                SettingsStore.saveChatMessage(9, "c");
             }
-            Assert.Equal(new[] { "a", "b", "c", "c" }, Settings.Current.ChatMessages);
+            Assert.Equal(new[] { "a", "b", "c", "c" }, SettingsStore.Current.ChatMessages);
         }
     }
 }

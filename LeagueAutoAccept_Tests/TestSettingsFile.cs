@@ -17,9 +17,9 @@ namespace LeagueAutoAccept_Tests
         internal static void Redirect()
         {
             Directory.CreateDirectory(Folder);
-            SettingsFile.folder = Folder;
-            SettingsFile.branch = null;
-            Settings.saveDelayMilliseconds = 0;
+            SettingsJsonFile.folder = Folder;
+            SettingsJsonFile.branch = null;
+            SettingsStore.saveDelayMilliseconds = 0;
             AppDomain.CurrentDomain.ProcessExit += (_, _) => Directory.Delete(Folder, recursive: true);
         }
     }

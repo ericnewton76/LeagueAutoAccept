@@ -99,7 +99,7 @@ namespace LeagueAutoAccept
             }
 
             var gameSession = gameSessionResp.Value;
-            if (Settings.Current.AutoRestartQueue.Value)
+            if (SettingsStore.Current.AutoRestartQueue.Value)
             {
                 handleQueueRestart(gameSession.Phase);
             }
@@ -186,7 +186,7 @@ namespace LeagueAutoAccept
             Role? secondary = primary == Role.Any ? Role.Any : RolePicks.ParseQueuedRole(member?.SecondPositionPreference);
             if (primary != null && secondary != null)
             {
-                Settings.selectRoles(primary.Value, secondary.Value);
+                SettingsStore.selectRoles(primary.Value, secondary.Value);
             }
         }
 
@@ -204,7 +204,7 @@ namespace LeagueAutoAccept
 
         private static void handleMatchmakingCancel()
         {
-            if (Settings.Current.CancelQueueAfterDodge.Value == false)
+            if (SettingsStore.Current.CancelQueueAfterDodge.Value == false)
             {
                 return;
             }
@@ -219,7 +219,7 @@ namespace LeagueAutoAccept
         private static int handleMatchmakingAccept()
         {
             const int longestWait = 1000;
-            if (Settings.Current.CancelQueueAfterDodge.Value && lastChatRoom != "")
+            if (SettingsStore.Current.CancelQueueAfterDodge.Value && lastChatRoom != "")
             {
                 LeagueClients.Current.DeclineReadyCheck();
                 lastChatRoom = "";
@@ -229,7 +229,7 @@ namespace LeagueAutoAccept
             // Checked on every poll instead of sleeping, so that a pause in the meantime still counts
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             readyCheckStart ??= currentTime;
-            long remaining = readyCheckStart.Value + Settings.Current.AcceptDelaySeconds.Value * 1000L - currentTime;
+            long remaining = readyCheckStart.Value + SettingsStore.Current.AcceptDelaySeconds.Value * 1000L - currentTime;
             if (remaining > 0)
             {
                 return (int)Math.Min(remaining, longestWait);
@@ -247,7 +247,7 @@ namespace LeagueAutoAccept
             else if (phase == "Matchmaking")
             {
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                if ((currentTime - Settings.Current.MaxQueueTimeSeconds.Value * 1000L) >= queueStartTime)
+                if ((currentTime - SettingsStore.Current.MaxQueueTimeSeconds.Value * 1000L) >= queueStartTime)
                 {
                     LeagueClients.Current.StopQueue();
                     LeagueClients.Current.StartQueue();
@@ -326,7 +326,7 @@ namespace LeagueAutoAccept
                 else
                 {
                     // Get more needed data from the current champ select
-                    var picks = RolePicks.For(Settings.Current, role);
+                    var picks = RolePicks.For(SettingsStore.Current, role);
                     if (isArena == false)
                     {
                         if (picks.Any(pick => pick.Champion.IsSelected) == false)
@@ -337,20 +337,20 @@ namespace LeagueAutoAccept
                         }
                         handlePlayerChampion(currentChampSelect.Value, picks, player?.ChampionId ?? 0);
                     }
-                    var bans = RolePicks.BansFor(Settings.Current, role);
+                    var bans = RolePicks.BansFor(SettingsStore.Current, role);
                     if (bans.Any(ban => ban.IsSelected) == false)
                     {
                         leavesBanToPlayer = true;
                         pickedBan = true;
                         lockedBan = true;
                     }
-                    if (!Settings.chatMessagesEnabled)
+                    if (!SettingsStore.chatMessagesEnabled)
                     {
                         sentChatMessages = true;
                     }
                     else
                     {
-                        if (Settings.Current.ChatMessages.Count == 0)
+                        if (SettingsStore.Current.ChatMessages.Count == 0)
                         {
                             sentChatMessages = true;
                         }
@@ -382,7 +382,7 @@ namespace LeagueAutoAccept
                     }
 
                     // Not even Smite, in a role that the player didn't queue for and has nothing chosen for
-                    if (RolePicks.IsLeftToPlayer(Settings.Current, role))
+                    if (RolePicks.IsLeftToPlayer(SettingsStore.Current, role))
                     {
                         pickedSpells = true;
                     }
@@ -521,7 +521,7 @@ namespace LeagueAutoAccept
 
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                if ((currentTime - Settings.Current.ChatMessagesDelaySeconds.Value * 1000L) >= champSelectStart)
+                if ((currentTime - SettingsStore.Current.ChatMessagesDelaySeconds.Value * 1000L) >= champSelectStart)
                 {
                     handleChampSelectChatSendMsg(chatId);
                 }
@@ -532,7 +532,7 @@ namespace LeagueAutoAccept
 
         private static void handleChampSelectChatSendMsg(string chatId)
         {
-            foreach (var message in Settings.Current.ChatMessages)
+            foreach (var message in SettingsStore.Current.ChatMessages)
             {
                 Log.Info("Sending chat message '{0}'.", message);
 
@@ -598,7 +598,7 @@ namespace LeagueAutoAccept
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            IntSetting delay = Settings.Current.PickHoverDelaySeconds;
+            IntSetting delay = SettingsStore.Current.PickHoverDelaySeconds;
             bool isDelayOver = delay.Is("never") == false && currentTime - delay.Value * 1000L >= champSelectStart;
             return isDelayOver
                    || champSelectPhase != "PLANNING";
@@ -652,11 +652,11 @@ namespace LeagueAutoAccept
                 if (isArena)
                 {
                     string[] favorites = {
-                        Settings.Current.CrowdFavourites[0].Id,
-                        Settings.Current.CrowdFavourites[1].Id,
-                        Settings.Current.CrowdFavourites[2].Id,
-                        Settings.Current.CrowdFavourites[3].Id,
-                        Settings.Current.CrowdFavourites[4].Id
+                        SettingsStore.Current.CrowdFavourites[0].Id,
+                        SettingsStore.Current.CrowdFavourites[1].Id,
+                        SettingsStore.Current.CrowdFavourites[2].Id,
+                        SettingsStore.Current.CrowdFavourites[3].Id,
+                        SettingsStore.Current.CrowdFavourites[4].Id
                     };
 
                     foreach (var favIdStr in favorites)
@@ -705,7 +705,7 @@ namespace LeagueAutoAccept
                 if (Log.IsTraceEnabled)
                     Log.Trace($"ActIsInProgress: {ActIsInProgress} | pickedChamp: {pickedChamp}, lockedChamp: {lockedChamp}, championId: {championId}");
 
-                if (isArena && Settings.Current.Bravery.Value)
+                if (isArena && SettingsStore.Current.Bravery.Value)
                 {
                     if (!pickedChamp)
                     {
@@ -758,14 +758,14 @@ namespace LeagueAutoAccept
             Choice nextBan = chooseBan(currentChampSelect, bans);
 
             // Ban none if the setting is disabled. This is the only time that no champion, which is id 0, is locked in.
-            bool dontBanCrowd = isArena && Settings.Current.BanCrowdFavourite.Value && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
+            bool dontBanCrowd = isArena && SettingsStore.Current.BanCrowdFavourite.Value && nextBan != null && isInCrowdFavoriteChamps(nextBan.Id);
 
             // Check if the hover got cleared
             if (championId == 0 && dontBanCrowd == false) pickedBan = false;
 
             // Check if enough time has passed since planning phase has started
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
+            if (pickedBan == false && nextBan != null && currentTime - SettingsStore.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
             {
                 int banTargetId = dontBanCrowd ? 0 : ParseId(nextBan.Id);
                 hoverChampion(actId, banTargetId, "ban");
@@ -841,7 +841,7 @@ namespace LeagueAutoAccept
 
         private static void checkLockDelay(int actId, int championId, LCUTypes.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
-            IntSetting startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds : Settings.Current.BanLockDelayStartSeconds;
+            IntSetting startDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayStartSeconds : SettingsStore.Current.BanLockDelayStartSeconds;
             if (startDelay.Is("instant"))
             {
                 lockChampion(actId, championId, actType);
@@ -858,7 +858,7 @@ namespace LeagueAutoAccept
             long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
             long elapsed = timer.TotalTimeInPhase - remaining;
 
-            IntSetting endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds : Settings.Current.BanLockDelayEndSeconds;
+            IntSetting endDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayEndSeconds : SettingsStore.Current.BanLockDelayEndSeconds;
             bool isStartDelayOver = startDelay.Is("never") == false && elapsed >= startDelay.Value * 1000L;
 
             if (remaining <= endDelay.Value * 1000L || isStartDelayOver)
@@ -871,7 +871,7 @@ namespace LeagueAutoAccept
         private static void handlePickOrderSwap()
         {
             // Return if we already locked in or if the settings is off
-            if (Settings.Current.AutoPickOrderTrade.Value == false || lockedChamp)
+            if (SettingsStore.Current.AutoPickOrderTrade.Value == false || lockedChamp)
             {
                 return;
             }

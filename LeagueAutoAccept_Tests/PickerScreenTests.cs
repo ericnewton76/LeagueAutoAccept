@@ -24,7 +24,7 @@ namespace LeagueAutoAccept_Tests
         {
             Strings.LoadLanguages();
             Strings.CurrentLanguage = "en";
-            Assert.False(Settings.saveSettings);
+            Assert.False(SettingsStore.saveSettings);
             host = new ScreenHost(new FakeScreen("root"), () => new Size(120, 30));
             ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
             ui.ProcessQueue(0);
@@ -34,7 +34,7 @@ namespace LeagueAutoAccept_Tests
         {
             Data.champsSorted = new List<itemList>();
             Data.spellsSorted = new List<spellList>();
-            Settings.saveSettings = false;
+            SettingsStore.saveSettings = false;
             File.Delete(TestSettingsFile.Path);
         }
 
@@ -372,15 +372,15 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAChoiceIsMade_ThenItIsWrittenToTheFileOnlyWhileSavingIsOn()
         {
-            Choice original = Settings.Current.TopBans[0];
-            Settings.Current.TopBans[0] = new Choice();
-            Settings.select(Settings.Current.TopBans[0], "Jinx", "222");
+            Choice original = SettingsStore.Current.TopBans[0];
+            SettingsStore.Current.TopBans[0] = new Choice();
+            SettingsStore.select(SettingsStore.Current.TopBans[0], "Jinx", "222");
             Assert.False(File.Exists(TestSettingsFile.Path));
 
-            Settings.saveSettings = true;
-            Settings.select(Settings.Current.TopBans[0], "Ahri", "103");
+            SettingsStore.saveSettings = true;
+            SettingsStore.select(SettingsStore.Current.TopBans[0], "Ahri", "103");
             string saved = File.ReadAllText(TestSettingsFile.Path);
-            Settings.Current.TopBans[0] = original;
+            SettingsStore.Current.TopBans[0] = original;
 
             Assert.Contains("Ahri", saved);
             Assert.Contains("103", saved);

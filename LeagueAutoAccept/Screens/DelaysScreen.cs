@@ -2,9 +2,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class DelaysScreen : MenuScreen
     {
-        private readonly SettingsData settings;
+        private readonly Settings settings;
 
-        public DelaysScreen(SettingsData settings)
+        public DelaysScreen(Settings settings)
         {
             this.settings = settings;
             InitializeComponent();
@@ -37,31 +37,31 @@ namespace LeagueAutoAccept.Screens
         public override void OnDigit(MenuItem item, int digit)
         {
             SettingFor(item.Id).TypeDigit(digit);
-            Settings.saveIfEnabled();
+            SettingsStore.saveIfEnabled();
         }
 
         public override void OnCharacter(MenuItem item, char character)
         {
             SettingFor(item.Id).ChooseByKey(character);
-            Settings.saveIfEnabled();
+            SettingsStore.saveIfEnabled();
         }
 
         public override void OnBackspace(MenuItem item)
         {
             SettingFor(item.Id).RemoveDigit();
-            Settings.saveIfEnabled();
+            SettingsStore.saveIfEnabled();
         }
 
         public override void OnDecrease(MenuItem item)
         {
             SettingFor(item.Id).Decrease();
-            Settings.saveIfEnabled();
+            SettingsStore.saveIfEnabled();
         }
 
         public override void OnIncrease(MenuItem item)
         {
             SettingFor(item.Id).Increase();
-            Settings.saveIfEnabled();
+            SettingsStore.saveIfEnabled();
         }
 
         private IntSetting SettingFor(string id)

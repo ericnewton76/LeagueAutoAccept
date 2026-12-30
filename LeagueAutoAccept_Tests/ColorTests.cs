@@ -16,8 +16,8 @@ namespace LeagueAutoAccept_Tests
     {
         private static readonly Size WindowSize = new(120, 30);
 
-        private readonly bool banCrowdFavourite = Settings.Current.BanCrowdFavourite.Value;
-        private readonly Choice crowdFavourite = Settings.Current.CrowdFavourites[0];
+        private readonly bool banCrowdFavourite = SettingsStore.Current.BanCrowdFavourite.Value;
+        private readonly Choice crowdFavourite = SettingsStore.Current.CrowdFavourites[0];
 
         public ColorTests()
         {
@@ -27,8 +27,8 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            Settings.Current.BanCrowdFavourite.Value = banCrowdFavourite;
-            Settings.Current.CrowdFavourites[0] = crowdFavourite;
+            SettingsStore.Current.BanCrowdFavourite.Value = banCrowdFavourite;
+            SettingsStore.Current.CrowdFavourites[0] = crowdFavourite;
         }
 
         private static List<Segment> SegmentsOf(IRenderable content)
@@ -47,7 +47,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenARowIsSelected_ThenItsPointerAndLabelStandOut()
         {
-            List<Segment> row = RowWith("Enable Bravery", new ArenaScreen(Settings.Current));
+            List<Segment> row = RowWith("Enable Bravery", new ArenaScreen(SettingsStore.Current));
 
             Assert.Equal("->", row[0].Text);
             Assert.Equal(Theme.Pointer, row[0].Style);
@@ -59,19 +59,19 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenASettingIsOnOrOff_ThenItsValueHasTheMatchingColor(bool isOn)
         {
-            Settings.Current.BanCrowdFavourite.Value = isOn;
+            SettingsStore.Current.BanCrowdFavourite.Value = isOn;
 
-            Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", new ArenaScreen(Settings.Current)).Last().Style);
+            Assert.Equal(isOn ? Theme.On : Theme.Muted, RowWith("Ban crowd favourite", new ArenaScreen(SettingsStore.Current)).Last().Style);
         }
 
         [Fact]
         public void WhenAChampionIsChosen_ThenItsNameIsNotMutedAnymore()
         {
-            Settings.Current.CrowdFavourites[0] = new Choice();
-            Assert.Equal(Theme.Muted, RowWith("Crowd favourite 1st", new ArenaScreen(Settings.Current)).Last().Style);
+            SettingsStore.Current.CrowdFavourites[0] = new Choice();
+            Assert.Equal(Theme.Muted, RowWith("Crowd favourite 1st", new ArenaScreen(SettingsStore.Current)).Last().Style);
 
-            Settings.Current.CrowdFavourites[0] = new Choice { Name = "Teemo", Id = "17" };
-            Segment value = RowWith("Crowd favourite 1st", new ArenaScreen(Settings.Current)).Last();
+            SettingsStore.Current.CrowdFavourites[0] = new Choice { Name = "Teemo", Id = "17" };
+            Segment value = RowWith("Crowd favourite 1st", new ArenaScreen(SettingsStore.Current)).Last();
             Assert.Equal("Teemo", value.Text);
             Assert.Equal(Theme.Value, value.Style);
         }

@@ -29,11 +29,11 @@ namespace LeagueAutoAccept.Screens
 
         protected override void UpdateItems()
         {
-            Menu.ShowYesNo("show_every_role", Settings.Current.ShowEveryRole.Value);
+            Menu.ShowYesNo("show_every_role", SettingsStore.Current.ShowEveryRole.Value);
             Menu.ShowOnOff("automation", MainLogic.isPaused == false, "automation_enabled", "paused");
 
-            bool chatEnabled = Settings.chatMessagesEnabled;
-            Menu.ShowChoice("instant_chat_messages", chatEnabled ? Strings.Get("enabled") + ", " + Settings.Current.ChatMessages.Count : Strings.Get("disabled"));
+            bool chatEnabled = SettingsStore.chatMessagesEnabled;
+            Menu.ShowChoice("instant_chat_messages", chatEnabled ? Strings.Get("enabled") + ", " + SettingsStore.Current.ChatMessages.Count : Strings.Get("disabled"));
             Menu["instant_chat_messages"].ValueStyle = Theme.OnOff(chatEnabled);
         }
 
@@ -60,7 +60,7 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "show_every_role":
-                    Settings.toggle(Settings.Current.ShowEveryRole);
+                    SettingsStore.toggle(SettingsStore.Current.ShowEveryRole);
                     break;
                 case "instant_chat_messages":
                     new ChatListScreen().Open(host);
@@ -69,10 +69,10 @@ namespace LeagueAutoAccept.Screens
                     TogglePause();
                     break;
                 case "nav_settings":
-                    host.Push(new SettingsScreen(Settings.Current));
+                    host.Push(new SettingsScreen(SettingsStore.Current));
                     break;
                 case "nav_arena":
-                    host.Push(new ArenaScreen(Settings.Current));
+                    host.Push(new ArenaScreen(SettingsStore.Current));
                     break;
                 case "nav_info":
                     host.Push(new InfoScreen());
@@ -89,11 +89,11 @@ namespace LeagueAutoAccept.Screens
             Role role = MainMenu.SelectedRole;
             if (item.Part == GridPart.Ban)
             {
-                Pickers.Bans(Settings.Current.BansFor(role)[item.Index]).Open(host);
+                Pickers.Bans(SettingsStore.Current.BansFor(role)[item.Index]).Open(host);
                 return;
             }
 
-            ChampionPick pick = Settings.Current.PicksFor(role)[item.Index];
+            ChampionPick pick = SettingsStore.Current.PicksFor(role)[item.Index];
             switch (item.Part)
             {
                 case GridPart.Champion:

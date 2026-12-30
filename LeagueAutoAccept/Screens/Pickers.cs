@@ -13,12 +13,12 @@ namespace LeagueAutoAccept.Screens
         // Room for the names of recommended runes
         private const int RuneColumnWidth = 90;
 
-        public static PickerScreen<itemList> Champions(Choice setting) => Champions(isBan: false, champion => Settings.select(setting, champion.name, champion.id));
+        public static PickerScreen<itemList> Champions(Choice setting) => Champions(isBan: false, champion => SettingsStore.select(setting, champion.name, champion.id));
 
         /// <summary>The champion of a pick, instead of one without runes.</summary>
-        public static PickerScreen<itemList> Champions(ChampionPick pick) => Champions(isBan: false, champion => Settings.selectChampion(pick, champion.name, champion.id));
+        public static PickerScreen<itemList> Champions(ChampionPick pick) => Champions(isBan: false, champion => SettingsStore.selectChampion(pick, champion.name, champion.id));
 
-        public static PickerScreen<itemList> Bans(Choice setting) => Champions(isBan: true, champion => Settings.select(setting, champion.name, champion.id));
+        public static PickerScreen<itemList> Bans(Choice setting) => Champions(isBan: true, champion => SettingsStore.select(setting, champion.name, champion.id));
 
         /// <summary>The pages that the user made, and then the ones that League recommends for the champion.</summary>
         public static PickerScreen<itemList> Runes(ChampionPick pick, Role role)
@@ -48,7 +48,7 @@ namespace LeagueAutoAccept.Screens
                 Items = () => Data.runesList.Prepend(Unselected).Concat(recommended).ToList(),
                 FailedKey = "failed_load_runes",
                 MaximumColumnWidth = RuneColumnWidth
-            }, rune => Settings.select(pick.Runes, rune.name, rune.id));
+            }, rune => SettingsStore.select(pick.Runes, rune.name, rune.id));
         }
 
         /// <param name="otherSetting">The spell in the other slot, which is swapped if it's the same one.</param>
@@ -60,7 +60,7 @@ namespace LeagueAutoAccept.Screens
             Load = Data.loadSpellsList,
             Items = () => Data.uniqueSpells().Where(spell => needsSmite || spell.id != SummonerSpells.SmiteId).Prepend(new spellList { name = "Unselected", id = "0" }).ToList(),
             FailedKey = "failed_load_spells"
-        }, spell => Settings.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
+        }, spell => SettingsStore.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
 
         private static itemList Unselected => new() { name = "Unselected", id = "0" };
 

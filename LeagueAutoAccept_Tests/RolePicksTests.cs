@@ -26,7 +26,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenARoleIsNotQueuedFor_ThenItsPicksAreOnlyUsedIfThereAreAny()
         {
-            var settings = new SettingsData { PrimaryRole = Role.Middle, SecondaryRole = Role.Top };
+            var settings = new Settings { PrimaryRole = Role.Middle, SecondaryRole = Role.Top };
             Assert.Empty(RolePicks.For(settings, Role.Jungle));
             Assert.Same(settings.MiddlePicks, RolePicks.For(settings, Role.Middle));
 
@@ -38,7 +38,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenThereIsNoRole_ThenTheFirstQueuedOneIsUsedUnlessItIsFill()
         {
-            var settings = new SettingsData();
+            var settings = new Settings();
             Assert.Empty(RolePicks.For(settings, Role.Any));
 
             settings.PrimaryRole = Role.Any;

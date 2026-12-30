@@ -4,9 +4,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class ArenaScreen : MenuScreen
     {
-        private readonly SettingsData settings;
+        private readonly Settings settings;
 
-        public ArenaScreen(SettingsData settings)
+        public ArenaScreen(Settings settings)
         {
             this.settings = settings;
             InitializeComponent();
@@ -41,10 +41,10 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "enable_bravery":
-                    Settings.toggle(settings.Bravery);
+                    SettingsStore.toggle(settings.Bravery);
                     break;
                 case "ban_crowd_favourite":
-                    Settings.toggle(settings.BanCrowdFavourite);
+                    SettingsStore.toggle(settings.BanCrowdFavourite);
                     break;
                 case "crowd_favourite_1st":
                     Pickers.Champions(settings.CrowdFavourites[0]).Open(host);

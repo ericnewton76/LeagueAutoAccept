@@ -17,7 +17,7 @@ namespace LeagueAutoAccept_Tests
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly FakeLeagueClient league = new() { Spell1 = 4, Spell2 = 14 };
-        private readonly SettingsData settings = Settings.Current;
+        private readonly Settings settings = SettingsStore.Current;
 
         public ChampSelectTests()
         {

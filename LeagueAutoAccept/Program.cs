@@ -44,13 +44,13 @@ namespace LeagueAutoAccept
             Strings.LoadLanguages();
 
             // Attempt to load existing settings
-            Settings.loadSettings();
+            SettingsStore.loadSettings();
 
             // Closing the window, logging off and Ctrl+C end the app without a ProcessExit event
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => Settings.savePending();
-            using var closed = PosixSignalRegistration.Create(PosixSignal.SIGHUP, _ => Settings.savePending());
-            using var shutdown = PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ => Settings.savePending());
-            using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => Settings.savePending());
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => SettingsStore.savePending();
+            using var closed = PosixSignalRegistration.Create(PosixSignal.SIGHUP, _ => SettingsStore.savePending());
+            using var shutdown = PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ => SettingsStore.savePending());
+            using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => SettingsStore.savePending());
 
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
             var screens = new RootScreens();

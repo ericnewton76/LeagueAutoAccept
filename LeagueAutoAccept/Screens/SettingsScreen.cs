@@ -4,9 +4,9 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class SettingsScreen : MenuScreen
     {
-        private readonly SettingsData _Settings;
+        private readonly Settings _Settings;
 
-        public SettingsScreen(SettingsData settings)
+        public SettingsScreen(Settings settings)
         {
             this._Settings = settings;
             InitializeComponent();
@@ -28,7 +28,7 @@ namespace LeagueAutoAccept.Screens
 
         protected override void UpdateItems()
         {
-            Menu.ShowYesNo("save_settings_config", Settings.saveSettings);
+            Menu.ShowYesNo("save_settings_config", SettingsStore.saveSettings);
             Menu.ShowYesNo("preload_data", _Settings.PreloadData.Value);
             Menu.ShowYesNo("disable_update_check", _Settings.DisableUpdateCheck.Value);
             Menu.ShowYesNo("auto_trade_pick_order", _Settings.AutoPickOrderTrade.Value);
@@ -42,22 +42,22 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "save_settings_config":
-                    Settings.toggleSaveSettings();
+                    SettingsStore.toggleSaveSettings();
                     break;
                 case "preload_data":
-                    Settings.toggle(_Settings.PreloadData);
+                    SettingsStore.toggle(_Settings.PreloadData);
                     break;
                 case "disable_update_check":
-                    Settings.toggle(_Settings.DisableUpdateCheck);
+                    SettingsStore.toggle(_Settings.DisableUpdateCheck);
                     break;
                 case "auto_trade_pick_order":
-                    Settings.toggle(_Settings.AutoPickOrderTrade);
+                    SettingsStore.toggle(_Settings.AutoPickOrderTrade);
                     break;
                 case "auto_restart_queue":
-                    Settings.toggle(_Settings.AutoRestartQueue);
+                    SettingsStore.toggle(_Settings.AutoRestartQueue);
                     break;
                 case "cancel_queue_after_dodge":
-                    Settings.toggle(_Settings.CancelQueueAfterDodge);
+                    SettingsStore.toggle(_Settings.CancelQueueAfterDodge);
                     break;
                 case "delay_settings":
                     host.Push(new DelaysScreen(_Settings));

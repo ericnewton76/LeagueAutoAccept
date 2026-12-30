@@ -12,19 +12,19 @@ namespace LeagueAutoAccept_Tests
     {
         public SettingsFileTests()
         {
-            Assert.Equal(TestSettingsFile.Path, SettingsFile.FilePath);
-            SettingsFile.Delete();
+            Assert.Equal(TestSettingsFile.Path, SettingsJsonFile.FilePath);
+            SettingsJsonFile.Delete();
         }
 
-        public void Dispose() => SettingsFile.Delete();
+        public void Dispose() => SettingsJsonFile.Delete();
 
         private static string Base64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
 
         [Fact]
         public void WhenThereIsNoFile_ThenNothingIsLoadedOrCreated()
         {
-            Assert.Null(SettingsFile.Load());
-            Assert.False(File.Exists(SettingsFile.FilePath));
+            Assert.Null(SettingsJsonFile.Load());
+            Assert.False(File.Exists(SettingsJsonFile.FilePath));
         }
 
         [Theory]
@@ -35,44 +35,44 @@ namespace LeagueAutoAccept_Tests
         [InlineData("fix_1.2#a", "LeagueAutoAccept.fix_1.2-a.settings.json")]
         public void WhenABranchIsBuilt_ThenOnlyMainUsesTheDefaultFile(string branch, string name)
         {
-            Assert.Equal(name, SettingsFile.FileName(branch));
+            Assert.Equal(name, SettingsJsonFile.FileName(branch));
         }
 
         [Fact]
         public void WhenABranchHasNoFileYet_ThenItStartsWithACopyAndLeavesTheOtherFilesAlone()
         {
-            SettingsFile.Save(new SettingsData { AutoRestartQueue = { Value = true } });
+            SettingsJsonFile.Save(new Settings { AutoRestartQueue = { Value = true } });
             string original = File.ReadAllText(TestSettingsFile.Path);
-            File.WriteAllText(SettingsFile.TextPaths[0], "champName:Briar,champId:233");
-            SettingsFile.branch = "feature/a";
+            File.WriteAllText(SettingsJsonFile.TextPaths[0], "champName:Briar,champId:233");
+            SettingsJsonFile.branch = "feature/a";
             try
             {
-                Assert.True(SettingsFile.Load().AutoRestartQueue.Value);
+                Assert.True(SettingsJsonFile.Load().AutoRestartQueue.Value);
 
-                SettingsFile.Save(new SettingsData { AutoPickOrderTrade = { Value = true } });
-                SettingsData loaded = SettingsFile.Load();
+                SettingsJsonFile.Save(new Settings { AutoPickOrderTrade = { Value = true } });
+                Settings loaded = SettingsJsonFile.Load();
                 Assert.Equal((false, true), (loaded.AutoRestartQueue.Value, loaded.AutoPickOrderTrade.Value));
 
-                SettingsFile.Delete();
-                Assert.False(File.Exists(SettingsFile.FilePath));
+                SettingsJsonFile.Delete();
+                Assert.False(File.Exists(SettingsJsonFile.FilePath));
             }
             finally
             {
-                SettingsFile.Delete();
-                SettingsFile.branch = null;
+                SettingsJsonFile.Delete();
+                SettingsJsonFile.branch = null;
             }
 
             Assert.Equal(original, File.ReadAllText(TestSettingsFile.Path));
-            Assert.True(File.Exists(SettingsFile.TextPaths[0]));
+            Assert.True(File.Exists(SettingsJsonFile.TextPaths[0]));
         }
 
         [Fact]
         public void WhenSettingsAreSaved_ThenEveryFieldIsLoadedAgain()
         {
             // Gives every field a value that isn't its default, so that a field added later is covered too
-            var data = new SettingsData();
+            var data = new Settings();
             int number = 1;
-            foreach (var field in typeof(SettingsData).GetFields().Where(field => field.IsLiteral == false))
+            foreach (var field in typeof(Settings).GetFields().Where(field => field.IsLiteral == false))
             {
                 number++;
                 if (field.GetValue(data) is IntSetting setting)
@@ -109,34 +109,34 @@ namespace LeagueAutoAccept_Tests
             data.JungleBans[1].Set("Wukong", "62");
             data.CrowdFavourites[4] = new Choice { Name = "Kai'Sa", Id = "145" };
 
-            SettingsFile.Save(data);
-            string saved = File.ReadAllText(SettingsFile.FilePath);
-            SettingsData loaded = SettingsFile.Load();
-            SettingsFile.Save(loaded);
+            SettingsJsonFile.Save(data);
+            string saved = File.ReadAllText(SettingsJsonFile.FilePath);
+            Settings loaded = SettingsJsonFile.Load();
+            SettingsJsonFile.Save(loaded);
 
-            Assert.Equal(saved, File.ReadAllText(SettingsFile.FilePath));
+            Assert.Equal(saved, File.ReadAllText(SettingsJsonFile.FilePath));
             Assert.Contains("Kai'Sa", saved);
             Assert.Equal("Support runes", loaded.SupportPicks[2].Runes.Name);
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
             Assert.True(loaded.AutoRestartQueue.Value);
             Assert.Equal(data.MaxQueueTimeSeconds.Value, loaded.MaxQueueTimeSeconds.Value);
-            Assert.False(File.Exists(SettingsFile.BrokenPath));
+            Assert.False(File.Exists(SettingsJsonFile.BrokenPath));
         }
 
         [Fact]
         public void WhenOneValueIsWrong_ThenOnlyThatSettingIsLostAndTheFileIsCopied()
         {
             const string Json = """{ "instaLock": "maybe", "instaBan": true, "pickHoverDelay": 1.5, "topBans": [{ "name": "Teemo", "id": "17" }], "new": 1, }""";
-            File.WriteAllText(SettingsFile.FilePath, Json);
+            File.WriteAllText(SettingsJsonFile.FilePath, Json);
 
-            SettingsData data = SettingsFile.Load();
+            Settings data = SettingsJsonFile.Load();
 
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.BanLockDelayStartSeconds.Is("instant"));
             Assert.Equal(10, data.PickHoverDelaySeconds.Value);
             Assert.Equal("Teemo", data.TopBans[0].Name);
-            Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
+            Assert.Equal(Json, File.ReadAllText(SettingsJsonFile.BrokenPath));
         }
 
         [Theory]
@@ -147,13 +147,13 @@ namespace LeagueAutoAccept_Tests
         [InlineData(999999999, 999999)]
         public void WhenADelayWasSavedInMilliseconds_ThenItIsRoundedUpToSeconds(int milliseconds, int seconds)
         {
-            SettingsData data = SettingsFile.Parse($$"""{ "banHoverDelay": {{milliseconds}} }""", out bool isComplete);
+            Settings data = SettingsJsonFile.Parse($$"""{ "banHoverDelay": {{milliseconds}} }""", out bool isComplete);
             Assert.True(isComplete);
             Assert.Equal(seconds, data.BanHoverDelaySeconds.Value);
-            Assert.Equal(seconds, TextSettings.Parse("banStartHoverDelay:" + milliseconds).BanHoverDelaySeconds.Value);
+            Assert.Equal(seconds, SettingsTxtFile.Parse("banStartHoverDelay:" + milliseconds).BanHoverDelaySeconds.Value);
 
             // The new name wins
-            data = SettingsFile.Parse($$"""{ "banHoverDelay": {{milliseconds}}, "banHoverDelaySeconds": 4 }""", out _);
+            data = SettingsJsonFile.Parse($$"""{ "banHoverDelay": {{milliseconds}}, "banHoverDelaySeconds": 4 }""", out _);
             Assert.Equal(4, data.BanHoverDelaySeconds.Value);
         }
 
@@ -163,10 +163,10 @@ namespace LeagueAutoAccept_Tests
         [InlineData("""{ "pickLockDelayStartSeconds": -1, "pickHoverDelaySeconds": -1 }""")]
         public void WhenADelayWasSavedAsNever_ThenItIsStillNever(string json)
         {
-            SettingsData data = SettingsFile.Parse(json, out _);
+            Settings data = SettingsJsonFile.Parse(json, out _);
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.PickHoverDelaySeconds.Is("never"));
-            Assert.True(TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Is("never"));
+            Assert.True(SettingsTxtFile.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Is("never"));
         }
 
         [Theory]
@@ -175,7 +175,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("null", null)]
         public void WhenAnInstantSwitchWasSaved_ThenItsDelayIsInstantOnlyIfItWasOn(string value, string expected)
         {
-            SettingsData data = SettingsFile.Parse($$"""
+            Settings data = SettingsJsonFile.Parse($$"""
                 {
                     "instaLock": {{value}}, "instaBan": {{value}}, "instantHover": {{value}},
                     "pickLockDelayStartSeconds": 3, "banLockDelayStartSeconds": 3, "pickHoverDelaySeconds": 3
@@ -193,7 +193,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnInstantSwitchIsImported_ThenTheDelayAfterItDoesNotReplaceIt()
         {
-            SettingsData data = TextSettings.Parse("instaLock:True,pickStartlockDelay:3000,instaBan:False,banStartlockDelay:3000");
+            Settings data = SettingsTxtFile.Parse("instaLock:True,pickStartlockDelay:3000,instaBan:False,banStartlockDelay:3000");
             Assert.True(data.PickLockDelayStartSeconds.Is("instant"));
             Assert.Equal(3, data.BanLockDelayStartSeconds.Value);
         }
@@ -201,7 +201,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenASavedDelayIsOutOfRange_ThenTheNearestAllowedOneIsUsed()
         {
-            SettingsData data = SettingsFile.Parse("""{ "acceptDelaySeconds": 60, "banHoverDelaySeconds": -5 }""", out _);
+            Settings data = SettingsJsonFile.Parse("""{ "acceptDelaySeconds": 60, "banHoverDelaySeconds": -5 }""", out _);
             Assert.Equal((10, 0), (data.AcceptDelaySeconds.Value, data.BanHoverDelaySeconds.Value));
         }
 
@@ -211,16 +211,16 @@ namespace LeagueAutoAccept_Tests
         [InlineData("{ \"instaLock\": tr")]
         public void WhenTheFileIsNotAJsonObject_ThenTheDefaultsAreUsedAndTheFileIsCopied(string json)
         {
-            File.WriteAllText(SettingsFile.FilePath, json);
+            File.WriteAllText(SettingsJsonFile.FilePath, json);
 
-            Assert.Equal("Unselected", SettingsFile.Load().TopPicks[0].Champion.Name);
-            Assert.Equal(json, File.ReadAllText(SettingsFile.BrokenPath));
+            Assert.Equal("Unselected", SettingsJsonFile.Load().TopPicks[0].Champion.Name);
+            Assert.Equal(json, File.ReadAllText(SettingsJsonFile.BrokenPath));
         }
 
         [Fact]
         public void WhenTheFileHasNulls_ThenTheAppStillGetsUsableValues()
         {
-            SettingsData data = SettingsFile.Parse(
+            Settings data = SettingsJsonFile.Parse(
                 """{ "topBans": [null, { "name": null }, { "name": "Teemo", "id": "17" }], "topPicks": [null, { "runes": null, "spell1": { "name": null } }], "junglePicks": [{ "champion": { "name": "Briar", "id": "233" }, "spell1": { "name": "Flash", "id": "4" } }], "chatMessages": [null, "a"], "crowdFavourites": [null, { "name": "Teemo", "id": "17" }] }""",
                 out _);
 
@@ -240,7 +240,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenSmiteIsSavedForAnotherRole_ThenOnlyJunglersKeepIt()
         {
             const string Picks = """[{ "spell1": { "name": "Smite", "id": "11" }, "spell2": { "name": "Flash", "id": "4" } }]""";
-            SettingsData data = SettingsFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _);
+            Settings data = SettingsJsonFile.Parse($$"""{ "topPicks": {{Picks}}, "junglePicks": {{Picks}} }""", out _);
 
             foreach (Role role in new[] { Role.Top, Role.Jungle })
             {
@@ -255,27 +255,27 @@ namespace LeagueAutoAccept_Tests
         public void WhenOnlyATextFileExists_ThenItIsImportedOnceWithoutPicksAndBansAndKept(int index)
         {
             string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5000";
-            File.WriteAllText(SettingsFile.TextPaths[index], text);
+            File.WriteAllText(SettingsJsonFile.TextPaths[index], text);
 
-            SettingsData data = SettingsFile.Load();
+            Settings data = SettingsJsonFile.Load();
             Assert.Equal(5, data.MaxQueueTimeSeconds.Value);
             Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
-            Assert.True(File.Exists(SettingsFile.FilePath));
-            Assert.Equal(text, File.ReadAllText(SettingsFile.TextPaths[index]));
+            Assert.True(File.Exists(SettingsJsonFile.FilePath));
+            Assert.Equal(text, File.ReadAllText(SettingsJsonFile.TextPaths[index]));
 
-            SettingsFile.Save(new SettingsData { TopBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
-            Assert.Equal("Teemo", SettingsFile.Load().TopBans[0].Name);
+            SettingsJsonFile.Save(new Settings { TopBans = { [0] = new Choice { Name = "Teemo", Id = "17" } } });
+            Assert.Equal("Teemo", SettingsJsonFile.Load().TopBans[0].Name);
         }
 
         [Fact]
         public void WhenSettingsAreDeleted_ThenTheTextFileIsNotImportedAgain()
         {
-            File.WriteAllText(SettingsFile.TextPaths[0], "champName:Briar,champId:233");
-            SettingsFile.Load();
+            File.WriteAllText(SettingsJsonFile.TextPaths[0], "champName:Briar,champId:233");
+            SettingsJsonFile.Load();
 
-            SettingsFile.Delete();
+            SettingsJsonFile.Delete();
 
-            Assert.Null(SettingsFile.Load());
+            Assert.Null(SettingsJsonFile.Load());
         }
 
         [Fact]
@@ -303,7 +303,7 @@ namespace LeagueAutoAccept_Tests
                 .Append("chatMessages:" + Base64("hi|olá"))
                 .Append("language:pt_BR"));
 
-            SettingsData data = TextSettings.Parse(text);
+            Settings data = SettingsTxtFile.Parse(text);
 
             Assert.All(RolePicks.Roles, role =>
             {
@@ -312,7 +312,7 @@ namespace LeagueAutoAccept_Tests
             });
             Assert.Equal(new[] { "c1 1", "c2 2", "c3 3", "c4 4", "c5 5" }, data.CrowdFavourites.Select(choice => $"{choice.Name} {choice.Id}"));
             // The old format is from before there were roles
-            Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(SettingsData.ShowEveryRole)),
+            Assert.All(typeof(Settings).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(Settings.ShowEveryRole)),
                 field => Assert.True(((BoolSetting)field.GetValue(data)).Value));
             // The instant switches are on, whatever their delays are
             Assert.Equal(new[] { 0, 0, 3, 4, 0, 6, 7, 8 }, new[]
@@ -327,7 +327,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnOldRunePageHasColonsOrCommas_ThenTheSettingsAroundItAreStillRead()
         {
-            SettingsData data = TextSettings.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,autoRestartQueue:True");
+            Settings data = SettingsTxtFile.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,autoRestartQueue:True");
 
             Assert.Equal("pt_BR", data.Language);
             Assert.True(data.AutoRestartQueue.Value);
@@ -336,7 +336,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnOldValueIsWrong_ThenTheOthersAreStillRead()
         {
-            SettingsData data = TextSettings.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
+            Settings data = SettingsTxtFile.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
 
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.Empty(data.ChatMessages);

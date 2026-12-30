@@ -95,7 +95,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenPaused_ThenItIsNotSaved()
         {
-            Settings.saveSettings = true;
+            SettingsStore.saveSettings = true;
             ClientChanges(true);
             Press(ConsoleKey.Spacebar, character: ' ');
             Assert.True(MainLogic.isPaused);
@@ -104,26 +104,26 @@ namespace LeagueAutoAccept_Tests
 
         private static void ResetSettings()
         {
-            Assert.Equal(TestSettingsFile.Path, SettingsFile.FilePath);
+            Assert.Equal(TestSettingsFile.Path, SettingsJsonFile.FilePath);
             File.Delete(TestSettingsFile.Path);
-            Settings.saveSettings = false;
-            Settings.Current.PreloadData.Value = false;
-            Settings.Current.DisableUpdateCheck.Value = false;
-            Settings.Current.BanCrowdFavourite.Value = false;
-            Settings.Current.AcceptDelaySeconds.Value = 3;
-            Settings.Current.PickHoverDelaySeconds.Value = 10;
-            Settings.Current.BanHoverDelaySeconds.Value = 10;
-            Settings.Current.BanLockDelayStartSeconds.Choose("never");
-            Settings.Current.Language = "en";
-            Settings.Current.ShowEveryRole.Value = false;
-            Settings.Current.PrimaryRole = null;
-            Settings.Current.SecondaryRole = null;
-            Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
-            Settings.Current.JungleBans = RolePicks.CreateBans();
-            Settings.Current.TopBans = RolePicks.CreateBans();
-            Settings.Current.CrowdFavourites[0] = new Choice();
-            Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
-            Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
+            SettingsStore.saveSettings = false;
+            SettingsStore.Current.PreloadData.Value = false;
+            SettingsStore.Current.DisableUpdateCheck.Value = false;
+            SettingsStore.Current.BanCrowdFavourite.Value = false;
+            SettingsStore.Current.AcceptDelaySeconds.Value = 3;
+            SettingsStore.Current.PickHoverDelaySeconds.Value = 10;
+            SettingsStore.Current.BanHoverDelaySeconds.Value = 10;
+            SettingsStore.Current.BanLockDelayStartSeconds.Choose("never");
+            SettingsStore.Current.Language = "en";
+            SettingsStore.Current.ShowEveryRole.Value = false;
+            SettingsStore.Current.PrimaryRole = null;
+            SettingsStore.Current.SecondaryRole = null;
+            SettingsStore.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
+            SettingsStore.Current.JungleBans = RolePicks.CreateBans();
+            SettingsStore.Current.TopBans = RolePicks.CreateBans();
+            SettingsStore.Current.CrowdFavourites[0] = new Choice();
+            SettingsStore.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
+            SettingsStore.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
             Data.spellsSorted = new List<spellList>();
             Data.champsSorted = Enumerable.Range(1, 30)
                 .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
@@ -158,7 +158,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAMenuItemIsSelected_ThenItsDescriptionIsTranslatedAndFits()
         {
-            foreach (MenuScreen menu in new MenuScreen[] { new SettingsScreen(Settings.Current), new DelaysScreen(Settings.Current), new ArenaScreen(Settings.Current), new LanguagesScreen() })
+            foreach (MenuScreen menu in new MenuScreen[] { new SettingsScreen(SettingsStore.Current), new DelaysScreen(SettingsStore.Current), new ArenaScreen(SettingsStore.Current), new LanguagesScreen() })
             {
                 Open(menu);
                 for (int i = 0; i < 12; i++)
@@ -173,7 +173,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheBanLockDelayIsSelected_ThenTheDescriptionIsAboutTheBan()
         {
-            Open(new DelaysScreen(Settings.Current));
+            Open(new DelaysScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow, 5);
 
             Assert.StartsWith("-> Ban lock delay upon phase start", SelectedRow);
@@ -184,7 +184,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenASettingIsToggled_ThenTheWholeRowIsRedrawn()
         {
-            Open(new ArenaScreen(Settings.Current));
+            Open(new ArenaScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.EndsWith(". Yes", SelectedRow);
@@ -196,16 +196,16 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenPreloadingIsTurnedOn_ThenSavingTurnsOnAndTurningSavingOffDeletesTheFile()
         {
-            Open(new SettingsScreen(Settings.Current));
+            Open(new SettingsScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
-            Assert.True(Settings.saveSettings);
+            Assert.True(SettingsStore.saveSettings);
             Assert.Contains("\"preloadData\": true", File.ReadAllText(TestSettingsFile.Path));
             Assert.Equal(2, grid.Lines.Count(line => line.EndsWith(" Yes")));
 
             Press(ConsoleKey.UpArrow);
             Press(ConsoleKey.Enter);
-            Assert.False(Settings.Current.PreloadData.Value);
+            Assert.False(SettingsStore.Current.PreloadData.Value);
             Assert.False(File.Exists(TestSettingsFile.Path));
             Assert.DoesNotContain(" Yes", Shown);
         }
@@ -213,12 +213,12 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnotherSettingChanges_ThenItIsOnlySavedWhileSavingIsOn()
         {
-            Open(new ArenaScreen(Settings.Current));
+            Open(new ArenaScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Assert.False(File.Exists(TestSettingsFile.Path));
 
-            Settings.saveSettings = true;
+            SettingsStore.saveSettings = true;
             Press(ConsoleKey.Enter);
             Assert.Contains("\"banCrowdFavourite\": false", File.ReadAllText(TestSettingsFile.Path));
         }
@@ -226,61 +226,61 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTypingInADelay_ThenOnlyDigitsAndBackspaceAreAccepted()
         {
-            Open(new DelaysScreen(Settings.Current));
+            Open(new DelaysScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow, 4);
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
-            Assert.Equal(105, Settings.Current.BanHoverDelaySeconds.Value);
+            Assert.Equal(105, SettingsStore.Current.BanHoverDelaySeconds.Value);
             Assert.EndsWith(". 105 s", SelectedRow);
 
             Press(ConsoleKey.Backspace, 7, '\b');
-            Assert.Equal(0, Settings.Current.BanHoverDelaySeconds.Value);
+            Assert.Equal(0, SettingsStore.Current.BanHoverDelaySeconds.Value);
         }
 
         [Fact]
         public void WhenADelayHasSpecialValues_ThenTheirKeysAreShownAndChooseThem()
         {
-            Open(new DelaysScreen(Settings.Current));
+            Open(new DelaysScreen(SettingsStore.Current));
             string never = Strings.Get("never");
             Assert.DoesNotContain("N " + never, Shown);
 
             Press(ConsoleKey.DownArrow);
             Assert.Contains("N " + never, Shown);
             Press(ConsoleKey.N, character: 'n');
-            Assert.True(Settings.Current.PickHoverDelaySeconds.Is("never"));
+            Assert.True(SettingsStore.Current.PickHoverDelaySeconds.Is("never"));
             Assert.EndsWith($". ({never})", SelectedRow);
 
             Press(ConsoleKey.I, character: 'I');
-            Assert.True(Settings.Current.PickHoverDelaySeconds.Is("instant"));
+            Assert.True(SettingsStore.Current.PickHoverDelaySeconds.Is("instant"));
         }
 
         [Fact]
         public void WhenTheAcceptDelayIsTooLong_ThenItIsCappedAtTenSeconds()
         {
-            Open(new DelaysScreen(Settings.Current));
+            Open(new DelaysScreen(SettingsStore.Current));
             Press(ConsoleKey.D5, character: '5');
-            Assert.Equal(10, Settings.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(10, SettingsStore.Current.AcceptDelaySeconds.Value);
             Assert.EndsWith(". 10 s", SelectedRow);
         }
 
         [Fact]
         public void WhenAnArrowIsPressedOnADelay_ThenItChangesByOneWithinItsLimits()
         {
-            Open(new DelaysScreen(Settings.Current));
+            Open(new DelaysScreen(SettingsStore.Current));
             Press(ConsoleKey.RightArrow, 2);
-            Assert.Equal(5, Settings.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(5, SettingsStore.Current.AcceptDelaySeconds.Value);
             Assert.EndsWith(". 5 s", SelectedRow);
 
             Press(ConsoleKey.LeftArrow);
-            Assert.Equal(4, Settings.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(4, SettingsStore.Current.AcceptDelaySeconds.Value);
 
-            Settings.Current.AcceptDelaySeconds.Value = SettingsData.MaxAcceptDelaySeconds - 1;
+            SettingsStore.Current.AcceptDelaySeconds.Value = Settings.MaxAcceptDelaySeconds - 1;
             Press(ConsoleKey.RightArrow, 3);
-            Assert.Equal(SettingsData.MaxAcceptDelaySeconds, Settings.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(Settings.MaxAcceptDelaySeconds, SettingsStore.Current.AcceptDelaySeconds.Value);
 
-            Settings.Current.AcceptDelaySeconds.Value = 1;
+            SettingsStore.Current.AcceptDelaySeconds.Value = 1;
             Press(ConsoleKey.LeftArrow, 3);
-            Assert.Equal(0, Settings.Current.AcceptDelaySeconds.Value);
+            Assert.Equal(0, SettingsStore.Current.AcceptDelaySeconds.Value);
         }
 
         [Fact]
@@ -288,13 +288,13 @@ namespace LeagueAutoAccept_Tests
         {
             Strings.AvailableLanguages.Clear();
             Strings.AvailableLanguages.AddRange(new[] { ("en", "English"), ("xx", "Test language") });
-            Open(new SettingsScreen(Settings.Current));
+            Open(new SettingsScreen(SettingsStore.Current));
             Press(ConsoleKey.DownArrow, 7);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
 
-            Assert.Equal("xx", Settings.Current.Language);
+            Assert.Equal("xx", SettingsStore.Current.Language);
             Assert.Equal("xx", Strings.CurrentLanguage);
             Assert.EndsWith("Test language", SelectedRow);
         }
@@ -320,8 +320,8 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
 
-            Assert.Equal("Champion1", Settings.Current.JunglePicks[1].Champion.Name);
-            Assert.False(Settings.Current.JunglePicks[0].Champion.IsSelected);
+            Assert.Equal("Champion1", SettingsStore.Current.JunglePicks[1].Champion.Name);
+            Assert.False(SettingsStore.Current.JunglePicks[0].Champion.IsSelected);
             Assert.Matches("^Second pick .*-> Champion1", SelectedRow);
         }
 
@@ -339,12 +339,12 @@ namespace LeagueAutoAccept_Tests
                 Press(ConsoleKey.DownArrow);
             }
 
-            Assert.All(Settings.Current.JungleBans, ban => Assert.True(ban.IsSelected));
-            Assert.NotEqual(Settings.Current.JungleBans[0].Id, Settings.Current.JungleBans[1].Id);
-            Assert.All(Settings.Current.TopBans, ban => Assert.False(ban.IsSelected));
+            Assert.All(SettingsStore.Current.JungleBans, ban => Assert.True(ban.IsSelected));
+            Assert.NotEqual(SettingsStore.Current.JungleBans[0].Id, SettingsStore.Current.JungleBans[1].Id);
+            Assert.All(SettingsStore.Current.TopBans, ban => Assert.False(ban.IsSelected));
             int row = Array.FindIndex(grid.Lines, line => line.Contains("First ban"));
-            Assert.Contains(Settings.Current.JungleBans[0].Name, grid.Lines[row]);
-            Assert.Contains(Settings.Current.JungleBans[1].Name, grid.Lines[row + 1]);
+            Assert.Contains(SettingsStore.Current.JungleBans[0].Name, grid.Lines[row]);
+            Assert.Contains(SettingsStore.Current.JungleBans[1].Name, grid.Lines[row + 1]);
         }
 
         private string[] ShownRoles => grid.Lines
@@ -359,16 +359,16 @@ namespace LeagueAutoAccept_Tests
             ClientChanges(true);
             Assert.Equal(all, ShownRoles);
 
-            Settings.selectRoles(Role.Middle, Role.Jungle);
+            SettingsStore.selectRoles(Role.Middle, Role.Jungle);
             ui.ProcessQueue(0);
             Assert.Equal(new[] { "Mid", "Jungle" }, ShownRoles);
 
-            Settings.selectRoles(Role.Any, Role.Any);
+            SettingsStore.selectRoles(Role.Any, Role.Any);
             ui.ProcessQueue(0);
             Assert.Equal(all, ShownRoles);
 
-            Settings.selectRoles(Role.Middle, Role.Jungle);
-            Settings.Current.TopPicks[0].Champion.Set("Champion1", "1");
+            SettingsStore.selectRoles(Role.Middle, Role.Jungle);
+            SettingsStore.Current.TopPicks[0].Champion.Set("Champion1", "1");
             ClientChanges(true);
             Assert.Equal(new[] { "Mid", "Jungle" }, ShownRoles);
 
@@ -383,19 +383,19 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAChampionIsPickedWithTwoRolesShown_ThenItIsForTheSelectedOne()
         {
-            Settings.selectRoles(Role.Middle, Role.Top);
+            SettingsStore.selectRoles(Role.Middle, Role.Top);
             ClientChanges(true);
             Press(ConsoleKey.DownArrow, 2);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
-            Assert.Equal("Champion1", Settings.Current.MiddlePicks[0].Champion.Name);
+            Assert.Equal("Champion1", SettingsStore.Current.MiddlePicks[0].Champion.Name);
 
             Press(ConsoleKey.RightArrow, 5);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow, 2);
             Press(ConsoleKey.Enter);
-            Assert.True(Settings.Current.TopPicks[0].Champion.IsSelected);
+            Assert.True(SettingsStore.Current.TopPicks[0].Champion.IsSelected);
         }
 
         [Fact]
@@ -529,7 +529,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
-            Settings.Current.TopPicks[0].Runes.Set(new string('x', 80), "1");
+            SettingsStore.Current.TopPicks[0].Runes.Set(new string('x', 80), "1");
             ClientChanges(true);
 
             string row = grid.Lines.Single(line => line.Contains("xxx")).Trim();
