@@ -7,11 +7,16 @@ namespace LeagueAutoAccept.Screens
     internal sealed class RootScreens
     {
         // Kept, so that the main menu remembers the selected item
-        private readonly IScreen main = new MainScreen();
+        private readonly IScreen main;
         private readonly IScreen clientClosed = new MessageScreen(() => new[] { Strings.Get("league_client_not_found") })
         {
             Escaped = host => host.Push(ExitPrompt())
         };
+
+        public RootScreens(MainLogic mainLogic)
+        {
+            main = new MainScreen(mainLogic);
+        }
 
         public IScreen Initializing { get; } = new MessageScreen(() => new[] { Strings.Get("initializing") });
 

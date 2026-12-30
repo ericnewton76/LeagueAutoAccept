@@ -27,6 +27,7 @@ namespace LeagueAutoAccept.Screens
         // In the order of the enum
         private static readonly string[] RoleKeys = { "role_top", "role_jungle", "role_middle", "role_bottom", "role_support" };
 
+        private readonly MainLogic mainLogic;
         private readonly GridItem[] gridItems;
         private int rowCount;
         private int firstColumn;
@@ -34,8 +35,9 @@ namespace LeagueAutoAccept.Screens
         // The role instead of its column, because the columns change with the lobby. Null until the user moves.
         private Role? selectedRole;
 
-        public MainMenu()
+        public MainMenu(MainLogic mainLogic)
         {
+            this.mainLogic = mainLogic;
             gridItems = CreateGridItems().ToArray();
             foreach (GridItem item in gridItems)
             {
@@ -148,8 +150,8 @@ namespace LeagueAutoAccept.Screens
             var (left, width) = DrawRows(grid, gridItems.Length, rowCount, row);
 
             // Below the automation, which is what acts on the phase
-            Style phaseStyle = MainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
-            grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), MainScreen.PhaseName(MainLogic.currentPhase), Style.Plain, phaseStyle);
+            Style phaseStyle = mainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
+            grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), MainScreen.PhaseName(mainLogic.currentPhase), Style.Plain, phaseStyle);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = Items.Skip(FirstButton).Select(button => button.Label).ToArray();

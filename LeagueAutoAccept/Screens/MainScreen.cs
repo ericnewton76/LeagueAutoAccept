@@ -9,9 +9,12 @@ namespace LeagueAutoAccept.Screens
     {
         public const string Title = "League Auto Accept";
 
-        public MainScreen()
-            : base(new MainMenu())
+        private readonly MainLogic mainLogic;
+
+        public MainScreen(MainLogic mainLogic)
+            : base(new MainMenu(mainLogic))
         {
+            this.mainLogic = mainLogic;
             InitializeComponent();
         }
 
@@ -31,7 +34,7 @@ namespace LeagueAutoAccept.Screens
         protected override void UpdateItems()
         {
             Menu.ShowYesNo("show_every_role", SettingsStore.Current.ShowEveryRole.Value);
-            Menu.ShowOnOff("automation", MainLogic.isPaused == false, "automation_enabled", "paused");
+            Menu.ShowOnOff("automation", mainLogic.isPaused == false, "automation_enabled", "paused");
 
             bool chatEnabled = SettingsStore.chatMessagesEnabled;
             Menu.ShowChoice("instant_chat_messages", chatEnabled ? Strings.Get("enabled") + ", " + SettingsStore.Current.ChatMessages.Count : Strings.Get("disabled"));
@@ -48,7 +51,7 @@ namespace LeagueAutoAccept.Screens
             base.HandleKey(key, host);
         }
 
-        private static void TogglePause() => MainLogic.isPaused = MainLogic.isPaused == false;
+        private void TogglePause() => mainLogic.isPaused = mainLogic.isPaused == false;
 
         public override void OnEnter(MenuItem item, ScreenHost host)
         {

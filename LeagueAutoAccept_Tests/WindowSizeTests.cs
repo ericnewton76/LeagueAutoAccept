@@ -31,6 +31,8 @@ namespace LeagueAutoAccept_Tests
             SettingsStore.Current.ChatMessages = new List<string>();
         }
 
+        private static MainScreen CreateMainScreen() => new(new FakeLeagueClient().CreateLogic());
+
         private string[] Draw(IScreen screen, int width, int height)
         {
             var grid = new GridConsole(width, height);
@@ -51,7 +53,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(70, 40, 3)]
         public void WhenTheWindowGetsSmaller_ThenTheBannerDoesToo(int width, int height, int bannerHeight)
         {
-            string[] lines = Draw(new MainScreen(), width, height);
+            string[] lines = Draw(CreateMainScreen(), width, height);
 
             int first = Array.FindIndex(lines, line => line.Length > 0);
             Assert.Equal(bannerHeight, lines.Skip(first).TakeWhile(line => line.Length > 0).Count());
@@ -60,7 +62,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheWindowHasTheMinimumSize_ThenTheWholeMainMenuFits()
         {
-            string[] lines = Draw(new MainScreen(), Minimum.Width, Minimum.Height);
+            string[] lines = Draw(CreateMainScreen(), Minimum.Width, Minimum.Height);
 
             Assert.Contains(lines, line => line.StartsWith(Strings.Get("first_pick")) || line.Contains(" " + Strings.Get("first_pick")));
             Assert.Contains(lines, line => line.Contains(Strings.Get("automation")));
@@ -74,7 +76,7 @@ namespace LeagueAutoAccept_Tests
         {
             for (int height = Minimum.Height; height <= 40; height++)
             {
-                string[] lines = Draw(new MainScreen(), 120, height);
+                string[] lines = Draw(CreateMainScreen(), 120, height);
 
                 int phase = Array.FindIndex(lines, line => line.Contains("Phase .."));
                 int buttons = Array.FindIndex(lines, line => line.EndsWith(" Info"));
@@ -86,7 +88,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheWindowHasTheStartSize_ThenEveryRoleIsShown()
         {
-            string header = Draw(new MainScreen(), AppWindow.StartSize.Width, AppWindow.StartSize.Height).Single(line => line.Contains(Strings.Get("role_jungle")));
+            string header = Draw(CreateMainScreen(), AppWindow.StartSize.Width, AppWindow.StartSize.Height).Single(line => line.Contains(Strings.Get("role_jungle")));
 
             Assert.All(new[] { "role_top", "role_middle", "role_bottom", "role_support" }, key => Assert.Contains(Strings.Get(key), header));
             Assert.DoesNotContain(">>", header);
@@ -96,7 +98,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection()
         {
             var grid = new GridConsole(Minimum.Width, Minimum.Height);
-            var host = new ScreenHost(new MainScreen(), () => Minimum);
+            var host = new ScreenHost(CreateMainScreen(), () => Minimum);
             var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
             ui.ProcessQueue(0);
             Assert.Contains(grid.Lines, line => line.Contains(">>") && line.Contains(Strings.Get("role_top")));

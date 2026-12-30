@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
@@ -20,6 +19,7 @@ namespace LeagueAutoAccept_Tests
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly FakeLeagueClient league = new() { Spell1 = 4, Spell2 = 14 };
         private readonly AppSettings settings = SettingsStore.Current;
+        private readonly MainLogic mainLogic;
 
         public ChampSelectTests()
         {
@@ -27,7 +27,7 @@ namespace LeagueAutoAccept_Tests
             settings.PickHoverDelaySeconds.Choose("instant");
             LeagueData.clear();
             LeagueClients.Current = league;
-            MainLogic.sleep = _ => { };
+            mainLogic = league.CreateLogic();
 
             Choose(settings.JunglePicks[0], Briar, runes: 1, spell1: 11, spell2: 4);
             Choose(settings.JunglePicks[1], Viego, runes: 2, spell1: 14, spell2: 11);
@@ -37,7 +37,6 @@ namespace LeagueAutoAccept_Tests
         public void Dispose()
         {
             LeagueClients.Current = originalClient;
-            MainLogic.sleep = Thread.Sleep;
             LeagueData.clear();
             Reset();
         }
@@ -67,11 +66,11 @@ namespace LeagueAutoAccept_Tests
             pick.Spell2.Set("Spell", spell2.ToString());
         }
 
-        private static void Poll(int times = 1, string gameMode = "CLASSIC")
+        private void Poll(int times = 1, string gameMode = "CLASSIC")
         {
             for (int i = 0; i < times; i++)
             {
-                MainLogic.handleChampSelect(gameMode);
+                mainLogic.handleChampSelect(gameMode);
             }
         }
 

@@ -83,6 +83,9 @@ namespace LeagueAutoAccept_Tests
             Spell(711, "Smite", "JADE")
         };
 
+        /// <summary>The automation for this client, which doesn't really sleep. League is still closed for it.</summary>
+        public MainLogic CreateLogic() => new(this, new PollSignal(), _ => { });
+
         public static T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         private static LolGameDataSummonerSpellV1 Spell(int id, string name, params string[] gameModes)

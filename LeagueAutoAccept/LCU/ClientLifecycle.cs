@@ -8,12 +8,14 @@ namespace LeagueAutoAccept.LCU
     {
         private readonly LcuTransport transport;
         private readonly LcuEventListener events;
+        private readonly MainLogic mainLogic;
         private readonly IAppUi ui;
 
-        public ClientLifecycle(LcuTransport transport, LcuEventListener events, IAppUi ui)
+        public ClientLifecycle(LcuTransport transport, LcuEventListener events, MainLogic mainLogic, IAppUi ui)
         {
             this.transport = transport;
             this.events = events;
+            this.mainLogic = mainLogic;
             this.ui = ui;
         }
 
@@ -26,16 +28,15 @@ namespace LeagueAutoAccept.LCU
                 Preload();
             }
             // Last, so that nothing happens in League before the user can pause it
-            MainLogic.isClientOpen = true;
+            mainLogic.ClientOpened();
             events.Connect(connection);
             ui.ClientOpened();
         }
 
         public void Closed()
         {
-            MainLogic.isClientOpen = false;
+            mainLogic.ClientClosed();
             events.Disconnect();
-            MainLogic.setPhase("");
             transport.Disconnect();
             LeagueData.clear();
             ui.ClientClosed();

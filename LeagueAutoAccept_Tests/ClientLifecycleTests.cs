@@ -23,6 +23,7 @@ namespace LeagueAutoAccept_Tests
         private readonly FakeUi ui = new();
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
+        private readonly MainLogic mainLogic;
         private readonly string originalLanguage = SettingsStore.Current.Language;
         private readonly FakeLeagueClient league = new()
         {
@@ -49,6 +50,7 @@ namespace LeagueAutoAccept_Tests
             Assert.False(SettingsStore.saveSettings);
             Strings.LoadLanguages();
             LeagueClients.Current = league;
+            mainLogic = league.CreateLogic();
             LeagueData.clear();
         }
 
@@ -58,8 +60,6 @@ namespace LeagueAutoAccept_Tests
             SettingsStore.Current.Language = originalLanguage;
             Strings.CurrentLanguage = "en";
             SettingsStore.Current.PreloadData.Value = false;
-            MainLogic.isPaused = false;
-            MainLogic.isClientOpen = false;
             LeagueData.clear();
         }
 
@@ -79,7 +79,7 @@ namespace LeagueAutoAccept_Tests
         private ClientLifecycle CreateLifecycle(FakeEventServer events = null)
         {
             events ??= new FakeEventServer { IsReachable = false };
-            return new ClientLifecycle(new FakeServer().Connect(), new LcuEventListener(() => { }, events.Open, 1), ui);
+            return new ClientLifecycle(new FakeServer().Connect(), new LcuEventListener(() => { }, events.Open, 1), mainLogic, ui);
         }
 
         private void Check(LeagueClientWatcher watcher, params string[] expected)
@@ -141,7 +141,7 @@ namespace LeagueAutoAccept_Tests
             Assert.True(LeagueData.loadRunesList(AppStatus.None));
 
             Assert.Equal(new[] { "opened" }, ui.Events);
-            Assert.True(MainLogic.isClientOpen);
+            Assert.True(mainLogic.isClientOpen);
             Assert.Equal("pt_BR", Strings.CurrentLanguage);
             Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, LeagueData.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
             Assert.Equal(new[] { "Lethal" }, LeagueData.runesList.Select(page => page.name));
@@ -150,7 +150,7 @@ namespace LeagueAutoAccept_Tests
             lifecycle.Closed();
 
             Assert.Equal(new[] { "opened", "closed" }, ui.Events);
-            Assert.False(MainLogic.isClientOpen);
+            Assert.False(mainLogic.isClientOpen);
             Assert.Empty(LeagueData.champsSorted);
             Assert.Empty(LeagueData.runesList);
             Assert.Empty(LeagueData.spellsSorted);
@@ -231,12 +231,12 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenLeagueRestarts_ThenAPauseStaysAsItWas(bool isPaused)
         {
-            MainLogic.isPaused = isPaused;
+            mainLogic.isPaused = isPaused;
             var lifecycle = CreateLifecycle();
             lifecycle.Opened(new LcuConnection(1, 1, ""));
             lifecycle.Closed();
             lifecycle.Opened(new LcuConnection(2, 1, ""));
-            Assert.Equal(isPaused, MainLogic.isPaused);
+            Assert.Equal(isPaused, mainLogic.isPaused);
         }
 
         [Fact]

@@ -9,62 +9,74 @@ using System.Threading;
 
 namespace LeagueAutoAccept
 {
-    internal class MainLogic
+    internal sealed class MainLogic
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
         /// <summary>Whether the user paused everything that the app does in League. Not saved, so the app always starts unpaused.</summary>
-        internal static bool isPaused = false;
+        internal bool isPaused = false;
 
         /// <summary>Raised on the thread that noticed it, which is never the UI thread.</summary>
-        internal static event Action PhaseChanged;
+        internal event Action PhaseChanged;
 
-        internal static bool isClientOpen = false;
+        internal bool isClientOpen => phase != null;
 
-        /// <summary>The game phase as League names it, or empty while it isn't known.</summary>
-        internal static string currentPhase { get; private set; } = "";
+        /// <summary>The game phase as League names it, or empty while it isn't known or League is closed.</summary>
+        internal string currentPhase => phase ?? "";
 
-        private static ChampState champState = ChampState.NotPicked;
-        private static BanState banState = BanState.NotPicked;
-        private static RuneState runeState = RuneState.Waiting;
-        private static SpellState spellState = SpellState.Waiting;
-        private static bool sentChatMessages = false;
+        private readonly ILeagueClient league;
+        // Set when something changed in League, to poll now instead of later
+        private readonly PollSignal leagueChanged;
+        private readonly Action<int> sleep;
+
+        private readonly object phaseLock = new();
+        // Empty while it isn't known, and null while League is closed
+        private string phase = null;
+
+        private ChampState champState = ChampState.NotPicked;
+        private BanState banState = BanState.NotPicked;
+        private RuneState runeState = RuneState.Waiting;
+        private SpellState spellState = SpellState.Waiting;
+        private bool sentChatMessages = false;
 
         // Null until the first poll of a champ select
-        private static Role? currentRole = null;
+        private Role? currentRole = null;
         // The champion and role that the runes and spells are for, or null while no champion is locked in
-        private static (int ChampionId, Role Role)? loadoutKey = null;
+        private (int ChampionId, Role Role)? loadoutKey = null;
         // Where those runes and spells come from
-        private static ChampionPick loadout = new ChampionPick();
+        private ChampionPick loadout = new ChampionPick();
         // How often to try to set the runes
         private const int RuneAttempts = 3;
-        private static int runeAttempts = 0;
+        private int runeAttempts = 0;
 
         // Arena
-        private static bool isArena = false;
-        private static string crowdFavorite1ChampId = "";
-        private static string crowdFavorite2ChampId = "";
-        private static string crowdFavorite3ChampId = "";
-        private static string crowdFavorite4ChampId = "";
-        private static string crowdFavorite5ChampId = "";
+        private bool isArena = false;
+        private string crowdFavorite1ChampId = "";
+        private string crowdFavorite2ChampId = "";
+        private string crowdFavorite3ChampId = "";
+        private string crowdFavorite4ChampId = "";
+        private string crowdFavorite5ChampId = "";
 
-        private static long champSelectStart;
-        private static readonly StaleTimer lockTimer = new StaleTimer();
-        private static string lastChatRoom = "";
+        private long champSelectStart;
+        private readonly StaleTimer lockTimer = new StaleTimer();
+        private string lastChatRoom = "";
 
-        private static long queueStartTime;
+        private long queueStartTime;
         // When the current ready check was first seen, or null outside of one
-        private static long? readyCheckStart = null;
-        private static string lastPhase = "";
-        private static string lastLoggedProgress = "";
+        private long? readyCheckStart = null;
+        private string lastPhase = "";
+        private string lastLoggedProgress = "";
 
-        // Tests replace this, so that they don't have to wait
-        internal static Action<int> sleep = Thread.Sleep;
+        /// <param name="leagueChanged">Set when something changed in League, to poll now instead of later.</param>
+        /// <param name="sleep">Waits this many milliseconds. Tests replace it, so that they don't have to wait.</param>
+        public MainLogic(ILeagueClient league, PollSignal leagueChanged, Action<int> sleep = null)
+        {
+            this.league = league;
+            this.leagueChanged = leagueChanged;
+            this.sleep = sleep ?? Thread.Sleep;
+        }
 
-        /// <summary>Set when something changed in League, to poll now instead of later.</summary>
-        internal static readonly PollSignal leagueChanged = new();
-
-        public static void acceptQueue()
+        public void acceptQueue()
         {
             while (true)
             {
@@ -83,7 +95,7 @@ namespace LeagueAutoAccept
         }
 
         /// <returns>How many milliseconds to wait before the next poll, unless something changes in League before that.</returns>
-        internal static int poll()
+        internal int poll()
         {
             if (isClientOpen == false || isPaused)
             {
@@ -157,7 +169,7 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>What happened before a pause must not cancel or restart the queue after it.</summary>
-        private static void forgetQueue()
+        private void forgetQueue()
         {
             lastPhase = "";
             readyCheckStart = null;
@@ -168,9 +180,9 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static ClientResult<LCU.Types.LolGameflowSessionV1> getGameflowSession()
+        private ClientResult<LCU.Types.LolGameflowSessionV1> getGameflowSession()
         {
-            var session = LeagueClients.Current.GetGameflowSession();
+            var session = league.GetGameflowSession();
             // Without a lobby or game there is no session
             bool isIdle = session.Status == HttpStatusCode.NotFound;
             setPhase(session.IsSuccess ? session.Value.Phase : isIdle ? "None" : "");
@@ -182,9 +194,9 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>Remembers the two roles that the player queues for. Modes without roles don't change them.</summary>
-        private static void loadQueuedRoles()
+        private void loadQueuedRoles()
         {
-            var member = LeagueClients.Current.GetLobby().Value?.LocalMember;
+            var member = league.GetLobby().Value?.LocalMember;
             Role? primary = RolePicks.ParseQueuedRole(member?.FirstPositionPreference);
             // With Fill, League doesn't ask for a second role
             Role? secondary = primary == Role.Any ? Role.Any : RolePicks.ParseQueuedRole(member?.SecondPositionPreference);
@@ -194,19 +206,44 @@ namespace LeagueAutoAccept
             }
         }
 
-        internal static void setPhase(string phase)
+        /// <summary>From now on the app acts in League, unless it is paused.</summary>
+        public void ClientOpened()
         {
-            phase ??= "";
-            if (phase != currentPhase)
+            lock (phaseLock)
             {
-                currentPhase = phase;
-                // Empty when League is closed or doesn't answer
-                Log.Info("Phase={0}", phase == "" ? "Unknown" : phase);
-                PhaseChanged?.Invoke();
+                phase ??= "";
             }
         }
 
-        private static void handleMatchmakingCancel()
+        public void ClientClosed() => changePhase(null);
+
+        internal void setPhase(string newPhase) => changePhase(newPhase ?? "");
+
+        /// <param name="newPhase">Null if League closed.</param>
+        private void changePhase(string newPhase)
+        {
+            lock (phaseLock)
+            {
+                // A poll can end after League closed, and must not open it again
+                if (isClientOpen == false)
+                {
+                    return;
+                }
+
+                string shownBefore = currentPhase;
+                phase = newPhase;
+                if (currentPhase == shownBefore)
+                {
+                    return;
+                }
+            }
+
+            // Empty when League is closed or doesn't answer
+            Log.Info("Phase={0}", string.IsNullOrEmpty(newPhase) ? "Unknown" : newPhase);
+            PhaseChanged?.Invoke();
+        }
+
+        private void handleMatchmakingCancel()
         {
             if (SettingsStore.Current.CancelQueueAfterDodge.Value == false)
             {
@@ -214,18 +251,18 @@ namespace LeagueAutoAccept
             }
             if (lastChatRoom != "")
             {
-                LeagueClients.Current.StopQueue();
+                league.StopQueue();
                 lastChatRoom = "";
             }
         }
 
         /// <returns>How many milliseconds to wait before the next poll, shorter if the accept delay ends before that.</returns>
-        private static int handleMatchmakingAccept()
+        private int handleMatchmakingAccept()
         {
             const int longestWait = 1000;
             if (SettingsStore.Current.CancelQueueAfterDodge.Value && lastChatRoom != "")
             {
-                LeagueClients.Current.DeclineReadyCheck();
+                league.DeclineReadyCheck();
                 lastChatRoom = "";
                 return longestWait;
             }
@@ -238,11 +275,11 @@ namespace LeagueAutoAccept
             {
                 return (int)Math.Min(remaining, longestWait);
             }
-            LeagueClients.Current.AcceptReadyCheck();
+            league.AcceptReadyCheck();
             return longestWait;
         }
 
-        private static void handleQueueRestart(string phase)
+        private void handleQueueRestart(string phase)
         {
             if (phase == "Matchmaking" && phase != lastPhase)
             {
@@ -253,8 +290,8 @@ namespace LeagueAutoAccept
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                 if ((currentTime - SettingsStore.Current.MaxQueueTimeSeconds.Value * 1000L) >= queueStartTime)
                 {
-                    LeagueClients.Current.StopQueue();
-                    LeagueClients.Current.StartQueue();
+                    league.StopQueue();
+                    league.StartQueue();
                     queueStartTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                 }
             }
@@ -263,7 +300,7 @@ namespace LeagueAutoAccept
 
 
         /// <summary>Logs what is done in this champ select, but only when that changed since the last poll.</summary>
-        private static void logProgress()
+        private void logProgress()
         {
             string progress = $"champState={champState} banState={banState} runeState={runeState} spellState={spellState} sentChatMessages={sentChatMessages}";
             if (progress != lastLoggedProgress)
@@ -274,10 +311,10 @@ namespace LeagueAutoAccept
         }
 
         /// <returns>Whether everything was done already.</returns>
-        internal static bool handleChampSelect(string gameMode)
+        internal bool handleChampSelect(string gameMode)
         {
             // Get data for the current ongoing champ select
-            var currentChampSelect = LeagueClients.Current.GetChampSelectSession();
+            var currentChampSelect = league.GetChampSelectSession();
 
             if (currentChampSelect.IsSuccess)
             {
@@ -353,7 +390,7 @@ namespace LeagueAutoAccept
 
                     if (isArena)
                     {
-                        var arenaCrowdFavorites = LeagueClients.Current.GetArenaCrowdFavourites();
+                        var arenaCrowdFavorites = league.GetArenaCrowdFavourites();
                         if (arenaCrowdFavorites.IsSuccess)
                         {
                             var arenaCrowdFavoritesData = arenaCrowdFavorites.Value;
@@ -386,20 +423,20 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>Whether no champion is chosen for the role. Arena has more to choose from than the picks of the role.</summary>
-        private static bool isPickLeftToPlayer()
+        private bool isPickLeftToPlayer()
         {
             return isArena == false
                 && RolePicks.For(SettingsStore.Current, currentRole ?? Role.Any).Any(pick => pick.Champion.IsSelected) == false;
         }
 
         /// <summary>Whether no ban is chosen for the role.</summary>
-        private static bool isBanLeftToPlayer()
+        private bool isBanLeftToPlayer()
         {
             return RolePicks.BansFor(SettingsStore.Current, currentRole ?? Role.Any).Any(ban => ban.IsSelected) == false;
         }
 
         /// <summary>Starts over with the picks and bans of another role, except for what is locked in already.</summary>
-        private static void handleRoleChange(Role role)
+        private void handleRoleChange(Role role)
         {
             Log.Info("Role={0}", role);
             currentRole = role;
@@ -437,7 +474,7 @@ namespace LeagueAutoAccept
         /// Lets this poll set the runes and spells once a champion is locked in, and again if the champion or the role
         /// is swapped after that. Modes without picking don't wait for a champion.
         /// </summary>
-        private static void handleLockedChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId, Role role)
+        private void handleLockedChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId, Role role)
         {
             bool hasPicking = hasActions(currentChampSelect);
             bool isWaiting = hasPicking && (champState != ChampState.Picked || championId == 0);
@@ -469,7 +506,7 @@ namespace LeagueAutoAccept
             return pick;
         }
 
-        private static void handleSpells(Role role, string gameMode, LCU.Types.MyTeam player)
+        private void handleSpells(Role role, string gameMode, LCU.Types.MyTeam player)
         {
             if (spellState != SpellState.NotSet)
             {
@@ -507,7 +544,7 @@ namespace LeagueAutoAccept
 
             // Together, because League doesn't allow the same spell twice, not even between two requests
             Log.Info("handleSpells: spell1={0} spell2={1}", spell1, spell2);
-            if (LeagueClients.Current.SelectSpells(spell1 > 0 ? (ulong)spell1 : null, spell2 > 0 ? (ulong)spell2 : null))
+            if (league.SelectSpells(spell1 > 0 ? (ulong)spell1 : null, spell2 > 0 ? (ulong)spell2 : null))
             {
                 spellState = SpellState.Done;
             }
@@ -526,9 +563,9 @@ namespace LeagueAutoAccept
             return id == 0 ? normalId : id;
         }
 
-        private static void handleChampSelectChat(string chatId)
+        private void handleChampSelectChat(string chatId)
         {
-            if (string.IsNullOrEmpty(chatId) == false && LeagueClients.Current.HasChatRoom(chatId))
+            if (string.IsNullOrEmpty(chatId) == false && league.HasChatRoom(chatId))
             {
                 if (!LeagueData.loadPlayerChatId())
                 {
@@ -546,7 +583,7 @@ namespace LeagueAutoAccept
 
         }
 
-        private static void handleChampSelectChatSendMsg(string chatId)
+        private void handleChampSelectChatSendMsg(string chatId)
         {
             foreach (var message in SettingsStore.Current.ChatMessages)
             {
@@ -566,7 +603,7 @@ namespace LeagueAutoAccept
                         timestamp = timestamp,
                         body = message
                     };
-                    isSent = LeagueClients.Current.SendChatMessage(chatId, json);
+                    isSent = league.SendChatMessage(chatId, json);
 
                     if (isSent)
                     {
@@ -583,7 +620,7 @@ namespace LeagueAutoAccept
 
         }
 
-        internal static void handleChampSelectActions(LCU.Types.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks, IReadOnlyList<Choice> bans)
+        internal void handleChampSelectActions(LCU.Types.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks, IReadOnlyList<Choice> bans)
         {
             // This logic skips modes that aren't draft
             if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0) return;
@@ -609,7 +646,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static bool ShouldHoverChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect)
+        private bool ShouldHoverChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect)
         {
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
@@ -620,7 +657,7 @@ namespace LeagueAutoAccept
                    || champSelectPhase != "PLANNING";
         }
 
-        private static bool isInCrowdFavoriteChamps(string champId) =>
+        private bool isInCrowdFavoriteChamps(string champId) =>
             champId == crowdFavorite1ChampId ||
             champId == crowdFavorite2ChampId ||
             champId == crowdFavorite3ChampId ||
@@ -658,7 +695,7 @@ namespace LeagueAutoAccept
                         && (int?)act["actorCellId"] != currentChampSelect.LocalPlayerCellId));
         }
 
-        private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
+        private void handlePickAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
         {
             if (isPickLeftToPlayer())
             {
@@ -761,7 +798,7 @@ namespace LeagueAutoAccept
                 || (isTeammateOnChampion(currentChampSelect, ban.Id) == false && isChampionTaken(currentChampSelect, champId) == false);
         }
 
-        private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        private void handleBanAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
             // make sure it's my turn to ban and that it is not the planning phase anymore
             if (banState == BanState.Picked || isBanLeftToPlayer() || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
@@ -807,9 +844,9 @@ namespace LeagueAutoAccept
             checkLockDelay(actId, championId, currentChampSelect, "ban");
         }
 
-        private static void hoverChampion(int actId, int currentChampId, string actType)
+        private void hoverChampion(int actId, int currentChampId, string actType)
         {
-            if (LeagueClients.Current.HoverChampion(actId, currentChampId))
+            if (league.HoverChampion(actId, currentChampId))
             {
                 if (actType == "pick")
                 {
@@ -822,7 +859,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handleRunes()
+        private void handleRunes()
         {
             if (runeState != RuneState.NotSet)
             {
@@ -833,13 +870,13 @@ namespace LeagueAutoAccept
             if (RecommendedRunes.IsRecommended(loadout.Runes))
             {
                 Log.Info("handleRunes: recommended={0}", loadout.Runes.Name);
-                isSet = RecommendedRunes.Apply(loadout);
+                isSet = RecommendedRunes.Apply(league, loadout);
             }
             else
             {
                 int runesId = ParseId(loadout.Runes.Id);
                 Log.Info("handleRunes: runesId={0}", runesId);
-                isSet = runesId <= 0 || LeagueClients.Current.SelectRunePage(runesId);
+                isSet = runesId <= 0 || league.SelectRunePage(runesId);
             }
 
             runeAttempts++;
@@ -849,10 +886,10 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void lockChampion(int actId, int championId, string actType)
+        private void lockChampion(int actId, int championId, string actType)
         {
             Log.Info("lockChampion: championId={0} actType={1}", championId, actType);
-            if (LeagueClients.Current.LockChampion(actId, championId))
+            if (league.LockChampion(actId, championId))
             {
                 if (actType == "pick")
                 {
@@ -865,7 +902,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void checkLockDelay(int actId, int championId, LCU.Types.LolChampSelectSessionV1 currentChampSelect, string actType)
+        private void checkLockDelay(int actId, int championId, LCU.Types.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
             IntSetting startDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayStartSeconds : SettingsStore.Current.BanLockDelayStartSeconds;
             if (startDelay.Is("instant"))
@@ -894,7 +931,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handlePickOrderSwap()
+        private void handlePickOrderSwap()
         {
             // Return if we already locked in, if the player picks, or if the setting is off
             if (SettingsStore.Current.AutoPickOrderTrade.Value == false || champState == ChampState.Picked || isPickLeftToPlayer())
@@ -903,7 +940,7 @@ namespace LeagueAutoAccept
             }
 
             // Get ongoing swap data
-            var swapResp = LeagueClients.Current.GetOngoingSwap();
+            var swapResp = league.GetOngoingSwap();
             if (swapResp.IsSuccess)
             {
                 var swap = swapResp.Value;
@@ -921,8 +958,8 @@ namespace LeagueAutoAccept
                 }
 
                 // Swap pick order
-                LeagueClients.Current.AcceptSwap(swapId.Value);
-                LeagueClients.Current.ClearSwap(swapId.Value);
+                league.AcceptSwap(swapId.Value);
+                league.ClearSwap(swapId.Value);
             }
         }
 

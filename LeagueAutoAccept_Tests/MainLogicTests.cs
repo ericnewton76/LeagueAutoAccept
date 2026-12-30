@@ -23,12 +23,13 @@ namespace LeagueAutoAccept_Tests
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly FakeLeagueClient league = new();
         private readonly AppSettings settings = SettingsStore.Current;
+        private readonly MainLogic mainLogic;
 
         public MainLogicTests()
         {
             LeagueClients.Current = league;
-            MainLogic.sleep = _ => { };
-            MainLogic.isClientOpen = true;
+            mainLogic = league.CreateLogic();
+            mainLogic.ClientOpened();
             LeagueData.clear();
             ResetSettings();
 
@@ -38,17 +39,11 @@ namespace LeagueAutoAccept_Tests
             settings.PickHoverDelaySeconds.Choose("instant");
             // Used without an assigned role
             settings.PrimaryRole = Role.Top;
-            Forget();
         }
 
         public void Dispose()
         {
-            Forget();
             LeagueClients.Current = originalClient;
-            MainLogic.sleep = Thread.Sleep;
-            MainLogic.isPaused = false;
-            MainLogic.isClientOpen = false;
-            MainLogic.setPhase("");
             LeagueData.clear();
             ResetSettings();
         }
@@ -62,21 +57,11 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        // Any phase other than champ select and the queue makes the app forget the last champ select
-        private void Forget()
-        {
-            string phase = league.Phase;
-            league.Phase = "None";
-            Poll();
-            league.Phase = phase;
-            league.Actions.Clear();
-        }
-
-        private static void Poll(int times = 1)
+        private void Poll(int times = 1)
         {
             for (int i = 0; i < times; i++)
             {
-                MainLogic.poll();
+                mainLogic.poll();
             }
         }
 
@@ -87,7 +72,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenRolesAreSelectedInTheLobby_ThenTheyAreRemembered(bool isPaused)
         {
-            MainLogic.isPaused = isPaused;
+            mainLogic.isPaused = isPaused;
             league.Phase = "Lobby";
             league.PrimaryRole = "UTILITY";
             league.SecondaryRole = "UNSELECTED";
@@ -115,7 +100,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(true, new string[0])]
         public void WhenAGameIsFound_ThenItIsOnlyAcceptedWhileNotPaused(bool isPaused, string[] expected)
         {
-            MainLogic.isPaused = isPaused;
+            mainLogic.isPaused = isPaused;
             league.Phase = "ReadyCheck";
             Poll();
             Assert.Equal(expected, league.Actions);
@@ -127,7 +112,7 @@ namespace LeagueAutoAccept_Tests
             settings.AcceptDelaySeconds.Value = AppSettings.MaxAcceptDelaySeconds;
             league.Phase = "ReadyCheck";
             Poll();
-            Assert.Equal(1000, MainLogic.poll());
+            Assert.Equal(1000, mainLogic.poll());
             Assert.Empty(league.Actions);
 
             settings.AcceptDelaySeconds.Value = 0;
@@ -142,7 +127,7 @@ namespace LeagueAutoAccept_Tests
             league.Phase = "ReadyCheck";
             Poll();
             Thread.Sleep(100);
-            Assert.InRange(MainLogic.poll(), 1, 950);
+            Assert.InRange(mainLogic.poll(), 1, 950);
             Assert.Empty(league.Actions);
         }
 
@@ -183,13 +168,13 @@ namespace LeagueAutoAccept_Tests
         {
             settings.CancelQueueAfterDodge.Value = true;
             Poll();
-            MainLogic.isPaused = true;
+            mainLogic.isPaused = true;
             Poll();
             league.Phase = "Matchmaking";
             Poll();
             league.Actions.Clear();
 
-            MainLogic.isPaused = false;
+            mainLogic.isPaused = false;
             Poll();
             Assert.Empty(league.Actions);
             league.Phase = "ReadyCheck";
@@ -204,9 +189,9 @@ namespace LeagueAutoAccept_Tests
             settings.MaxQueueTimeSeconds.Value = 0;
             league.Phase = "Matchmaking";
             Poll();
-            MainLogic.isPaused = true;
+            mainLogic.isPaused = true;
             Poll();
-            MainLogic.isPaused = false;
+            mainLogic.isPaused = false;
             Poll();
             Assert.Empty(league.Actions);
             Poll();
@@ -223,12 +208,12 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("chat me hi", league.Actions);
             league.Actions.Clear();
 
-            MainLogic.isPaused = true;
+            mainLogic.isPaused = true;
             league.IsPickTurn = true;
             Poll(2);
             Assert.Empty(league.Actions);
 
-            MainLogic.isPaused = false;
+            mainLogic.isPaused = false;
             Poll(2);
             Assert.Equal(new[] { "lock 7 233" }, league.Actions);
         }
@@ -554,14 +539,34 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenThePhaseChanges_ThenItIsKnownWhetherOrNotTheAppIsPaused(bool isPaused)
         {
-            MainLogic.isPaused = isPaused;
+            mainLogic.isPaused = isPaused;
             league.Phase = "Matchmaking";
             Poll();
-            Assert.Equal("Matchmaking", MainLogic.currentPhase);
+            Assert.Equal("Matchmaking", mainLogic.currentPhase);
 
             league.IsClosed = true; // answers 404, as League does without a lobby
             Poll();
-            Assert.Equal("None", MainLogic.currentPhase);
+            Assert.Equal("None", mainLogic.currentPhase);
+        }
+
+        [Fact]
+        public void WhenLeagueClosesDuringAPoll_ThenItStaysClosed()
+        {
+            league.Phase = "Lobby";
+            Poll();
+            league.Phase = "ReadyCheck";
+            league.DuringQuery = mainLogic.ClientClosed;
+            Poll();
+            Assert.Equal((false, ""), (mainLogic.isClientOpen, mainLogic.currentPhase));
+
+            league.Actions.Clear();
+            Poll();
+            Assert.Empty(league.Actions);
+
+            league.DuringQuery = null;
+            mainLogic.ClientOpened();
+            Poll();
+            Assert.Equal("ReadyCheck", mainLogic.currentPhase);
         }
 
         [Fact]

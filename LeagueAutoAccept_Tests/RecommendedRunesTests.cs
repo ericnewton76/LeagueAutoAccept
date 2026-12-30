@@ -22,6 +22,7 @@ namespace LeagueAutoAccept_Tests
         private readonly ILeagueClient originalClient = LeagueClients.Current;
         private readonly AppSettings settings = SettingsStore.Current;
         private readonly ChampionPick pick;
+        private readonly MainLogic mainLogic;
         private readonly FakeLeagueClient league = new()
         {
             Position = "jungle",
@@ -36,7 +37,7 @@ namespace LeagueAutoAccept_Tests
             Strings.CurrentLanguage = "en";
             Reset();
             LeagueClients.Current = league;
-            MainLogic.sleep = _ => { };
+            mainLogic = league.CreateLogic();
             settings.PickHoverDelaySeconds.Choose("instant");
             pick = settings.JunglePicks[0];
             pick.Champion.Set("Mordekaiser", Mordekaiser);
@@ -53,7 +54,6 @@ namespace LeagueAutoAccept_Tests
         public void Dispose()
         {
             LeagueClients.Current = originalClient;
-            MainLogic.sleep = Thread.Sleep;
             Reset();
         }
 
@@ -78,11 +78,11 @@ namespace LeagueAutoAccept_Tests
             pick.Runes.Set(runes.name, runes.id);
         }
 
-        private static void Poll(int times = 2)
+        private void Poll(int times = 2)
         {
             for (int i = 0; i < times; i++)
             {
-                MainLogic.handleChampSelect("CLASSIC");
+                mainLogic.handleChampSelect("CLASSIC");
             }
         }
 

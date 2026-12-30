@@ -55,11 +55,16 @@ namespace LeagueAutoAccept
             using var interrupted = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => SettingsStore.savePending());
 
             var console = new SynchronizedAnsiConsole(AnsiConsole.Create(new AnsiConsoleSettings { Out = new WindowOutput() }));
-            var screens = new RootScreens();
+            var transport = new LcuTransport();
+            LeagueClients.Current = new LeagueClient(transport);
+            var leagueChanged = new PollSignal();
+            var mainLogic = new MainLogic(LeagueClients.Current, leagueChanged);
+
+            var screens = new RootScreens(mainLogic);
             var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
             var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen),
-                () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused)));
-            MainLogic.PhaseChanged += ui.Redraw;
+                () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(mainLogic.currentPhase, mainLogic.isPaused)));
+            mainLogic.PhaseChanged += ui.Redraw;
             SettingsStore.RolesChanged += ui.Redraw;
             Thread uiThread = ui.Start();
 
@@ -71,13 +76,11 @@ namespace LeagueAutoAccept
 
             Updater.initialize(ui);
 
-            var transport = new LcuTransport();
-            LeagueClients.Current = new LeagueClient(transport);
-            var lifecycle = new ClientLifecycle(transport, new LcuEventListener(MainLogic.leagueChanged.Set), ui);
+            var lifecycle = new ClientLifecycle(transport, new LcuEventListener(leagueChanged.Set), mainLogic, ui);
             var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.Closed);
 
             // Start a bunch of task
-            new Task(MainLogic.acceptQueue).Start();
+            new Task(mainLogic.acceptQueue).Start();
             new Task(watcher.Run).Start();
 
             // The app runs until the user exits

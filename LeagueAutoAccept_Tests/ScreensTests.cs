@@ -16,7 +16,8 @@ namespace LeagueAutoAccept_Tests
     public sealed class ScreensTests : IDisposable
     {
         private readonly GridConsole grid = new(120, 30);
-        private readonly RootScreens screens = new();
+        private readonly MainLogic mainLogic = new FakeLeagueClient().CreateLogic();
+        private readonly RootScreens screens;
         private readonly ScreenHost host;
         private readonly UiThread ui;
 
@@ -25,6 +26,8 @@ namespace LeagueAutoAccept_Tests
             Strings.LoadLanguages();
             Strings.CurrentLanguage = "en";
             ResetSettings();
+            mainLogic.ClientOpened();
+            screens = new RootScreens(mainLogic);
             host = new ScreenHost(screens.Initializing, () => new Size(120, 30));
             ui = new UiThread(new SynchronizedAnsiConsole(grid), host, isOpen => screens.ClientChanged(host, isOpen));
             ui.ProcessQueue(0);
@@ -32,10 +35,7 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            MainLogic.PhaseChanged -= ui.Redraw;
             SettingsStore.RolesChanged -= ui.Redraw;
-            MainLogic.setPhase("");
-            MainLogic.isPaused = false;
             ResetSettings();
         }
 
@@ -45,8 +45,8 @@ namespace LeagueAutoAccept_Tests
         public void WhenThePhaseChanges_ThenItIsRedrawnBelowTheAutomation(string phase, string expected)
         {
             ClientChanges(true);
-            MainLogic.PhaseChanged += ui.Redraw;
-            MainLogic.setPhase(phase);
+            mainLogic.PhaseChanged += ui.Redraw;
+            mainLogic.setPhase(phase);
             ui.ProcessQueue(0);
 
             int row = Array.FindIndex(grid.Lines, line => line.Contains("Automation (Space)"));
@@ -62,15 +62,14 @@ namespace LeagueAutoAccept_Tests
         public void WhenThePhaseChangesOrSpaceIsPressed_ThenTheWindowTitleShowsIt(string phase, bool pressesSpace, string expected)
         {
             string title = null;
-            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.WindowTitle(MainLogic.currentPhase, MainLogic.isPaused));
+            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.WindowTitle(mainLogic.currentPhase, mainLogic.isPaused));
             titled.ProcessQueue(0);
-            MainLogic.PhaseChanged += titled.Redraw;
-            MainLogic.setPhase(phase);
-            MainLogic.PhaseChanged -= titled.Redraw;
+            mainLogic.PhaseChanged += titled.Redraw;
+            mainLogic.setPhase(phase);
             titled.ProcessQueue(0);
             if (pressesSpace)
             {
-                titled.Post(() => new MainScreen().HandleKey(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), host));
+                titled.Post(() => new MainScreen(mainLogic).HandleKey(new ConsoleKeyInfo(' ', ConsoleKey.Spacebar, false, false, false), host));
                 titled.ProcessQueue(0);
             }
             Assert.Equal(expected, title);
@@ -87,12 +86,12 @@ namespace LeagueAutoAccept_Tests
             string selected = SelectedRow;
 
             Press(ConsoleKey.Spacebar, character: ' ');
-            Assert.True(MainLogic.isPaused);
+            Assert.True(mainLogic.isPaused);
             Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Paused"));
             Assert.Equal(selected, SelectedRow);
 
             Press(ConsoleKey.Spacebar, character: ' ');
-            Assert.False(MainLogic.isPaused);
+            Assert.False(mainLogic.isPaused);
             Assert.Contains(grid.Lines, line => line.Contains("Automation (Space) .") && line.EndsWith(" Enabled"));
         }
 
@@ -102,7 +101,7 @@ namespace LeagueAutoAccept_Tests
             SettingsStore.saveSettings = true;
             ClientChanges(true);
             Press(ConsoleKey.Spacebar, character: ' ');
-            Assert.True(MainLogic.isPaused);
+            Assert.True(mainLogic.isPaused);
             Assert.False(File.Exists(TestSettingsFile.Path));
         }
 

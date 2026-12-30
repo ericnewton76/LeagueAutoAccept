@@ -48,7 +48,7 @@ namespace LeagueAutoAccept.LCU
 
         /// <summary>Puts the chosen page in the one of the app, and selects that.</summary>
         /// <returns>Whether it is selected.</returns>
-        public static bool Apply(ChampionPick pick)
+        public static bool Apply(ILeagueClient league, ChampionPick pick)
         {
             // recommended:JUNGLE:2026-03-16.000918
             string[] id = pick.Runes.Id.Split(':');
@@ -57,7 +57,7 @@ namespace LeagueAutoAccept.LCU
                 return false;
             }
 
-            var response = LeagueClients.Current.GetRecommendedRunePages(championId, id[1]);
+            var response = league.GetRecommendedRunePages(championId, id[1]);
             if (response.IsSuccess == false || response.Value.Length == 0)
             {
                 return false;
@@ -71,15 +71,14 @@ namespace LeagueAutoAccept.LCU
                     ?? response.Value[0];
                 Log.Info("The recommended runes {0} are gone, using {1}.", pick.Runes.Name, NameOf(page));
             }
-            return Select(new RunePageContent(PageName, page.PrimaryPerkStyleId, page.SecondaryPerkStyleId, page.Perks.Select(perk => perk.Id).ToList()));
+            return Select(league, new RunePageContent(PageName, page.PrimaryPerkStyleId, page.SecondaryPerkStyleId, page.Perks.Select(perk => perk.Id).ToList()));
         }
 
         /// <summary>Whether it is the page of the app, instead of one that the user made.</summary>
         public static bool IsOwnPage(LolPerksPagesV1 page) => page.Name == PageName && page.IsEditable && page.IsTemporary == false;
 
-        private static bool Select(RunePageContent content)
+        private static bool Select(ILeagueClient league, RunePageContent content)
         {
-            ILeagueClient league = LeagueClients.Current;
             var pages = league.GetRunePages();
             if (pages.IsSuccess == false)
             {

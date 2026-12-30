@@ -86,7 +86,6 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "hello team" }, SettingsStore.Current.ChatMessages);
             Assert.True(SettingsStore.chatMessagesEnabled);
             Assert.Equal("hello team", PointedAt);
-            Assert.False(MainLogic.isPaused);
         }
 
         [Fact]
