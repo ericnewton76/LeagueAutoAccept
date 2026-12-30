@@ -43,6 +43,8 @@ namespace LeagueAutoAccept_Tests
             LeagueClients.Current = originalClient;
             MainLogic.sleep = Thread.Sleep;
             MainLogic.isAutoAcceptOn = false;
+            MainLogic.isClientOpen = false;
+            MainLogic.setPhase("");
             Data.clear();
             ResetSettings();
         }
@@ -75,6 +77,34 @@ namespace LeagueAutoAccept_Tests
         }
 
         private static Choice Chosen(int id) => new() { Name = "Name" + id, Id = id.ToString() };
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenRolesAreSelectedInTheLobby_ThenTheyAreRemembered(bool isOn)
+        {
+            MainLogic.isAutoAcceptOn = isOn;
+            MainLogic.isClientOpen = true;
+            league.Phase = "Lobby";
+            league.PrimaryRole = "UTILITY";
+            league.SecondaryRole = "UNSELECTED";
+            Poll();
+            Assert.Null(settings.PrimaryRole);
+
+            league.SecondaryRole = "TOP";
+            Poll();
+            Assert.Equal((Role.Support, Role.Top), (settings.PrimaryRole, settings.SecondaryRole));
+
+            // A mode without roles
+            league.PrimaryRole = "UNSELECTED";
+            league.SecondaryRole = "UNSELECTED";
+            Poll();
+            Assert.Equal((Role.Support, Role.Top), (settings.PrimaryRole, settings.SecondaryRole));
+
+            league.PrimaryRole = "FILL";
+            Poll();
+            Assert.Equal((Role.Any, Role.Any), (settings.PrimaryRole, settings.SecondaryRole));
+        }
 
         [Theory]
         [InlineData(true, new[] { "accept" })]
@@ -122,8 +152,8 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenItIsNotMyTurn_ThenTheChampionIsOnlyHoveredWithItsRunes()
         {
-            settings.PrimaryChampion = Chosen(Briar);
-            settings.PrimaryRunes = Chosen(42);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
+            settings.AnyRolePicks[0].Runes = Chosen(42);
             Poll(3);
             Assert.Equal(new[] { "hover 7 233", "runes 42" }, league.Actions);
         }
@@ -131,7 +161,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenItIsMyTurn_ThenTheChampionIsLockedInOnce()
         {
-            settings.PrimaryChampion = Chosen(Briar);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
             settings.InstaLock = true;
             league.IsPickTurn = true;
             Poll(3);
@@ -143,7 +173,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(900, true)]
         public void WhenInstalockIsOff_ThenTheChampionIsLockedInAtTheEndOfTheTurn(int timeLeft, bool expected)
         {
-            settings.PrimaryChampion = Chosen(Briar);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
             league.IsPickTurn = true;
             league.TimeLeft = timeLeft;
             Poll();
@@ -153,9 +183,9 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheChampionIsBannedAfterItWasHovered_ThenTheBackupIsUsedWithItsRunes()
         {
-            settings.PrimaryChampion = Chosen(Briar);
-            settings.PrimaryBackupChampion = Chosen(Viego);
-            settings.PrimaryBackupRunes = Chosen(43);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
+            settings.AnyRolePicks[1].Champion = Chosen(Viego);
+            settings.AnyRolePicks[1].Runes = Chosen(43);
             Poll();
             league.OtherBans.Add(Briar);
             league.PickedChampion = 0;
@@ -166,12 +196,12 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData("jungle", Briar)]
         [InlineData("middle", Ahri)]
-        [InlineData("utility", Briar)] // autofilled
-        public void WhenARoleIsAssigned_ThenTheChampionOfThatPreferenceIsUsed(string position, int expected)
+        [InlineData("utility", Lux)] // autofilled, with nothing chosen for the role
+        public void WhenARoleIsAssigned_ThenTheChampionOfThatRoleIsUsed(string position, int expected)
         {
-            settings.PrimaryChampion = Chosen(Briar);
-            settings.SecondaryChampion = Chosen(Ahri);
-            (league.FirstPreference, league.SecondPreference) = ("JUNGLE", "MIDDLE");
+            settings.JunglePicks[0].Champion = Chosen(Briar);
+            settings.MiddlePicks[0].Champion = Chosen(Ahri);
+            settings.AnyRolePicks[0].Champion = Chosen(Lux);
             league.Position = position;
             Poll();
             Assert.Equal(expected, league.PickedChampion);
@@ -180,12 +210,17 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenLeagueRefusesARequest_ThenItIsTriedAgain()
         {
-            settings.PrimaryChampion = Chosen(Briar);
-            settings.PrimaryRunes = Chosen(42);
-            settings.Spell1 = Chosen(4);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
+            settings.AnyRolePicks[0].Runes = Chosen(42);
+            settings.AnyRolePicks[0].Spell1 = Chosen(4);
             league.Refused.UnionWith(new[] { "hover", "spells" });
             Poll(2);
-            Assert.Equal(new[] { "hover 7 233", "spells 4 ", "hover 7 233", "spells 4 " }, league.Actions);
+            Assert.Equal(new[] { "hover 7 233", "hover 7 233" }, league.Actions);
+
+            league.Actions.Clear();
+            league.Refused.Remove("hover");
+            Poll(2);
+            Assert.Equal(new[] { "hover 7 233", "runes 42", "spells 4 ", "spells 4 " }, league.Actions);
 
             league.Refused.Clear();
             Poll(2);
@@ -197,8 +232,8 @@ namespace LeagueAutoAccept_Tests
         [InlineData(Lux, Ahri)]
         public void WhenItIsMyTurnToBan_ThenAChampionThatATeammateWantsIsNotBanned(int teammate, int expected)
         {
-            settings.Ban = Chosen(Lux);
-            settings.BackupBan = Chosen(Ahri);
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.AnyRoleBans[1] = Chosen(Ahri);
             league.TeammateChampion = teammate;
             league.IsBanTurn = true;
             Poll();
@@ -207,10 +242,78 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal((expected, true), (league.BannedChampion, league.IsBanLocked));
         }
 
+        [Theory]
+        [InlineData(true, 20000)]
+        [InlineData(false, 900)]
+        public void WhenTheBanIsHoveredAndLockedInTheSamePoll_ThenTheChosenChampionIsLocked(bool instaBan, int timeLeft)
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = instaBan;
+            league.IsBanTurn = true;
+            league.TimeLeft = timeLeft;
+            Poll(2);
+            Assert.Equal(new[] { "hover 6 99", "lock 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheBanCannotBeHoveredYet_ThenNothingIsLocked()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = true;
+            settings.BanHoverDelay = 60000;
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            settings.BanHoverDelay = -1;
+            league.Refused.Add("hover");
+            Poll();
+            Assert.Equal(new[] { "hover 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheHoveredBanIsCleared_ThenItIsHoveredAgain()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            league.IsBanTurn = true;
+            Poll();
+            league.BannedChampion = 0;
+            Poll();
+            Assert.Equal(new[] { "hover 6 99", "hover 6 99" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenATeammateWantsTheBanAndThereIsNoBackup_ThenTheBanIsLeftToThePlayer()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.InstaBan = true;
+            league.TeammateChampion = Lux;
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            league.BannedChampion = Ahri;
+            Poll();
+            Assert.Equal(new[] { "lock 6 103" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheBanIsACrowdFavouriteInArena_ThenTheBanIsSkippedOnPurpose()
+        {
+            settings.AnyRoleBans[0] = Chosen(Lux);
+            settings.BanCrowdFavourite = true;
+            settings.InstaBan = true;
+            league.QueueId = 1700;
+            league.CrowdFavourites = new[] { Lux };
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Equal(new[] { "hover 6 0", "lock 6 0" }, league.Actions.Where(action => action.Contains(" 6 ")));
+        }
+
         [Fact]
         public void WhenChampSelectIsStillInPlanning_ThenNothingIsBanned()
         {
-            settings.Ban = Chosen(Lux);
+            settings.AnyRoleBans[0] = Chosen(Lux);
             league.IsBanTurn = true;
             league.ChampSelectPhase = "PLANNING";
             Poll(2);
@@ -222,13 +325,13 @@ namespace LeagueAutoAccept_Tests
         [InlineData("ARAM", 4UL, 0UL)] // there is no Smite
         public void WhenSpellsAreChosen_ThenTheOnesOfTheGameModeAreSet(string gameMode, ulong spell1, ulong spell2)
         {
-            settings.Spell1 = Chosen(4);
-            settings.Spell2 = Chosen(11);
+            settings.AnyRolePicks[0].Spell1 = Chosen(4);
+            settings.AnyRolePicks[0].Spell2 = Chosen(11);
             league.GameMode = gameMode;
             league.HasActions = gameMode != "ARAM";
             Poll(3);
             Assert.Equal((spell1, spell2), (league.Spell1, league.Spell2));
-            Assert.Equal(spell2 == 0 ? 1 : 2, league.Actions.Count);
+            Assert.Single(league.Actions);
         }
 
         [Fact]
@@ -259,7 +362,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false, false, new string[0])]
         public void WhenAPickOrderSwapIsOffered_ThenItIsOnlyAcceptedIfTheSettingIsOn(bool isOn, bool isMine, string[] expected)
         {
-            settings.PrimaryChampion = Chosen(Briar);
+            settings.AnyRolePicks[0].Champion = Chosen(Briar);
             league.Refused.Add("hover");
             settings.AutoPickOrderTrade = isOn;
             league.Swap = new LolChampSelectOngoingSwapV1(3, isMine);
@@ -281,6 +384,22 @@ namespace LeagueAutoAccept_Tests
             league.IsPickTurn = true;
             Poll(2);
             Assert.Equal((expected, true), (league.PickedChampion, league.IsPickLocked));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenThePhaseChanges_ThenItIsKnownWhetherOrNotAutoAcceptIsOn(bool isOn)
+        {
+            MainLogic.isClientOpen = true;
+            MainLogic.isAutoAcceptOn = isOn;
+            league.Phase = "Matchmaking";
+            Poll();
+            Assert.Equal("Matchmaking", MainLogic.currentPhase);
+
+            league.IsClosed = true; // answers 404, as League does without a lobby
+            Poll();
+            Assert.Equal("None", MainLogic.currentPhase);
         }
 
         [Fact]

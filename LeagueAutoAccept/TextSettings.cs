@@ -12,20 +12,31 @@ namespace LeagueAutoAccept
 
         private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
 
+        private static readonly Dictionary<string, Action<OldPicks, string>> PickSetters = CreatePickSetters();
+
         public static SettingsData Parse(string text)
         {
             var data = new SettingsData();
+            var oldPicks = new OldPicks();
             foreach (var (key, value) in Split(text))
             {
                 try
                 {
-                    Setters[key](data, value);
+                    if (PickSetters.TryGetValue(key, out var setPick))
+                    {
+                        setPick(oldPicks, value);
+                    }
+                    else
+                    {
+                        Setters[key](data, value);
+                    }
                 }
                 catch (Exception ex) when (ex is FormatException || ex is OverflowException)
                 {
                     Log.Warn(ex, "Failed to import the setting {0}, using its default.", key);
                 }
             }
+            oldPicks.CopyTo(data);
             return data;
         }
 
@@ -36,7 +47,7 @@ namespace LeagueAutoAccept
             foreach (string part in text.Split(','))
             {
                 int colon = part.IndexOf(':');
-                if (colon >= 0 && Setters.ContainsKey(part.Substring(0, colon)))
+                if (colon >= 0 && IsKey(part.Substring(0, colon)))
                 {
                     settings.Add((part.Substring(0, colon), part.Substring(colon + 1)));
                 }
@@ -47,6 +58,8 @@ namespace LeagueAutoAccept
             }
             return settings;
         }
+
+        private static bool IsKey(string text) => Setters.ContainsKey(text) || PickSetters.ContainsKey(text);
 
         private static Dictionary<string, Action<SettingsData, string>> CreateSetters()
         {
@@ -76,30 +89,36 @@ namespace LeagueAutoAccept
                 ["language"] = (data, value) => data.Language = value
             };
 
-            AddChoice("champ", data => data.PrimaryChampion);
-            AddChoice("champRune", data => data.PrimaryRunes);
-            AddChoice("champBackup", data => data.PrimaryBackupChampion);
-            AddChoice("champBackupRune", data => data.PrimaryBackupRunes);
-            AddChoice("secondaryChamp", data => data.SecondaryChampion);
-            AddChoice("secondaryChampRune", data => data.SecondaryRunes);
-            AddChoice("secondaryBackupChamp", data => data.SecondaryBackupChampion);
-            AddChoice("secondaryBackupChampRune", data => data.SecondaryBackupRunes);
-            AddChoice("ban", data => data.Ban);
-            AddChoice("backupBan", data => data.BackupBan);
-            AddChoice("spell1", data => data.Spell1);
-            AddChoice("spell2", data => data.Spell2);
+            AddChoice(setters, "ban", data => data.AnyRoleBans[0]);
+            AddChoice(setters, "backupBan", data => data.AnyRoleBans[1]);
             for (int i = 0; i < SettingsData.CrowdFavouriteCount; i++)
             {
                 int index = i;
-                AddChoice($"arenaCrowdFavourite{i + 1}", data => data.CrowdFavourites[index], idKey: $"arenaCrowdFavourite{i + 1}ChampId");
+                AddChoice(setters, $"arenaCrowdFavourite{i + 1}", data => data.CrowdFavourites[index], idKey: $"arenaCrowdFavourite{i + 1}ChampId");
             }
             return setters;
+        }
 
-            void AddChoice(string prefix, Func<SettingsData, Choice> choice, string idKey = null)
-            {
-                setters[prefix + "Name"] = (data, value) => choice(data).Name = value;
-                setters[idKey ?? prefix + "Id"] = (data, value) => choice(data).Id = value;
-            }
+        private static Dictionary<string, Action<OldPicks, string>> CreatePickSetters()
+        {
+            var setters = new Dictionary<string, Action<OldPicks, string>>();
+            AddChoice(setters, "champ", picks => picks.PrimaryChampion);
+            AddChoice(setters, "champRune", picks => picks.PrimaryRunes);
+            AddChoice(setters, "champBackup", picks => picks.PrimaryBackupChampion);
+            AddChoice(setters, "champBackupRune", picks => picks.PrimaryBackupRunes);
+            AddChoice(setters, "secondaryChamp", picks => picks.SecondaryChampion);
+            AddChoice(setters, "secondaryChampRune", picks => picks.SecondaryRunes);
+            AddChoice(setters, "secondaryBackupChamp", picks => picks.SecondaryBackupChampion);
+            AddChoice(setters, "secondaryBackupChampRune", picks => picks.SecondaryBackupRunes);
+            AddChoice(setters, "spell1", picks => picks.Spell1);
+            AddChoice(setters, "spell2", picks => picks.Spell2);
+            return setters;
+        }
+
+        private static void AddChoice<T>(Dictionary<string, Action<T, string>> setters, string prefix, Func<T, Choice> choice, string idKey = null)
+        {
+            setters[prefix + "Name"] = (data, value) => choice(data).Name = value;
+            setters[idKey ?? prefix + "Id"] = (data, value) => choice(data).Id = value;
         }
     }
 }

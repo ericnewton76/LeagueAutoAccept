@@ -25,7 +25,7 @@ All findings come from reading the code. Nothing was built or run during the ana
 ## Open questions
 
 1. ~~Is an in-house renderer the preferred direction, or should a TUI library be used instead?~~ Resolved: our own screens and renderer on top of the Spectre.Console package. Its prompts and live display are not used, because they are not thread safe; `SynchronizedAnsiConsole` is a thread-safe `IAnsiConsole`, and one UI thread does all drawing and key handling.
-2. What does the League client do with a lock request for champion id 0? This decides whether the suspected instant-ban bug (step 1.16) is real.
+2. What does the League client do with a lock request for champion id 0? This would show how much the instant-ban bug (step 1.16, fixed) mattered.
 3. ~~Should the settings file keep its current name and location (`%AppData%\League Auto Accept Config.txt`) after moving to JSON, or move to a new file with a one-time import?~~ Resolved: a new file, `%AppData%\LeagueAutoAccept.settings.json`, with a one-time import. The text file stays for older versions, until saving is turned off.
 4. Should the update check keep pointing at `sweetriverfish/LeagueAutoAccept`, or at this fork?
 5. ~~Is the "Leauge" typo worth fixing?~~ Resolved: fixed everywhere, and the old config file is renamed on startup. The exe is now `LeagueAutoAccept.exe`; the next release must ship an asset with that name for the README download link to work.
@@ -58,7 +58,7 @@ Each item is a small, self-contained change and can be its own commit. Items are
 
 ### Small, but need investigation first
 
-- [ ] 1.16 Suspected instant-ban bug (see OQ2). `handleBanAction` hovers the ban target, then calls `lockChampion` with the `championId` read before the hover (`MainLogic.cs:608`), which is 0 on the first pass. The pick path updates the id after hovering; the ban path doesn't. Confirmed with the fake client: the app does lock champion 0, with instalock ban on or when the ban is hovered in the last second. What League does with that is still OQ2.
+- [x] 1.16 Suspected instant-ban bug (see OQ2). `handleBanAction` hovers the ban target, then calls `lockChampion` with the `championId` read before the hover (`MainLogic.cs:608`), which is 0 on the first pass. The pick path updates the id after hovering; the ban path doesn't. Confirmed with the fake client: the app does lock champion 0, with instalock ban on or when the ban is hovered in the last second. Fixed: it locks the champion that it hovered, and nothing while nothing is hovered. What League did with champion 0 is still OQ2, but it no longer matters for this.
 - [x] 1.17 Ban picker filter mismatch. The grid filters with `id < 10000` (`UI.cs:734`); `Settings.saveSelectedChamp` (`Settings.cs:237-250`) doesn't, so the saved champion can differ from the one shown. Phase 2 removes the duplication; fix here only if Phase 2 is delayed. Fixed by the generic picker (2.6).
 - [x] 1.18 Saved summoner spells are often not set. `handleChampSelect` skips them while `Data.spellsSorted` is empty, and that list is only loaded by opening a spell picker or by the "preload data" setting. It is emptied again when League closes. Seen in the log of a real run on 2026-12-26 ("Spell 1 not available for current gamemode or not loaded, skipping"). Fixed: champ select loads the list when it needs it. Still to be seen working in a real champ select.
 
@@ -101,7 +101,7 @@ Tests cover the screens with made-up data. These need the real app, mostly with 
 Steps 4.3 and 4.4, and the rest of 1.2, were done as part of `todo/league-client-abstraction-dec2026.md`.
 
 - [ ] 4.1 Group the per-champ-select flags in `MainLogic` (`pickedChamp`, `lockedChamp`, `pickedBan`, ...) into one state object that is replaced when the chat room changes. Use an array for the crowd favourite ids.
-- [ ] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select.
+- [x] 4.2 `handleChampPositionPreferences` re-fetches the lobby on every poll during pick. Fetch once per champ select. Gone: picks are per role, and the role is in the champ select session.
 - [x] 4.3 Merge the copy-pasted typed and untyped request paths in `LCU.cs`. Pass `Method` instead of parsing strings on every call.
 - [x] 4.4 Guard `S_restClient` with a lock. It is disposed on the watcher thread (`LCU.cs:51`) while the accept loop may be using it.
 

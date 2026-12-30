@@ -34,4 +34,19 @@
     <InternalsVisibleTo Include="LeagueAutoAccept_Tests" />
   </ItemGroup>
 
+  <!-- Debug builds know their git branch, so that each branch gets its own settings file. See SettingsFile.cs. -->
+  <Target Name="AddGitBranch" BeforeTargets="GetAssemblyAttributes" Condition="'$(Configuration)' == 'Debug'">
+    <Exec Command="git branch --show-current" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitBranch" />
+      <Output TaskParameter="ExitCode" PropertyName="GitBranchExitCode" />
+    </Exec>
+    <!-- The output is an error message if git failed, and empty if no branch is checked out -->
+    <ItemGroup Condition="'$(GitBranchExitCode)' == '0' and '$(GitBranch)' != ''">
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitBranch</_Parameter1>
+        <_Parameter2>$(GitBranch)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
 </Project>

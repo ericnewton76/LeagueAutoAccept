@@ -15,14 +15,14 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 
 ## Features
 - Automatically accept queue
-- Pick a champion
-- Ban a champion
+- Pick a champion for the two roles you queue for, with two alternates for when it's banned or taken. If you get another role, your fallback picks are used, or you ban and pick yourself if there are none
+- Or choose picks for every role ("Show every role" in the main menu)
+- Choose one of your own rune pages and summoner spells for each champion (junglers always get Smite)
+- Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it
 - Can instalock
-- Pick summoner spells
 - Send a chat message when entering lobby
 
 ## Planned
-- Backup champion to pick/ban
 - Automatic runes picker (from the premade sets)
 - Manual runes creator, maybe
 
@@ -31,6 +31,9 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - Mac os is (currently) not supported
 - Feel free to suggest stuff
 - If it looks like I don't know what I'm doing that's probably because I don't know what I'm doing
+
+## Development
+Debug builds of a git branch other than `main` have their own settings file in `%AppData%`, such as `LeagueAutoAccept.feature-role-picks.settings.json`, so that branches don't overwrite each other's settings. It starts as a copy of `LeagueAutoAccept.settings.json`, which `main` and release builds use. The branch is read when building, so build again after switching to another one.
 
 ## License
 Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

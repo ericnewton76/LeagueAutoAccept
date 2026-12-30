@@ -16,6 +16,8 @@ namespace LeagueAutoAccept.Screens
         protected const string Pointer = "->";
         protected const int PointerWidth = 3;
 
+        private const int MinimumRowWidth = 44;
+
         private readonly MenuHandler handler;
 
         public MenuScreen(MenuHandler handler)
@@ -40,7 +42,7 @@ namespace LeagueAutoAccept.Screens
             int descriptionHeight = menu.Items.Max(item => DescriptionOf(item, grid.Size.Width).Count);
             int height = menu.Items.Count + (descriptionHeight == 0 ? 0 : 1 + descriptionHeight);
             int top = Math.Clamp(grid.Size.Height - height, 0, Math.Max(0, grid.CenterRow - menu.RowsAboveCenter));
-            DrawRows(grid, menu, menu.Items.Count, top);
+            DrawRows(grid, menu.Items, 0, menu.Items.Count, top);
 
             List<string> description = DescriptionOf(menu.Items[SelectedIndex], grid.Size.Width);
             int row = Math.Min(top + menu.Items.Count + 2, grid.Size.Height - descriptionHeight);
@@ -55,7 +57,7 @@ namespace LeagueAutoAccept.Screens
             return item.DescriptionKeys.SelectMany(key => TextGrid.Wrap(Strings.Get(key), width - 2)).ToList();
         }
 
-        public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
+        public virtual void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
             IReadOnlyList<MenuItem> items = Items;
             MenuItem item = items[SelectedIndex];
@@ -85,23 +87,33 @@ namespace LeagueAutoAccept.Screens
             }
         }
 
-        /// <summary>Draws the first items as rows, and returns where the rows start and how wide they are.</summary>
-        protected (int Left, int Width) DrawRows(TextGrid grid, Menu menu, int count, int top)
+        /// <summary>Draws some of the items as rows, and returns where the rows start and how wide they are.</summary>
+        protected (int Left, int Width) DrawRows(TextGrid grid, IReadOnlyList<MenuItem> items, int first, int count, int top)
         {
-            int width = DottedRow.WidthFor(menu.Items.Take(count));
+            int width = WidthFor(items.Skip(first).Take(count));
             int left = (grid.Size.Width - width) / 2;
-            for (int i = 0; i < count; i++)
+            for (int i = first; i < first + count; i++)
             {
-                MenuItem item = menu.Items[i];
-                DottedRow.Draw(grid, left, top + i, width, item.Label, item.Value, Theme.Label(i == SelectedIndex), item.ValueStyle);
-                DrawPointer(grid, i, left, top + i);
+                MenuItem item = items[i];
+                int row = top + i - first;
+                grid.WriteDotted(left, row, width, item.Label, item.Value, Theme.Label(i == SelectedIndex), item.ValueStyle);
+                DrawPointer(grid, i, left, row);
             }
             return (left, width);
         }
 
-        protected void DrawButton(TextGrid grid, Menu menu, int index, int column, int row)
+        /// <summary>The width at which every label and the room kept for its value fit.</summary>
+        private static int WidthFor(IEnumerable<MenuItem> rows)
         {
-            grid.Write(column, row, menu.Items[index].Label, Theme.Label(index == SelectedIndex));
+            int width = rows.Max(item => item.Label.Length + TextGrid.DotsWidth + item.ValueWidth);
+
+            // An even width, so that the rows stay centered in the default window
+            return Math.Max(MinimumRowWidth, width + width % 2);
+        }
+
+        protected void DrawButton(TextGrid grid, MenuItem item, int index, int column, int row)
+        {
+            grid.Write(column, row, item.Label, Theme.Label(index == SelectedIndex));
             DrawPointer(grid, index, column, row);
         }
 
@@ -112,5 +124,7 @@ namespace LeagueAutoAccept.Screens
                 grid.Write(column - PointerWidth, row, Pointer, Theme.Pointer);
             }
         }
+
+        protected void Select(int index) => SelectedIndex = Math.Clamp(index, 0, Items.Count - 1);
     }
 }

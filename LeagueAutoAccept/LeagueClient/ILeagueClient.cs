@@ -10,12 +10,14 @@ namespace LeagueAutoAccept
     {
         ClientResult<LolGameflowSessionV1> GetGameflowSession();
 
+        /// <summary>The lobby that the player is in, with the roles they queue for.</summary>
+        ClientResult<LolLobbyV2Lobby> GetLobby();
+
         bool AcceptReadyCheck();
         bool DeclineReadyCheck();
         bool StartQueue();
         bool StopQueue();
 
-        ClientResult<LolLobbyV2Lobby> GetLobby();
         ClientResult<LolChampSelectSessionV1> GetChampSelectSession();
 
         /// <summary>The champions that the crowd likes in Arena. Can be fewer than five.</summary>

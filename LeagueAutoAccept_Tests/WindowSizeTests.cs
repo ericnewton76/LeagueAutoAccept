@@ -41,11 +41,12 @@ namespace LeagueAutoAccept_Tests
 
         [Theory]
         [InlineData(120, 30, 8)]
-        [InlineData(97, 25, 8)]
+        [InlineData(97, 27, 8)]
+        [InlineData(97, 26, 5)]
         [InlineData(120, 24, 5)]
         [InlineData(90, 40, 5)]
         [InlineData(80, 24, 5)]
-        [InlineData(80, 20, 3)]
+        [InlineData(80, 22, 3)]
         [InlineData(70, 40, 3)]
         public void WhenTheWindowGetsSmaller_ThenTheBannerDoesToo(int width, int height, int bannerHeight)
         {
@@ -63,10 +64,58 @@ namespace LeagueAutoAccept_Tests
             Strings.CurrentLanguage = language;
             string[] lines = Draw(new MainScreen(), Minimum.Width, Minimum.Height);
 
-            Assert.Contains(lines, line => line.Contains("-> " + Strings.Get("select_primary_champion")));
+            Assert.Contains(lines, line => line.StartsWith(Strings.Get("first_pick")) || line.Contains(" " + Strings.Get("first_pick")));
             Assert.Contains(lines, line => line.Contains(Strings.Get("enable_auto_accept")));
+            Assert.Contains(lines, line => line.Contains(Strings.Get("phase") + " .."));
             Assert.EndsWith(" Info", lines[^1]);
             Assert.DoesNotContain(lines, line => line.Contains('~'));
+        }
+
+        [Fact]
+        public void WhenTheWindowIsLargerThanTheMinimum_ThenThereIsAnEmptyLineAboveTheButtons()
+        {
+            for (int height = Minimum.Height; height <= 40; height++)
+            {
+                string[] lines = Draw(new MainScreen(), 120, height);
+
+                int phase = Array.FindIndex(lines, line => line.Contains("Phase .."));
+                int buttons = Array.FindIndex(lines, line => line.EndsWith(" Info"));
+                Assert.Contains("Enable auto accept", lines[phase - 1]);
+                Assert.Equal(height == Minimum.Height ? 1 : 2, buttons - phase);
+            }
+        }
+
+        [Theory]
+        [InlineData("en")]
+        [InlineData("pt-BR")]
+        public void WhenTheWindowHasTheStartSize_ThenEveryRoleIsShown(string language)
+        {
+            Strings.CurrentLanguage = language;
+            string header = Draw(new MainScreen(), AppWindow.StartSize.Width, AppWindow.StartSize.Height).Single(line => line.Contains(Strings.Get("role_jungle")));
+
+            Assert.All(new[] { "role_top", "role_middle", "role_bottom", "role_support", "role_any" }, key => Assert.Contains(Strings.Get(key), header));
+            Assert.DoesNotContain(">>", header);
+        }
+
+        [Theory]
+        [InlineData("en")]
+        [InlineData("pt-BR")]
+        public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection(string language)
+        {
+            Strings.CurrentLanguage = language;
+            var grid = new GridConsole(Minimum.Width, Minimum.Height);
+            var host = new ScreenHost(new MainScreen(), () => Minimum);
+            var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
+            ui.ProcessQueue(0);
+            Assert.Contains(grid.Lines, line => line.Contains(">>") && line.Contains(Strings.Get("role_top")));
+
+            for (int i = 0; i < 5; i++)
+            {
+                ui.Post(() => host.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.RightArrow, false, false, false)));
+            }
+            ui.ProcessQueue(0);
+            output.WriteLine(string.Join('\n', grid.Lines));
+            Assert.Contains(grid.Lines, line => line.Contains("<<") && line.Contains(Strings.Get("role_any")) && line.Contains(">>") == false);
         }
 
         [Theory]
@@ -75,14 +124,14 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits(string language)
         {
             Strings.CurrentLanguage = language;
-            foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
+            foreach (MenuScreen menu in new[] { Menus.Spells(new ChampionPick(), Role.Jungle), Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
             {
                 var grid = new GridConsole(Minimum.Width, Minimum.Height);
                 var host = new ScreenHost(menu, () => Minimum);
                 var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
                 ui.ProcessQueue(0);
                 int firstRow = Array.FindIndex(grid.Lines, line => line.Length > 0);
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     output.WriteLine(string.Join('\n', grid.Lines) + "\n----");
                     Assert.Equal(firstRow, Array.FindIndex(grid.Lines, line => line.Length > 0));

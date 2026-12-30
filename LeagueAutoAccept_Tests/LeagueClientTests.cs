@@ -85,6 +85,8 @@ namespace LeagueAutoAccept_Tests
         public void WhenAResponseIsRead_ThenItsFieldsAreFilled()
         {
             Assert.Equal("pt_BR", Create("""{ "locale": "pt_BR", "region": "BR" }""").Client.GetRegionLocale().Value.Locale);
+            Assert.Equal(new LobbyMember("TOP", "UTILITY"),
+                Create("""{ "localMember": { "firstPositionPreference": "TOP", "secondPositionPreference": "UTILITY" } }""").Client.GetLobby().Value.LocalMember);
             Assert.Equal(new LolChampSelectOngoingSwapV1(3, true), Create("""{ "id": 3, "initiatedByLocalPlayer": true }""").Client.GetOngoingSwap().Value);
             Assert.True(Create("""[{ "id": "room@champ-select.pvp.net" }]""").Client.HasChatRoom("room"));
             Assert.False(Create("[]").Client.HasChatRoom("room"));

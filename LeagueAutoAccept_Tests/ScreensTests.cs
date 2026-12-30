@@ -28,7 +28,41 @@ namespace LeagueAutoAccept_Tests
             ui.ProcessQueue(0);
         }
 
-        public void Dispose() => ResetSettings();
+        public void Dispose()
+        {
+            AppStatus.Current = AppStatus.None;
+            MainLogic.setPhase("");
+            ResetSettings();
+        }
+
+        [Theory]
+        [InlineData("ChampSelect", "Champ select")]
+        [InlineData("SomethingNew", "SomethingNew")]
+        public void WhenThePhaseChanges_ThenItIsRedrawnBelowAutoAccept(string phase, string expected)
+        {
+            ClientChanges(true);
+            AppStatus.Current = ui;
+            MainLogic.setPhase(phase);
+            ui.ProcessQueue(0);
+
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("Enable auto accept"));
+            Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
+        }
+
+        [Theory]
+        [InlineData("", "League Auto Accept")]
+        [InlineData("None", "League Auto Accept: Not in a lobby")]
+        [InlineData("ChampSelect", "League Auto Accept: Champ select")]
+        public void WhenThePhaseChanges_ThenTheWindowTitleShowsIt(string phase, string expected)
+        {
+            string title = null;
+            var titled = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { }, () => title = MainScreen.TitleWithPhase(MainLogic.currentPhase));
+            titled.ProcessQueue(0);
+            AppStatus.Current = titled;
+            MainLogic.setPhase(phase);
+            titled.ProcessQueue(0);
+            Assert.Equal(expected, title);
+        }
 
         private static void ResetSettings()
         {
@@ -41,8 +75,17 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.PickHoverDelay = 10000;
             Settings.Current.BanLockDelayStart = 999999999;
             Settings.Current.Language = "en";
+            Settings.Current.ShowEveryRole = false;
+            Settings.Current.PrimaryRole = null;
+            Settings.Current.SecondaryRole = null;
+            Settings.Current.MiddlePicks = RolePicks.CreateDefault(Role.Middle);
+            Settings.Current.AnyRolePicks = RolePicks.CreateDefault(Role.Any);
+            Settings.Current.JungleBans = RolePicks.CreateBans();
+            Settings.Current.AnyRoleBans = RolePicks.CreateBans();
             Settings.Current.CrowdFavourites[0] = new Choice();
-            Settings.Current.PrimaryRunes = new Choice();
+            Settings.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
+            Settings.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
+            Data.spellsSorted = new List<spellList>();
             Data.champsSorted = Enumerable.Range(1, 30)
                 .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
                 .ToList();
@@ -82,7 +125,7 @@ namespace LeagueAutoAccept_Tests
             foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
             {
                 Open(menu);
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     Assert.DoesNotContain("desc_", Shown);
                     Assert.DoesNotContain("~", Shown);
@@ -176,9 +219,128 @@ namespace LeagueAutoAccept_Tests
         {
             ClientChanges(true);
             Press(ConsoleKey.UpArrow);
-            Assert.StartsWith("-> Select primary champion", SelectedRow);
+            Assert.StartsWith("First ban", SelectedRow);
 
             Press(ConsoleKey.DownArrow, 50);
+            Assert.EndsWith("-> Info", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenAChampionIsPicked_ThenItIsForTheSelectedRoleAndPick()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            Press(ConsoleKey.DownArrow, 5);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+
+            Assert.Equal("Champion1", Settings.Current.JunglePicks[1].Champion.Name);
+            Assert.False(Settings.Current.JunglePicks[0].Champion.IsSelected);
+            Assert.Matches("^Second pick .*-> Champion1", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenBansArePicked_ThenTheyAreForTheSelectedRoleInOrder()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            for (int i = 1; i <= 2; i++)
+            {
+                // Past "Unselected" and "None"
+                Press(ConsoleKey.Enter);
+                Press(ConsoleKey.DownArrow, 1 + i);
+                Press(ConsoleKey.Enter);
+                Press(ConsoleKey.DownArrow);
+            }
+
+            Assert.All(Settings.Current.JungleBans, ban => Assert.True(ban.IsSelected));
+            Assert.NotEqual(Settings.Current.JungleBans[0].Id, Settings.Current.JungleBans[1].Id);
+            Assert.All(Settings.Current.AnyRoleBans, ban => Assert.False(ban.IsSelected));
+            int row = Array.FindIndex(grid.Lines, line => line.Contains("First ban"));
+            Assert.Contains(Settings.Current.JungleBans[0].Name, grid.Lines[row]);
+            Assert.Contains(Settings.Current.JungleBans[1].Name, grid.Lines[row + 1]);
+        }
+
+        private string[] ShownRoles => grid.Lines
+            .Select(line => line.Split(new[] { "  " }, StringSplitOptions.RemoveEmptyEntries).Select(part => part.Trim()).ToArray())
+            .First(parts => parts.Any(part => part is "Mid"));
+
+        [Fact]
+        public void WhenTheRolesAreKnown_ThenOnlyThoseAndAUsedFallbackAreShownUnlessFillOrTheSettingIsChosen()
+        {
+            string[] all = { "Top", "Jungle", "Mid", "Bot", "Support", "Fill/Fallback" };
+            AppStatus.Current = ui;
+            ClientChanges(true);
+            Assert.Equal(all, ShownRoles);
+
+            Settings.selectRoles(Role.Middle, Role.Jungle);
+            ui.ProcessQueue(0);
+            Assert.Equal(new[] { "Mid", "Jungle" }, ShownRoles);
+
+            Settings.selectRoles(Role.Any, Role.Any);
+            ui.ProcessQueue(0);
+            Assert.Equal(all, ShownRoles);
+
+            Settings.selectRoles(Role.Middle, Role.Jungle);
+            Settings.Current.AnyRolePicks[0].Champion.Set("Champion1", "1");
+            ClientChanges(true);
+            Assert.Equal(new[] { "Mid", "Jungle", "Fill/Fallback" }, ShownRoles);
+
+            Settings.Current.AnyRolePicks[0].Champion.Set(Choice.NoName, Choice.NoId);
+            ClientChanges(true);
+            // The first row below the bans and picks
+            Press(ConsoleKey.DownArrow, 11);
+            Assert.Matches(@"^-> Show every role \.+ No$", SelectedRow);
+            Press(ConsoleKey.Enter);
+            Assert.EndsWith(" Yes", SelectedRow);
+            Assert.Equal(all, ShownRoles);
+        }
+
+        [Fact]
+        public void WhenAChampionIsPickedWithTwoRolesShown_ThenItIsForTheSelectedOne()
+        {
+            Settings.selectRoles(Role.Middle, Role.Top);
+            ClientChanges(true);
+            Press(ConsoleKey.DownArrow, 2);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+            Assert.Equal("Champion1", Settings.Current.MiddlePicks[0].Champion.Name);
+
+            Press(ConsoleKey.RightArrow, 5);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow, 2);
+            Press(ConsoleKey.Enter);
+            Assert.True(Settings.Current.TopPicks[0].Champion.IsSelected);
+        }
+
+        [Fact]
+        public void WhenAJunglerChoosesFlashInsteadOfSmite_ThenBothAreShown()
+        {
+            Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
+            ClientChanges(true);
+            Press(ConsoleKey.RightArrow);
+            Press(ConsoleKey.DownArrow, 4);
+            Press(ConsoleKey.Enter);
+            Assert.Contains("Junglers always have Smite", Shown);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.Escape);
+
+            Assert.Matches("^Summoners .*-> Flash/Smite", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenMovingSidewaysOnTheButtons_ThenTheSelectionStaysOnThem()
+        {
+            ClientChanges(true);
+            Press(ConsoleKey.DownArrow, 50);
+            Press(ConsoleKey.LeftArrow, 5);
+            Assert.Contains("-> Settings", SelectedRow);
+
+            Press(ConsoleKey.RightArrow, 5);
             Assert.EndsWith("-> Info", SelectedRow);
         }
 
@@ -260,24 +422,49 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("Initializing", Shown);
         }
 
+        [Theory]
+        [InlineData("en", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("en", ConsoleKey.Y, 'Y', 1, false)]
+        [InlineData("en", ConsoleKey.N, 'n', 0, true)]
+        [InlineData("en", ConsoleKey.S, 's', 0, false)]
+        [InlineData("en", ConsoleKey.F1, '\0', 0, false)]
+        [InlineData("pt-BR", ConsoleKey.S, 's', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("pt-BR", ConsoleKey.N, 'N', 0, true)]
+        public void WhenALetterIsTypedAtTheExitPrompt_ThenItAnswersAtOnce(string language, ConsoleKey key, char character, int expectedExits, bool goesBack)
+        {
+            Strings.CurrentLanguage = language;
+            int exits = 0;
+            var prompt = new ExitScreen(() => exits++);
+            Open(prompt);
+            Assert.Contains(language == "en" ? "-> Yes (Y)" : "-> Sim (S)", SelectedRow);
+
+            Press(key, character: character);
+            Assert.Equal((expectedExits, goesBack), (exits, host.Current != prompt));
+        }
+
         [Fact]
         public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
-            Settings.Current.PrimaryRunes.Name = new string('x', 80);
+            Settings.Current.TopPicks[0].Runes.Set(new string('x', 80), "1");
             ClientChanges(true);
 
             string row = grid.Lines.Single(line => line.Contains("xxx")).Trim();
-            Assert.StartsWith("Rune page .. xxx", row);
-            Assert.EndsWith("x~", row);
+            Assert.Matches(@"^Runes +x+~ ", row);
         }
 
         [Theory]
-        [InlineData("Label", "")]
-        [InlineData("Label", "value")]
-        [InlineData("Label", "a value that is far too long to fit in the row")]
-        public void WhenARowIsFormatted_ThenItIsExactlyAsWideAsAsked(string label, string value)
+        [InlineData("", "|Label ............. |")]
+        [InlineData("value", "|Label ........ value|")]
+        [InlineData("a value that is too long", "|Label .. a value th~|")]
+        public void WhenADottedRowIsWritten_ThenItIsExactlyAsWideAsAsked(string value, string expected)
         {
-            Assert.Equal(44, DottedRow.Format(label, value).Length);
+            var row = new TextGrid(new Size(22, 1));
+            row.Write(0, 0, "|");
+            row.Write(21, 0, "|");
+            row.WriteDotted(1, 0, 20, "Label", value, Style.Plain, Style.Plain);
+
+            Assert.Equal(expected, string.Concat(row.Render(null, 22).Select(segment => segment.Text)).TrimEnd('\n'));
         }
     }
 }

@@ -52,6 +52,18 @@ namespace LeagueAutoAccept
             saveIfEnabled();
         }
 
+        /// <summary>Remembers the roles that the player queues for.</summary>
+        public static void selectRoles(Role primary, Role secondary)
+        {
+            if (Current.PrimaryRole != primary || Current.SecondaryRole != secondary)
+            {
+                Current.PrimaryRole = primary;
+                Current.SecondaryRole = secondary;
+                AppStatus.Current.Refresh();
+                saveIfEnabled();
+            }
+        }
+
         /// <param name="digit">The digit to add at the end, or -1 to remove the last one.</param>
         public static void editDelay(ref int delay, int digit)
         {
@@ -62,8 +74,15 @@ namespace LeagueAutoAccept
         /// <param name="setting">One of the choices in <see cref="Current"/>.</param>
         public static void select(Choice setting, string name, string id)
         {
-            setting.Name = name;
-            setting.Id = id;
+            setting.Set(name, id);
+            saveIfEnabled();
+        }
+
+        /// <param name="slot">Spell1 or Spell2 of a pick.</param>
+        /// <param name="otherSlot">The other one of the same pick.</param>
+        public static void selectSpell(Choice slot, Choice otherSlot, string name, string id, bool needsSmite)
+        {
+            SummonerSpells.Select(slot, otherSlot, name, id, needsSmite);
             saveIfEnabled();
         }
 

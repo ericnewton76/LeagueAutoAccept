@@ -9,6 +9,9 @@ namespace LeagueAutoAccept.Screens
 
         public static MenuScreen Languages() => new(new LanguagesMenu());
 
+        /// <summary>The two summoner spells of a pick.</summary>
+        public static MenuScreen Spells(ChampionPick pick, Role role) => new(new SpellsMenu(pick, role));
+
         public static MenuScreen Arena() => new(new ArenaMenu());
     }
 }

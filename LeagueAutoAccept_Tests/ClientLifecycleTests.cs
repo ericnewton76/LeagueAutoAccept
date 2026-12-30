@@ -28,7 +28,14 @@ namespace LeagueAutoAccept_Tests
                   { "id": 99, "name": "Lux", "ownership": { "owned": false } }
                 ]
                 """),
-            RunePages = FakeLeagueClient.Read<LolPerksPagesV1[]>("""[{ "id": 42, "name": "Lethal", "isValid": true }, { "id": 43, "name": "Broken", "isValid": false }]""")
+            RunePages = FakeLeagueClient.Read<LolPerksPagesV1[]>("""
+                [
+                    { "id": 42, "name": "Lethal", "isValid": true, "isEditable": true },
+                    { "id": 43, "name": "Broken", "isValid": false, "isEditable": true },
+                    { "id": 50, "name": "Made by League", "isValid": true, "isEditable": false },
+                    { "id": 44, "name": "Temporary", "isValid": true, "isEditable": true, "isTemporary": true }
+                ]
+                """)
         };
 
         public ClientLifecycleTests()
@@ -127,7 +134,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("pt-BR", Strings.CurrentLanguage);
             Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
             Assert.Equal(new[] { "Lethal" }, Data.runesList.Select(page => page.name));
-            Assert.Equal(new[] { "4", "11", "14", "32" }, Data.spellsSorted.Select(spell => spell.id));
+            Assert.Equal(new[] { "4", "11", "14", "32" }, Data.uniqueSpells().Select(spell => spell.id));
 
             lifecycle.Closed();
 

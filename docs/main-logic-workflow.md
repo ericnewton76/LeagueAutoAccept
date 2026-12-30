@@ -11,7 +11,7 @@ This describes the code as of commit `8bbbee2`. It was written from reading the 
 ```mermaid
 flowchart TD
     Start(["acceptQueue"]) --> On{"isAutoAcceptOn?"}
-    On -- "no" --> Idle["Sleep 10 s"] --> On
+    On -- "no" --> Idle["GET gameflow session, only to show the phase<br/>Sleep 2 s"] --> On
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
     Ok -- "no" --> Wait["Sleep 1 s"]
@@ -40,7 +40,7 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
-| Auto accept is off | None | 10 s |
+| Auto accept is off | Show the phase | 2 s |
 
 ## Queue handling
 
@@ -55,16 +55,17 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 
 ## Champ select
 
-`handleChampSelect` runs on every poll during champ select. Seven flags record what is already done, so each poll only attempts what is left: `pickedChamp`, `lockedChamp`, `pickedBan`, `lockedBan`, `pickedSpell1`, `pickedSpell2` and `sentChatMessages`. "Picked" means hovered; "locked" means confirmed.
+`handleChampSelect` runs on every poll during champ select. Six flags record what is already done, so each poll only attempts what is left: `pickedChamp`, `lockedChamp`, `pickedBan`, `lockedBan`, `pickedSpells` and `sentChatMessages`. "Picked" means hovered; "locked" means confirmed.
 
 ```mermaid
 flowchart TD
     A["GET champ select session"] --> B{"New chat room?"}
     B -- "yes" --> C["Reset all flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
-    B -- "no" --> D{"All flags done?"}
-    C --> D
+    B -- "no" --> R
+    C --> R["handleRoleChange<br/>if the assigned role changed"]
+    R --> D{"All flags done?"}
     D -- "yes" --> E["Sleep 1 s"]
-    D -- "no" --> F["Mark steps with no setting as done"]
+    D -- "no" --> F["Mark steps with no setting as done<br/>Use the runes of the champion the player has"]
     F --> G{"Arena?"}
     G -- "yes" --> H["GET crowd favourites, up to 5"]
     G -- "no" --> I
@@ -74,14 +75,22 @@ flowchart TD
     J --> K{"Chat messages unsent?"}
     K -- "yes" --> L["handleChampSelectChat"]
     K -- "no" --> M
-    L --> M["Set summoner spells 1 and 2"]
+    L --> M["handleSpells"]
 ```
 
 `handleChampSelectActions` takes the local player's incomplete actions and sends each one to `handlePickAction` or `handleBanAction`. Modes without actions are skipped.
 
 ### Picking a champion
 
-**Role check** (`handleChampPositionPreferences`): compares the assigned position with the lobby preferences. The second preference uses the secondary champions; everything else, including no match, uses the primary ones. An unset secondary champion or backup falls back to its primary equivalent.
+**Role:** each role has three picks, and each pick is a champion with its own runes and summoner spells. The role is the player's `assignedPosition` in the champ select session. A role that nothing is chosen for uses the "Fill/Fallback" picks, and so do modes without roles.
+
+**Two roles or all of them:** normally only the two roles that the player queues for are shown and used. They are read from the lobby and remembered (`loadQueuedRoles`). If there are picks or bans in the "Fill/Fallback" column, it's shown next to them. If League assigns another role, the fallback is used, even if something is saved for that role. If the fallback is empty, the player takes over: the app doesn't ban or pick, and doesn't set runes or spells, not even Smite. It still sends chat messages. The picks of every role are shown and used (`RolePicks.UsesEveryRole`) if `ShowEveryRole` is on, the player queues as Fill, or the two roles aren't known yet.
+
+If the role changes during champ select, the picks of the new role are used. A champion that is locked in stays, but a new jungler still gets Smite.
+
+**Rune pages:** only the ones that the user made can be chosen. League's own pages aren't listed.
+
+**Runes and spells** (`usePick`) follow the champion that the player has, also if the player chose it. A champion that isn't one of the picks uses the first pick without a champion, if that has runes or spells.
 
 ```mermaid
 flowchart TD
@@ -94,11 +103,8 @@ flowchart TD
     D -- "no" --> F
     E --> F{"Picked?"}
     F -- "yes" --> K
-    F -- "no" --> G["Hover the main champion, unless banned or taken<br/>Set its rune page if hovered"]
-    G --> H{"Picked?"}
-    H -- "yes" --> K
-    H -- "no" --> I["Hover the backup champion, unless banned or taken<br/>Set its rune page if hovered"]
-    I --> K{"Is it my turn?"}
+    F -- "no" --> G["Hover the first pick of the role<br/>that isn't banned or taken<br/>Set its rune page if hovered"]
+    G --> K{"Is it my turn?"}
     K -- "no" --> Z(["Done for this poll"])
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
     L -- "yes" --> M["Hover bravery, id -3"]
@@ -110,19 +116,21 @@ flowchart TD
 
 It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelay` has passed.
 
-If neither can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
+If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
-In Arena the order is therefore: configured crowd favourites, main champion, backup champion, then bravery.
+In Arena the order is therefore: configured crowd favourites, the "Fill/Fallback" picks, then bravery.
 
 ### Banning a champion
 
-Bans only happen on the player's turn and never in the `PLANNING` phase.
+Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, a role without bans uses the ones for any role, and in a role that the player didn't queue for, the player bans.
 
 1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
-   - A teammate has picked or is showing the champion: the backup ban.
-   - Otherwise: the main ban.
-2. Lock in, immediately if `InstaBan` is on, or when the lock delay allows.
+   - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none, the ban is left to the player.
+   - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
+2. Lock in the hovered champion, immediately if `InstaBan` is on, or when the lock delay allows. Nothing is locked while nothing is hovered, except for the Arena case above.
+
+If the hover gets cleared, the target is hovered again.
 
 ### Lock delay
 
@@ -141,7 +149,11 @@ Once `ChatMessagesDelay` has passed and the champ select chat room exists, each 
 
 ### Summoner spells
 
-Each spell is set with one request and retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell is skipped when it isn't configured or isn't available in the game mode.
+Both spells are set with one request, because League refuses the same spell twice. It is retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell that isn't configured or isn't available in the game mode leaves the current one alone.
+
+League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
+
+If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash.
 
 ### Pick order swap
 
@@ -154,10 +166,10 @@ Each spell is set with one request and retried on the next poll if that fails. T
 | Purpose | Request |
 |---|---|
 | Current phase | `GET lol-gameflow/v1/session` |
+| Roles that the player queues for | `GET lol-lobby/v2/lobby` |
 | Accept or decline | `POST lol-matchmaking/v1/ready-check/accept` or `/decline` |
 | Stop or start the queue | `DELETE` or `POST lol-lobby/v2/lobby/matchmaking/search` |
 | Champ select state | `GET lol-champ-select/v1/session` |
-| Position preferences | `GET lol-lobby/v2/lobby` |
 | Crowd favourites | `GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list` (misspelled in the API) |
 | Hover or lock in | `PATCH lol-champ-select/v1/session/actions/{id}` |
 | Rune page | `PUT lol-perks/v1/currentpage` |
@@ -170,9 +182,9 @@ Each spell is set with one request and retried on the next poll if that fails. T
 Found while tracing the code. None has been reproduced in a live client.
 
 1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
-2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `InstaBan` on, it also tries to lock before the hover delay has passed.
+2. **Fixed: instant ban could lock before the target registered.** `handleBanAction` locked with the champion id read before the hover, which was 0 on the first pass. It now locks the champion that it hovered.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
-5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 215).
+5. **Fixed: secondary champions depended on the primary being set.** Picks are now per role, and any of them can be empty.
 6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 393).
 7. **Fixed: runes changed even if the hover failed.** They are now only set after a successful hover.

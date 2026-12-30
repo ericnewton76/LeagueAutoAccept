@@ -8,11 +8,21 @@ namespace LeagueAutoAccept.Terminal
     internal static class ConsoleWindow
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
+        private static string currentTitle;
 
         public static void Initialize(string title)
         {
-            Console.Title = title;
+            SetTitle(title);
             Console.OutputEncoding = Encoding.UTF8;
+        }
+
+        public static void SetTitle(string title)
+        {
+            if (title != currentTitle)
+            {
+                Console.Title = title;
+                currentTitle = title;
+            }
         }
 
         public static void TryResize(int width, int height)

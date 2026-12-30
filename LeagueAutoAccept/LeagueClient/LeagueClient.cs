@@ -20,6 +20,8 @@ namespace LeagueAutoAccept
 
         public ClientResult<LolGameflowSessionV1> GetGameflowSession() => transport.Get<LolGameflowSessionV1>("lol-gameflow/v1/session");
 
+        public ClientResult<LolLobbyV2Lobby> GetLobby() => transport.Get<LolLobbyV2Lobby>("lol-lobby/v2/lobby");
+
         public bool AcceptReadyCheck() => transport.Send(HttpMethod.Post, ReadyCheck + "accept");
 
         public bool DeclineReadyCheck() => transport.Send(HttpMethod.Post, ReadyCheck + "decline");
@@ -27,8 +29,6 @@ namespace LeagueAutoAccept
         public bool StartQueue() => transport.Send(HttpMethod.Post, Search);
 
         public bool StopQueue() => transport.Send(HttpMethod.Delete, Search);
-
-        public ClientResult<LolLobbyV2Lobby> GetLobby() => transport.Get<LolLobbyV2Lobby>("lol-lobby/v2/lobby");
 
         public ClientResult<LolChampSelectSessionV1> GetChampSelectSession() => transport.Get<LolChampSelectSessionV1>(ChampSelect + "session");
 

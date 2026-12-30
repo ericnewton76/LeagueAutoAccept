@@ -18,6 +18,7 @@ namespace LeagueAutoAccept_Tests
         {
             Directory.CreateDirectory(Folder);
             SettingsFile.folder = Folder;
+            SettingsFile.branch = null;
             AppDomain.CurrentDomain.ProcessExit += (_, _) => Directory.Delete(Folder, recursive: true);
         }
     }

@@ -15,6 +15,7 @@ namespace LeagueAutoAccept
         public void Opened(LcuConnection connection)
         {
             transport.Connect(connection);
+            MainLogic.isClientOpen = true;
             ApplyLanguage();
             if (Settings.Current.PreloadData)
             {
@@ -30,6 +31,8 @@ namespace LeagueAutoAccept
         public void Closed()
         {
             MainLogic.isAutoAcceptOn = false;
+            MainLogic.isClientOpen = false;
+            MainLogic.setPhase("");
             transport.Disconnect();
             Data.clear();
             AppStatus.Current.ClientClosed();
