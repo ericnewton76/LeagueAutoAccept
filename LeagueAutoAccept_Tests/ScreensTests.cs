@@ -112,7 +112,7 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.BanCrowdFavourite.Value = false;
             Settings.Current.AcceptDelaySeconds.Value = 3;
             Settings.Current.PickHoverDelaySeconds.Value = 10;
-            Settings.Current.BanLockDelayStartSeconds.Value = SettingsData.Never.Value;
+            Settings.Current.BanLockDelayStartSeconds.Choose("never");
             Settings.Current.Language = "en";
             Settings.Current.ShowEveryRole.Value = false;
             Settings.Current.PrimaryRole = null;

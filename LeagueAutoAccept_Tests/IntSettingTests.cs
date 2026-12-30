@@ -54,6 +54,26 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { 0, 0 }, Decrease(plain, 2));
         }
 
+        [Fact]
+        public void WhenTwoSettingsHaveTheSameSpecialValue_ThenEachUsesItsOwnNumber()
+        {
+            var below = new IntSetting(0, 10, 0, new SpecialValue(-1, "test never"));
+            var above = new IntSetting(0, 10, 10, new SpecialValue(15, "test never"));
+
+            below.Decrease();
+            above.Increase();
+            Assert.Equal((-1, 15), (below.Value, above.Value));
+            Assert.True(below.Is("test never") && above.Is("test never"));
+
+            above.Decrease();
+            Assert.Equal(10, above.Value);
+            Assert.False(above.Is("test never"));
+
+            above.Choose("test never");
+            Assert.Equal(15, above.Value);
+            Assert.Throws<InvalidOperationException>(() => plain.Choose("test never"));
+        }
+
         private static int[] Decrease(IntSetting setting, int count) => Repeat(setting, setting.Decrease, count);
 
         private static int[] Increase(IntSetting setting, int count) => Repeat(setting, setting.Increase, count);

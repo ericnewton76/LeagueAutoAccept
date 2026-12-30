@@ -863,7 +863,7 @@ namespace LeagueAutoAccept
 
             IntSetting startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds : Settings.Current.BanLockDelayStartSeconds;
             IntSetting endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds : Settings.Current.BanLockDelayEndSeconds;
-            bool isStartDelayOver = startDelay.Special != SettingsData.Never && elapsed >= startDelay.Value * 1000L;
+            bool isStartDelayOver = startDelay.Is("never") == false && elapsed >= startDelay.Value * 1000L;
 
             if (remaining <= endDelay.Value * 1000L || isStartDelayOver)
             {

@@ -268,7 +268,11 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheTurnStarts_ThenTheChampionIsLockedInUnlessTheDelayIsNever(bool isNever)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.PickLockDelayStartSeconds.Value = isNever ? SettingsData.Never.Value : 0;
+            settings.PickLockDelayStartSeconds.Value = 0;
+            if (isNever)
+            {
+                settings.PickLockDelayStartSeconds.Choose("never");
+            }
             league.IsPickTurn = true;
             Poll(2);
             Assert.Equal(isNever == false, league.IsPickLocked);

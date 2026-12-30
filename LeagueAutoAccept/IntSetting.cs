@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace LeagueAutoAccept
 {
-    /// <summary>A number that means something else, such as -1 for never.</summary>
-    /// <param name="NameKey">The translation key of what it means.</param>
+    /// <summary>A number that means something else in one setting. Another setting can use another number for the same.</summary>
+    /// <param name="NameKey">What it means, which is also its translation key.</param>
     internal sealed record SpecialValue(int Value, string NameKey);
 
     /// <summary>A setting with a number, which knows what it can be set to.</summary>
@@ -56,6 +56,12 @@ namespace LeagueAutoAccept
 
         /// <summary>The special value that is chosen, or null if it is a normal number.</summary>
         public SpecialValue Special => SpecialValues.FirstOrDefault(special => special.Value == value);
+
+        /// <param name="nameKey">The name of a special value.</param>
+        public bool Is(string nameKey) => Special?.NameKey == nameKey;
+
+        /// <param name="nameKey">The name of one of the special values of this setting.</param>
+        public void Choose(string nameKey) => value = SpecialValues.Single(special => special.NameKey == nameKey).Value;
 
         public bool IsAllowed(int number) => IsInRange(number) || AllowedOutsideRange().Contains(number);
 
