@@ -296,7 +296,7 @@ namespace LeagueAutoAccept
 
         private MainLogicBase createModeLogic(int queueId) => queueId switch
         {
-            ArenaMainLogic.QueueId => new ArenaMainLogic(league, sleep),
+            ArenaMainLogic.QueueId or ArenaMainLogic.LargeLobbyQueueId => new ArenaMainLogic(league, sleep),
             _ => new RankedMainLogic(league, sleep)
         };
     }

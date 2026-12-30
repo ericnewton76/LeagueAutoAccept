@@ -245,14 +245,16 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "runes 42", "runes 42", "runes 42" }, league.Actions);
         }
 
-        [Fact]
-        public void WhenItIsArena_ThenNoRunesOrSpellsAreSet()
+        [Theory]
+        [InlineData(1700)]
+        [InlineData(1710)]
+        public void WhenItIsArena_ThenNoRunesOrSpellsAreSet(int queueId)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
             settings.TopPicks[0].Runes = Chosen(42);
             settings.TopPicks[0].Spell1 = Chosen(4);
             settings.PickLockDelayStartSeconds.Choose("instant");
-            league.QueueId = 1700;
+            league.QueueId = queueId;
             league.IsPickTurn = true;
             Poll(4);
             Assert.Equal(new[] { "hover 7 233", "lock 7 233" }, league.Actions);

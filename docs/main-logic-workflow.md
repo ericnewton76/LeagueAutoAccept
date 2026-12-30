@@ -80,7 +80,7 @@ The longest time between polls, not including request time. An event ends the wa
 
 ## Champ select
 
-`handleChampSelect` runs on every poll during champ select. For a new chat room, `MainLogic` creates an `ArenaMainLogic` if the queue id is 1700, or else a `RankedMainLogic`. That object remembers what is already done, so each poll only attempts what is left. The pick (`champState`) and the ban (`banState`) each have one of three states:
+`handleChampSelect` runs on every poll during champ select. For a new chat room, `MainLogic` creates an `ArenaMainLogic` if the queue id is 1700 or 1710, or else a `RankedMainLogic`. That object remembers what is already done, so each poll only attempts what is left. The pick (`champState`) and the ban (`banState`) each have one of three states:
 
 - `NotPicked`: the app has not hovered anything.
 - `NotLocked`: a champion is hovered, but not locked in.

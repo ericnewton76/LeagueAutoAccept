@@ -13,6 +13,8 @@ namespace LeagueAutoAccept.GameModes
     internal sealed class ArenaMainLogic : MainLogicBase
     {
         public const int QueueId = 1700;
+        // Lobbies of 16 players
+        public const int LargeLobbyQueueId = 1710;
 
         // What League calls picking a random champion
         private const int Bravery = -3;
