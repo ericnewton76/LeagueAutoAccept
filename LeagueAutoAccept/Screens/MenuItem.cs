@@ -36,5 +36,8 @@ namespace LeagueAutoAccept.Screens
 
         /// <summary>Translation keys of the lines shown while the item is selected.</summary>
         public IReadOnlyList<string> DescriptionKeys { get; set; }
+
+        /// <summary>What the keys do that only this item has, shown in the keys panel while the item is selected.</summary>
+        public IReadOnlyList<string> KeysExplanation { get; set; } = Array.Empty<string>();
     }
 }

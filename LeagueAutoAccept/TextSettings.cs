@@ -22,12 +22,15 @@ namespace LeagueAutoAccept
             }.SelectMany(prefix => new[] { prefix + "Name", prefix + "Id" }))
             .ToArray();
 
+        // These switches are delays now. They are read last, because they applied whatever the delay was.
+        private static readonly string[] InstantKeys = { "instaLock", "instaBan", "instantHover" };
+
         private static readonly Dictionary<string, Action<SettingsData, string>> Setters = CreateSetters();
 
         public static SettingsData Parse(string text)
         {
             var data = new SettingsData();
-            foreach (var (key, value) in Split(text))
+            foreach (var (key, value) in Split(text).OrderBy(setting => InstantKeys.Contains(setting.Key)))
             {
                 try
                 {
@@ -38,7 +41,6 @@ namespace LeagueAutoAccept
                     Log.Warn(ex, "Failed to import the setting {0}, using its default.", key);
                 }
             }
-            data.ConvertOldNever();
             return data;
         }
 
@@ -61,6 +63,14 @@ namespace LeagueAutoAccept
             return settings;
         }
 
+        private static void ChooseInstant(IntSetting delay, string isOn)
+        {
+            if (bool.Parse(isOn))
+            {
+                delay.Choose("instant");
+            }
+        }
+
         private static Dictionary<string, Action<SettingsData, string>> CreateSetters()
         {
             var setters = new Dictionary<string, Action<SettingsData, string>>
@@ -68,11 +78,11 @@ namespace LeagueAutoAccept
                 ["arenaBravery"] = (data, value) => data.Bravery.Value = bool.Parse(value),
                 ["banCrowdFavourite"] = (data, value) => data.BanCrowdFavourite.Value = bool.Parse(value),
                 ["preloadData"] = (data, value) => data.PreloadData.Value = bool.Parse(value),
-                ["instaLock"] = (data, value) => data.InstaLock.Value = bool.Parse(value),
-                ["instaBan"] = (data, value) => data.InstaBan.Value = bool.Parse(value),
+                ["instaLock"] = (data, value) => ChooseInstant(data.PickLockDelayStartSeconds, value),
+                ["instaBan"] = (data, value) => ChooseInstant(data.BanLockDelayStartSeconds, value),
                 ["disableUpdateCheck"] = (data, value) => data.DisableUpdateCheck.Value = bool.Parse(value),
                 ["autoPickOrderTrade"] = (data, value) => data.AutoPickOrderTrade.Value = bool.Parse(value),
-                ["instantHover"] = (data, value) => data.InstantHover.Value = bool.Parse(value),
+                ["instantHover"] = (data, value) => ChooseInstant(data.PickHoverDelaySeconds, value),
                 ["autoRestartQueue"] = (data, value) => data.AutoRestartQueue.Value = bool.Parse(value),
                 ["cancelQueueAfterDodge"] = (data, value) => data.CancelQueueAfterDodge.Value = bool.Parse(value),
                 ["pickStartHoverDelay"] = (data, value) => data.PickHoverDelaySeconds.Value = SettingsData.ToSeconds(int.Parse(value)),

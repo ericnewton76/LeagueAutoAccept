@@ -6,7 +6,8 @@ namespace LeagueAutoAccept
 {
     /// <summary>A number that means something else in one setting. Another setting can use another number for the same.</summary>
     /// <param name="NameKey">What it means, which is also its translation key.</param>
-    internal sealed record SpecialValue(int Value, string NameKey);
+    /// <param name="Key">The letter on the keyboard that chooses it. Upper or lower case doesn't matter.</param>
+    internal sealed record SpecialValue(int Value, string NameKey, char Key);
 
     /// <summary>A setting with a number, which knows what it can be set to.</summary>
     internal sealed class IntSetting
@@ -29,6 +30,11 @@ namespace LeagueAutoAccept
             if (specialValues.Any(special => IsInRange(special.Value)))
             {
                 throw new ArgumentException($"The special values must be outside {min} to {max}.", nameof(specialValues));
+            }
+            if (specialValues.Any(special => char.IsLetter(special.Key) == false)
+                || specialValues.DistinctBy(special => char.ToUpperInvariant(special.Key)).Count() < specialValues.Length)
+            {
+                throw new ArgumentException("Every special value needs a letter of its own.", nameof(specialValues));
             }
             if (IsAllowed(defaultValue) == false)
             {
@@ -62,6 +68,16 @@ namespace LeagueAutoAccept
 
         /// <param name="nameKey">The name of one of the special values of this setting.</param>
         public void Choose(string nameKey) => value = SpecialValues.Single(special => special.NameKey == nameKey).Value;
+
+        /// <summary>Chooses the special value with this key, if there is one.</summary>
+        public void ChooseByKey(char key)
+        {
+            SpecialValue chosen = SpecialValues.FirstOrDefault(special => char.ToUpperInvariant(special.Key) == char.ToUpperInvariant(key));
+            if (chosen != null)
+            {
+                value = chosen.Value;
+            }
+        }
 
         public bool IsAllowed(int number) => IsInRange(number) || AllowedOutsideRange().Contains(number);
 

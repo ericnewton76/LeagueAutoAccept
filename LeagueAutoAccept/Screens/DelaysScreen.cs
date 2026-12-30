@@ -16,11 +16,11 @@ namespace LeagueAutoAccept.Screens
             Menu.KeysExplanationPanel = ["keys_decrease_increase", "keys_go_back"];
 
             Menu.Add(new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"));
-            Menu.Add(new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"));
-            Menu.Add(new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_never"));
+            Menu.Add(new MenuItem("pick_hover_delay", "desc_pick_hover_delay", "desc_instant_hover"));
+            Menu.Add(new MenuItem("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_instant_lock"));
             Menu.Add(new MenuItem("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"));
             Menu.Add(new MenuItem("ban_hover_delay", "desc_ban_hover_delay", "desc_default_2"));
-            Menu.Add(new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_never"));
+            Menu.Add(new MenuItem("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_instant_lock"));
             Menu.Add(new MenuItem("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1"));
             Menu.Add(new MenuItem("max_queue_time", "desc_max_queue_time", "desc_default_300"));
             Menu.Add(new MenuItem("chat_messages_delay", "desc_chat_messages_delay", "desc_default_1"));
@@ -37,6 +37,12 @@ namespace LeagueAutoAccept.Screens
         public override void OnDigit(MenuItem item, int digit)
         {
             SettingFor(item.Id).TypeDigit(digit);
+            Settings.saveIfEnabled();
+        }
+
+        public override void OnCharacter(MenuItem item, char character)
+        {
+            SettingFor(item.Id).ChooseByKey(character);
             Settings.saveIfEnabled();
         }
 

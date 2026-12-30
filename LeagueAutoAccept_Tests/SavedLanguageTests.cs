@@ -32,13 +32,13 @@ namespace LeagueAutoAccept_Tests
         [InlineData(null, null, "en")]
         public void WhenTheSavedLanguageHasNoFile_ThenItIsIgnored(string saved, string expectedSetting, string expectedLanguage)
         {
-            SettingsFile.Save(new SettingsData { Language = saved, InstaLock = { Value = true } });
+            SettingsFile.Save(new SettingsData { Language = saved, AutoRestartQueue = { Value = true } });
 
             Settings.loadSettings();
 
             Assert.Equal(expectedSetting, Settings.Current.Language);
             Assert.Equal(expectedLanguage, Strings.CurrentLanguage);
-            Assert.True(Settings.Current.InstaLock.Value);
+            Assert.True(Settings.Current.AutoRestartQueue.Value);
         }
     }
 }

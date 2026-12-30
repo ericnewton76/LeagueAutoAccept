@@ -33,7 +33,7 @@ namespace LeagueAutoAccept_Tests
             settings.AcceptDelaySeconds.Value = 0;
             settings.BanHoverDelaySeconds.Value = 0;
             settings.ChatMessagesDelaySeconds.Value = 0;
-            settings.InstantHover.Value = true;
+            settings.PickHoverDelaySeconds.Choose("instant");
             // Used without an assigned role
             settings.PrimaryRole = Role.Top;
             Forget();
@@ -215,7 +215,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenPausedAndResumedInTheSameChampSelect_ThenItContinuesWithoutRepeatingAnything()
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.InstaLock.Value = true;
+            settings.PickLockDelayStartSeconds.Choose("instant");
             settings.ChatMessages = new List<string> { "hi" };
             Poll(2);
             Assert.Contains("chat me hi", league.Actions);
@@ -244,7 +244,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenItIsMyTurn_ThenTheChampionIsLockedInOnce()
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.InstaLock.Value = true;
+            settings.PickLockDelayStartSeconds.Choose("instant");
             league.IsPickTurn = true;
             Poll(3);
             Assert.Equal(new[] { "hover 7 233", "lock 7 233" }, league.Actions);
@@ -253,7 +253,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(20000, false)]
         [InlineData(900, true)]
-        public void WhenInstalockIsOff_ThenTheChampionIsLockedInAtTheEndOfTheTurn(int timeLeft, bool expected)
+        public void WhenTheLockDelayIsNever_ThenTheChampionIsLockedInAtTheEndOfTheTurn(int timeLeft, bool expected)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
             league.IsPickTurn = true;
@@ -268,14 +268,23 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheTurnStarts_ThenTheChampionIsLockedInUnlessTheDelayIsNever(bool isNever)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.PickLockDelayStartSeconds.Value = 0;
-            if (isNever)
-            {
-                settings.PickLockDelayStartSeconds.Choose("never");
-            }
+            settings.PickLockDelayStartSeconds.Choose(isNever ? "never" : "instant");
             league.IsPickTurn = true;
             Poll(2);
             Assert.Equal(isNever == false, league.IsPickLocked);
+        }
+
+        [Theory]
+        [InlineData("instant", true)]
+        [InlineData("never", false)]
+        public void WhenMoreTimeIsLeftThanThePhaseLasts_ThenOnlyInstantLocksIn(string delay, bool expected)
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.PickLockDelayStartSeconds.Choose(delay);
+            league.IsPickTurn = true;
+            league.TimeLeft = league.TotalTime + 5000;
+            Poll(2);
+            Assert.Equal(expected, league.IsPickLocked);
         }
 
         [Fact]
@@ -344,10 +353,10 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData(true, 20000)]
         [InlineData(false, 900)]
-        public void WhenTheBanIsHoveredAndLockedInTheSamePoll_ThenTheChosenChampionIsLocked(bool instaBan, int timeLeft)
+        public void WhenTheBanIsHoveredAndLockedInTheSamePoll_ThenTheChosenChampionIsLocked(bool isInstant, int timeLeft)
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan.Value = instaBan;
+            settings.BanLockDelayStartSeconds.Choose(isInstant ? "instant" : "never");
             league.IsBanTurn = true;
             league.TimeLeft = timeLeft;
             Poll(2);
@@ -358,7 +367,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheBanCannotBeHoveredYet_ThenNothingIsLocked()
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan.Value = true;
+            settings.BanLockDelayStartSeconds.Choose("instant");
             settings.BanHoverDelaySeconds.Value = 60;
             league.IsBanTurn = true;
             Poll(2);
@@ -385,7 +394,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenATeammateWantsTheBanAndThereIsNoBackup_ThenTheBanIsLeftToThePlayer()
         {
             settings.TopBans[0] = Chosen(Lux);
-            settings.InstaBan.Value = true;
+            settings.BanLockDelayStartSeconds.Choose("instant");
             league.TeammateChampion = Lux;
             league.IsBanTurn = true;
             Poll(2);
@@ -401,7 +410,7 @@ namespace LeagueAutoAccept_Tests
         {
             settings.TopBans[0] = Chosen(Lux);
             settings.BanCrowdFavourite.Value = true;
-            settings.InstaBan.Value = true;
+            settings.BanLockDelayStartSeconds.Choose("instant");
             league.QueueId = 1700;
             league.CrowdFavourites = new[] { Lux };
             league.IsBanTurn = true;
@@ -425,12 +434,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenThePickHoverDelayIsNever_ThenNothingIsHoveredUntilPlanningIsOver(bool isNever, int hoversInPlanning)
         {
             settings.TopPicks[0].Champion = Chosen(Briar);
-            settings.InstantHover.Value = false;
-            settings.PickHoverDelaySeconds.Value = 0;
-            if (isNever)
-            {
-                settings.PickHoverDelaySeconds.Choose("never");
-            }
+            settings.PickHoverDelaySeconds.Choose(isNever ? "never" : "instant");
             league.ChampSelectPhase = "PLANNING";
             Poll(2);
             Assert.Equal(hoversInPlanning, league.Actions.Count);
@@ -498,7 +502,7 @@ namespace LeagueAutoAccept_Tests
             settings.CrowdFavourites[0] = Chosen(Viego);
             settings.CrowdFavourites[1] = Chosen(Ahri);
             settings.Bravery.Value = true;
-            settings.InstaLock.Value = true;
+            settings.PickLockDelayStartSeconds.Choose("instant");
             league.QueueId = 1700;
             league.CrowdFavourites = crowdFavourites;
             league.IsPickTurn = true;

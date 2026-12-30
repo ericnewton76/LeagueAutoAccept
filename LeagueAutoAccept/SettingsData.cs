@@ -36,6 +36,9 @@ namespace LeagueAutoAccept
         /// <summary>How long League lets players accept a game.</summary>
         public const int MaxAcceptDelaySeconds = 10;
 
+        /// <summary>About how long a phase of champ select lasts.</summary>
+        public const int MaxPhaseSeconds = 30;
+
         /// <summary>The longest delay that can be set.</summary>
         public const int MaxDelaySeconds = 999999;
 
@@ -67,11 +70,8 @@ namespace LeagueAutoAccept
         public List<string> ChatMessages = new();
 
         public readonly BoolSetting PreloadData = new() { NeedsSaving = true };
-        public readonly BoolSetting InstaLock = new();
-        public readonly BoolSetting InstaBan = new();
         public readonly BoolSetting DisableUpdateCheck = new() { NeedsSaving = true };
         public readonly BoolSetting AutoPickOrderTrade = new();
-        public readonly BoolSetting InstantHover = new();
         public readonly BoolSetting AutoRestartQueue = new();
         public readonly BoolSetting CancelQueueAfterDodge = new();
 
@@ -79,11 +79,11 @@ namespace LeagueAutoAccept
         public string Language;
 
         public readonly IntSetting AcceptDelaySeconds = new(0, MaxAcceptDelaySeconds, 7);
-        public readonly IntSetting PickHoverDelaySeconds = new(0, MaxDelaySeconds, 10, new SpecialValue(-1, "never"));
-        public readonly IntSetting PickLockDelayStartSeconds = new(0, MaxDelaySeconds, -1, new SpecialValue(-1, "never"));
+        public readonly IntSetting PickHoverDelaySeconds = new(1, MaxPhaseSeconds, 10, new SpecialValue(0, "instant", 'I'), new SpecialValue(60, "never", 'N'));
+        public readonly IntSetting PickLockDelayStartSeconds = new(1, MaxPhaseSeconds, 60, new SpecialValue(0, "instant", 'I'), new SpecialValue(60, "never", 'N'));
         public readonly IntSetting PickLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
         public readonly IntSetting BanHoverDelaySeconds = new(0, MaxDelaySeconds, 2);
-        public readonly IntSetting BanLockDelayStartSeconds = new(0, MaxDelaySeconds, -1, new SpecialValue(-1, "never"));
+        public readonly IntSetting BanLockDelayStartSeconds = new(1, MaxPhaseSeconds, 60, new SpecialValue(0, "instant", 'I'), new SpecialValue(60, "never", 'N'));
         public readonly IntSetting BanLockDelayEndSeconds = new(0, MaxDelaySeconds, 1);
         public readonly IntSetting MaxQueueTimeSeconds = new(0, MaxDelaySeconds, 300);
         public readonly IntSetting ChatMessagesDelaySeconds = new(0, MaxDelaySeconds, 1);
@@ -92,18 +92,6 @@ namespace LeagueAutoAccept
         /// For delays saved before they were in seconds. Rounds up, because locking in 0 seconds before the end is a dodge.
         /// </summary>
         public static int ToSeconds(int milliseconds) => (int)Math.Clamp((milliseconds + 999L) / 1000, 0, MaxDelaySeconds);
-
-        /// <summary>For settings saved when the longest delay was used to mean never.</summary>
-        public void ConvertOldNever()
-        {
-            foreach (IntSetting delay in new[] { PickHoverDelaySeconds, PickLockDelayStartSeconds, BanLockDelayStartSeconds })
-            {
-                if (delay.Value == MaxDelaySeconds)
-                {
-                    delay.Choose("never");
-                }
-            }
-        }
 
         public List<ChampionPick> PicksFor(Role role) => role switch
         {

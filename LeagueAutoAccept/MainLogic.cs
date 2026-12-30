@@ -601,8 +601,7 @@ namespace LeagueAutoAccept
             IntSetting delay = Settings.Current.PickHoverDelaySeconds;
             bool isDelayOver = delay.Is("never") == false && currentTime - delay.Value * 1000L >= champSelectStart;
             return isDelayOver
-                   || champSelectPhase != "PLANNING"
-                   || Settings.Current.InstantHover.Value;
+                   || champSelectPhase != "PLANNING";
         }
 
         private static bool isInCrowdFavoriteChamps(string champId) =>
@@ -720,10 +719,7 @@ namespace LeagueAutoAccept
                 // Nothing to lock in if no champion could be hovered
                 if (lockedChamp == false && championId != 0)
                 {
-                    if (Settings.Current.InstaLock.Value) 
-                        lockChampion(actId, championId, "pick");
-                    else 
-                        checkLockDelay(actId, championId, currentChampSelect, "pick");
+                    checkLockDelay(actId, championId, currentChampSelect, "pick");
                 }
             }
         }
@@ -786,15 +782,7 @@ namespace LeagueAutoAccept
                 return;
             }
 
-            // Check the instaBan setting
-            if (Settings.Current.InstaBan.Value)
-            {
-                lockChampion(actId, championId, "ban");
-            }
-            else
-            {
-                checkLockDelay(actId, championId, currentChampSelect, "ban");
-            }
+            checkLockDelay(actId, championId, currentChampSelect, "ban");
         }
 
         private static void hoverChampion(int actId, int currentChampId, string actType)
@@ -853,6 +841,13 @@ namespace LeagueAutoAccept
 
         private static void checkLockDelay(int actId, int championId, LCUTypes.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
+            IntSetting startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds : Settings.Current.BanLockDelayStartSeconds;
+            if (startDelay.Is("instant"))
+            {
+                lockChampion(actId, championId, actType);
+                return;
+            }
+
             var timer = currentChampSelect.Timer;
 
             // The client only updates its timer when something happens in champ select,
@@ -863,7 +858,6 @@ namespace LeagueAutoAccept
             long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
             long elapsed = timer.TotalTimeInPhase - remaining;
 
-            IntSetting startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds : Settings.Current.BanLockDelayStartSeconds;
             IntSetting endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds : Settings.Current.BanLockDelayEndSeconds;
             bool isStartDelayOver = startDelay.Is("never") == false && elapsed >= startDelay.Value * 1000L;
 

@@ -49,6 +49,11 @@ namespace LeagueAutoAccept.Screens
         {
         }
 
+        /// <param name="character">The typed letter.</param>
+        public virtual void OnCharacter(MenuItem item, char character)
+        {
+        }
+
         public virtual void OnBackspace(MenuItem item)
         {
         }

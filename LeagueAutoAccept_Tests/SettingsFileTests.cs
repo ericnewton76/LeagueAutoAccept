@@ -41,17 +41,17 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenABranchHasNoFileYet_ThenItStartsWithACopyAndLeavesTheOtherFilesAlone()
         {
-            SettingsFile.Save(new SettingsData { InstaLock = { Value = true } });
+            SettingsFile.Save(new SettingsData { AutoRestartQueue = { Value = true } });
             string original = File.ReadAllText(TestSettingsFile.Path);
             File.WriteAllText(SettingsFile.TextPaths[0], "champName:Briar,champId:233");
             SettingsFile.branch = "feature/a";
             try
             {
-                Assert.True(SettingsFile.Load().InstaLock.Value);
+                Assert.True(SettingsFile.Load().AutoRestartQueue.Value);
 
-                SettingsFile.Save(new SettingsData { InstaBan = { Value = true } });
+                SettingsFile.Save(new SettingsData { AutoPickOrderTrade = { Value = true } });
                 SettingsData loaded = SettingsFile.Load();
-                Assert.Equal((false, true), (loaded.InstaLock.Value, loaded.InstaBan.Value));
+                Assert.Equal((false, true), (loaded.AutoRestartQueue.Value, loaded.AutoPickOrderTrade.Value));
 
                 SettingsFile.Delete();
                 Assert.False(File.Exists(SettingsFile.FilePath));
@@ -119,7 +119,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal("Support runes", loaded.SupportPicks[2].Runes.Name);
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
-            Assert.True(loaded.InstaLock.Value);
+            Assert.True(loaded.AutoRestartQueue.Value);
             Assert.Equal(data.MaxQueueTimeSeconds.Value, loaded.MaxQueueTimeSeconds.Value);
             Assert.False(File.Exists(SettingsFile.BrokenPath));
         }
@@ -132,8 +132,8 @@ namespace LeagueAutoAccept_Tests
 
             SettingsData data = SettingsFile.Load();
 
-            Assert.False(data.InstaLock.Value);
-            Assert.True(data.InstaBan.Value);
+            Assert.True(data.PickLockDelayStartSeconds.Is("never"));
+            Assert.True(data.BanLockDelayStartSeconds.Is("instant"));
             Assert.Equal(10, data.PickHoverDelaySeconds.Value);
             Assert.Equal("Teemo", data.TopBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
@@ -167,6 +167,35 @@ namespace LeagueAutoAccept_Tests
             Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.True(data.PickHoverDelaySeconds.Is("never"));
             Assert.True(TextSettings.Parse("banStartlockDelay:999999999").BanLockDelayStartSeconds.Is("never"));
+        }
+
+        [Theory]
+        [InlineData("true", "instant")]
+        [InlineData("false", null)]
+        [InlineData("null", null)]
+        public void WhenAnInstantSwitchWasSaved_ThenItsDelayIsInstantOnlyIfItWasOn(string value, string expected)
+        {
+            SettingsData data = SettingsFile.Parse($$"""
+                {
+                    "instaLock": {{value}}, "instaBan": {{value}}, "instantHover": {{value}},
+                    "pickLockDelayStartSeconds": 3, "banLockDelayStartSeconds": 3, "pickHoverDelaySeconds": 3
+                }
+                """, out bool isComplete);
+
+            Assert.True(isComplete);
+            Assert.All(new[] { data.PickLockDelayStartSeconds, data.BanLockDelayStartSeconds, data.PickHoverDelaySeconds }, delay =>
+            {
+                Assert.Equal(expected, delay.Special?.NameKey);
+                Assert.Equal(expected == null ? 3 : 0, delay.Value);
+            });
+        }
+
+        [Fact]
+        public void WhenAnInstantSwitchIsImported_ThenTheDelayAfterItDoesNotReplaceIt()
+        {
+            SettingsData data = TextSettings.Parse("instaLock:True,pickStartlockDelay:3000,instaBan:False,banStartlockDelay:3000");
+            Assert.True(data.PickLockDelayStartSeconds.Is("instant"));
+            Assert.Equal(3, data.BanLockDelayStartSeconds.Value);
         }
 
         [Fact]
@@ -285,7 +314,8 @@ namespace LeagueAutoAccept_Tests
             // The old format is from before there were roles
             Assert.All(typeof(SettingsData).GetFields().Where(field => field.FieldType == typeof(BoolSetting) && field.Name != nameof(SettingsData.ShowEveryRole)),
                 field => Assert.True(((BoolSetting)field.GetValue(data)).Value));
-            Assert.Equal(Enumerable.Range(1, 8), new[]
+            // The instant switches are on, whatever their delays are
+            Assert.Equal(new[] { 0, 0, 3, 4, 0, 6, 7, 8 }, new[]
             {
                 data.PickHoverDelaySeconds.Value, data.PickLockDelayStartSeconds.Value, data.PickLockDelayEndSeconds.Value, data.BanHoverDelaySeconds.Value, data.BanLockDelayStartSeconds.Value,
                 data.BanLockDelayEndSeconds.Value, data.MaxQueueTimeSeconds.Value, data.ChatMessagesDelaySeconds.Value
@@ -297,10 +327,10 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAnOldRunePageHasColonsOrCommas_ThenTheSettingsAroundItAreStillRead()
         {
-            SettingsData data = TextSettings.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,instaLock:True");
+            SettingsData data = TextSettings.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,autoRestartQueue:True");
 
             Assert.Equal("pt_BR", data.Language);
-            Assert.True(data.InstaLock.Value);
+            Assert.True(data.AutoRestartQueue.Value);
         }
 
         [Fact]
@@ -308,10 +338,10 @@ namespace LeagueAutoAccept_Tests
         {
             SettingsData data = TextSettings.Parse("instaLock:maybe,chatMessages:%,queueMaxTime:99999999999,instaBan:True");
 
-            Assert.False(data.InstaLock.Value);
+            Assert.True(data.PickLockDelayStartSeconds.Is("never"));
             Assert.Empty(data.ChatMessages);
             Assert.Equal(300, data.MaxQueueTimeSeconds.Value);
-            Assert.True(data.InstaBan.Value);
+            Assert.True(data.BanLockDelayStartSeconds.Is("instant"));
             Assert.Null(data.Language);
         }
     }

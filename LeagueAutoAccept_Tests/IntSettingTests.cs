@@ -7,13 +7,13 @@ namespace LeagueAutoAccept_Tests
     public sealed class IntSettingTests
     {
         private readonly IntSetting plain = new(0, 10, 7);
-        private readonly IntSetting special = new(0, 10, 5, new SpecialValue(-1, "test not set"), new SpecialValue(-2, "test auto"));
+        private readonly IntSetting special = new(0, 10, 5, new SpecialValue(-1, "test not set", 'N'), new SpecialValue(-2, "test auto", 'A'));
 
         [Fact]
         public void WhenItIsCreated_ThenItHasItsDefault()
         {
             Assert.Equal((7, 7), (plain.Value, plain.Default));
-            Assert.Equal(-1, new IntSetting(0, 10, -1, new SpecialValue(-1, "test")).Value);
+            Assert.Equal(-1, new IntSetting(0, 10, -1, new SpecialValue(-1, "test", 'N')).Value);
         }
 
         [Theory]
@@ -57,8 +57,8 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTwoSettingsHaveTheSameSpecialValue_ThenEachUsesItsOwnNumber()
         {
-            var below = new IntSetting(0, 10, 0, new SpecialValue(-1, "test never"));
-            var above = new IntSetting(0, 10, 10, new SpecialValue(15, "test never"));
+            var below = new IntSetting(0, 10, 0, new SpecialValue(-1, "test never", 'N'));
+            var above = new IntSetting(0, 10, 10, new SpecialValue(15, "test never", 'N'));
 
             below.Decrease();
             above.Increase();
@@ -72,6 +72,32 @@ namespace LeagueAutoAccept_Tests
             above.Choose("test never");
             Assert.Equal(15, above.Value);
             Assert.Throws<InvalidOperationException>(() => plain.Choose("test never"));
+        }
+
+        [Fact]
+        public void WhenTheSpecialValuesAreOnBothSides_ThenTheArrowsReachThemAtTheEnds()
+        {
+            var delay = new IntSetting(1, 3, 2, new SpecialValue(0, "test instant", 'I'), new SpecialValue(9, "test never", 'N'));
+            Assert.Equal(new[] { 1, 0, 0 }, Decrease(delay, 3));
+            Assert.Equal(new[] { 1, 2, 3, 9, 9 }, Increase(delay, 5));
+
+            delay.TypeDigit(0);
+            Assert.Equal(0, delay.Value);
+            delay.TypeDigit(3);
+            Assert.Equal(3, delay.Value);
+            delay.RemoveDigit();
+            Assert.Equal(0, delay.Value);
+        }
+
+        [Theory]
+        [InlineData('N', -1)]
+        [InlineData('n', -1)]
+        [InlineData('a', -2)]
+        [InlineData('x', 5)]
+        public void WhenAKeyIsPressed_ThenOnlyItsSpecialValueIsChosen(char key, int expected)
+        {
+            special.ChooseByKey(key);
+            Assert.Equal(expected, special.Value);
         }
 
         private static int[] Decrease(IntSetting setting, int count) => Repeat(setting, setting.Decrease, count);
@@ -116,9 +142,11 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheRulesContradictEachOther_ThenItCannotBeCreated()
         {
-            Assert.Throws<ArgumentException>(() => new IntSetting(0, 10, 5, new SpecialValue(10, "test")));
+            Assert.Throws<ArgumentException>(() => new IntSetting(0, 10, 5, new SpecialValue(10, "test", 'N')));
             Assert.Throws<ArgumentOutOfRangeException>(() => new IntSetting(0, 10, 11));
             Assert.Throws<ArgumentException>(() => new IntSetting(10, 0, 5));
+            Assert.Throws<ArgumentException>(() => new IntSetting(0, 10, 5, new SpecialValue(-1, "test", '1')));
+            Assert.Throws<ArgumentException>(() => new IntSetting(0, 10, 5, new SpecialValue(-1, "test", 'n'), new SpecialValue(-2, "test 2", 'N')));
         }
     }
 }

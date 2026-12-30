@@ -27,12 +27,13 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.D7, '7');
+            Press(ConsoleKey.N, 'n');
             Press(ConsoleKey.Backspace, '\b');
             Press(ConsoleKey.LeftArrow);
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Escape);
 
-            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "backspace item1", "decrease item1", "increase item1", "escape" }, screen.Calls);
+            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "character item1 n", "backspace item1", "decrease item1", "increase item1", "escape" }, screen.Calls);
         }
 
         [Fact]
@@ -79,6 +80,8 @@ namespace LeagueAutoAccept_Tests
             public override void OnEnter(MenuItem item, ScreenHost host) => Calls.Add("enter " + item.Id);
 
             public override void OnDigit(MenuItem item, int digit) => Calls.Add($"digit {item.Id} {digit}");
+
+            public override void OnCharacter(MenuItem item, char character) => Calls.Add($"character {item.Id} {character}");
 
             public override void OnBackspace(MenuItem item) => Calls.Add("backspace " + item.Id);
 

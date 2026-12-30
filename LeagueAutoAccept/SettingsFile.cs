@@ -29,6 +29,9 @@ namespace LeagueAutoAccept
 
         private const string SecondsSuffix = "Seconds";
 
+        // Not the nearest allowed value to it, unlike the 999999 from before that
+        private const int OldNever = -1;
+
         private const string DefaultName = "LeagueAutoAccept.settings.json";
 
         // Tests point this at a temporary folder
@@ -145,6 +148,9 @@ namespace LeagueAutoAccept
                 }
 
                 isComplete = ReadFields(document.RootElement, data);
+                isComplete &= ReadInstant(document.RootElement, "instaLock", data.PickLockDelayStartSeconds);
+                isComplete &= ReadInstant(document.RootElement, "instaBan", data.BanLockDelayStartSeconds);
+                isComplete &= ReadInstant(document.RootElement, "instantHover", data.PickHoverDelaySeconds);
             }
             catch (JsonException ex)
             {
@@ -153,7 +159,6 @@ namespace LeagueAutoAccept
             }
 
             RemoveNulls(data);
-            data.ConvertOldNever();
             return data;
         }
 
@@ -177,6 +182,22 @@ namespace LeagueAutoAccept
             return isComplete;
         }
 
+        /// <summary>Reads a switch that is a delay now. It applied whatever the delay was.</summary>
+        /// <returns>False if the value couldn't be read.</returns>
+        private static bool ReadInstant(JsonElement json, string name, IntSetting delay)
+        {
+            if (json.TryGetProperty(name, out JsonElement value) == false || value.ValueKind == JsonValueKind.Null)
+            {
+                return true;
+            }
+
+            if (value.ValueKind == JsonValueKind.True)
+            {
+                delay.Choose("instant");
+            }
+            return value.ValueKind is JsonValueKind.True or JsonValueKind.False;
+        }
+
         private static bool TrySet(object data, FieldInfo field, JsonElement value, bool isMilliseconds = false)
         {
             try
@@ -187,6 +208,10 @@ namespace LeagueAutoAccept
                 {
                     int number = value.Deserialize<int>(Options);
                     setting.Value = isMilliseconds ? SettingsData.ToSeconds(number) : number;
+                    if (number == OldNever && setting.SpecialValues.Any(special => special.NameKey == "never"))
+                    {
+                        setting.Choose("never");
+                    }
                 }
                 else if (current is BoolSetting boolSetting)
                 {

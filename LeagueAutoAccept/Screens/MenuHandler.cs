@@ -77,9 +77,12 @@ namespace LeagueAutoAccept.Screens
         public void ShowDelay(string id, IntSetting seconds)
         {
             MenuItem item = this[id];
-            item.Value = seconds.Special == null ? seconds.Value + " s" : Strings.Get(seconds.Special.NameKey);
-            item.ValueWidth = seconds.SpecialValues.Select(special => Strings.Get(special.NameKey).Length).Append(LongestDelay).Max();
+            item.Value = seconds.Special == null ? seconds.Value + " s" : NameOf(seconds.Special);
+            item.ValueWidth = seconds.SpecialValues.Select(special => NameOf(special).Length).Append(LongestDelay).Max();
+            item.KeysExplanation = seconds.SpecialValues.Select(special => special.Key + " " + Strings.Get(special.NameKey)).ToArray();
         }
+
+        private static string NameOf(SpecialValue special) => "(" + Strings.Get(special.NameKey) + ")";
 
         /// <summary>Marks the item that is chosen among the items of this menu.</summary>
         public void ShowSelected(string id, bool isSelected)
@@ -110,7 +113,8 @@ namespace LeagueAutoAccept.Screens
 
             if (KeysExplanationPanel != null)
             {
-                grid.WriteCentered(bottom, string.Join(KeysSeparator, KeysExplanationPanel.Select(Strings.Get)), Theme.Muted);
+                IEnumerable<string> keys = KeysExplanationPanel.Select(Strings.Get).Concat(Items[SelectedIndex].KeysExplanation);
+                grid.WriteCentered(bottom, string.Join(KeysSeparator, keys), Theme.Muted);
             }
         }
 
@@ -150,6 +154,10 @@ namespace LeagueAutoAccept.Screens
                     if (char.IsAsciiDigit(key.KeyChar))
                     {
                         screen.OnDigit(item, key.KeyChar - '0');
+                    }
+                    else if (char.IsLetter(key.KeyChar))
+                    {
+                        screen.OnCharacter(item, key.KeyChar);
                     }
                     break;
             }

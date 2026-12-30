@@ -125,12 +125,10 @@ flowchart TD
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
     L -- "yes" --> M["Hover bravery, id -3"]
     L -- "no" --> N
-    M --> N{"InstaLock on?"}
-    N -- "yes" --> O["Lock in"]
-    N -- "no" --> P["Lock in when the lock delay allows"]
+    M --> N["Lock in when the lock delay allows"]
 ```
 
-It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed. If that is Never, nothing is hovered during `PLANNING`.
+It is time to hover when either of these is true: the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed. If that is Instant, it is always time. If it is Never, nothing is hovered during `PLANNING`.
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
@@ -144,7 +142,7 @@ Bans only happen on the player's turn and never in the `PLANNING` phase. Each ro
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
    - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none, the ban is left to the player.
    - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
-2. Lock in the hovered champion, immediately if `InstaBan` is on, or when the lock delay allows. Nothing is locked while nothing is hovered, except for the Arena case above.
+2. Lock in the hovered champion when the lock delay allows. Nothing is locked while nothing is hovered, except for the Arena case above.
 
 If the hover gets cleared, the target is hovered again.
 
@@ -152,8 +150,10 @@ If the hover gets cleared, the target is hovered again.
 
 `checkLockDelay` locks in when either condition is true, using the client's timer for the current phase:
 
-- Time elapsed is at least `PickLockDelayStartSeconds` or `BanLockDelayStartSeconds`, unless that is Never (-1)
+- Time elapsed is at least `PickLockDelayStartSeconds` or `BanLockDelayStartSeconds`, unless that is Never
 - Time remaining is at most `PickLockDelayEndSeconds` or `BanLockDelayEndSeconds`
+
+If the start delay is Instant, it locks in without looking at the timer.
 
 The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
 

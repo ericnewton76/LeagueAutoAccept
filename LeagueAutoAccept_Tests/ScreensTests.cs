@@ -112,6 +112,7 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.BanCrowdFavourite.Value = false;
             Settings.Current.AcceptDelaySeconds.Value = 3;
             Settings.Current.PickHoverDelaySeconds.Value = 10;
+            Settings.Current.BanHoverDelaySeconds.Value = 10;
             Settings.Current.BanLockDelayStartSeconds.Choose("never");
             Settings.Current.Language = "en";
             Settings.Current.ShowEveryRole.Value = false;
@@ -226,14 +227,31 @@ namespace LeagueAutoAccept_Tests
         public void WhenTypingInADelay_ThenOnlyDigitsAndBackspaceAreAccepted()
         {
             Open(new DelaysScreen(Settings.Current));
-            Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.DownArrow, 4);
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
-            Assert.Equal(105, Settings.Current.PickHoverDelaySeconds.Value);
+            Assert.Equal(105, Settings.Current.BanHoverDelaySeconds.Value);
             Assert.EndsWith(". 105 s", SelectedRow);
 
             Press(ConsoleKey.Backspace, 7, '\b');
-            Assert.Equal(0, Settings.Current.PickHoverDelaySeconds.Value);
+            Assert.Equal(0, Settings.Current.BanHoverDelaySeconds.Value);
+        }
+
+        [Fact]
+        public void WhenADelayHasSpecialValues_ThenTheirKeysAreShownAndChooseThem()
+        {
+            Open(new DelaysScreen(Settings.Current));
+            string never = Strings.Get("never");
+            Assert.DoesNotContain("N " + never, Shown);
+
+            Press(ConsoleKey.DownArrow);
+            Assert.Contains("N " + never, Shown);
+            Press(ConsoleKey.N, character: 'n');
+            Assert.True(Settings.Current.PickHoverDelaySeconds.Is("never"));
+            Assert.EndsWith($". ({never})", SelectedRow);
+
+            Press(ConsoleKey.I, character: 'I');
+            Assert.True(Settings.Current.PickHoverDelaySeconds.Is("instant"));
         }
 
         [Fact]
@@ -271,7 +289,7 @@ namespace LeagueAutoAccept_Tests
             Strings.AvailableLanguages.Clear();
             Strings.AvailableLanguages.AddRange(new[] { ("en", "English"), ("xx", "Test language") });
             Open(new SettingsScreen(Settings.Current));
-            Press(ConsoleKey.DownArrow, 10);
+            Press(ConsoleKey.DownArrow, 7);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
