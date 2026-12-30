@@ -1,3 +1,4 @@
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept

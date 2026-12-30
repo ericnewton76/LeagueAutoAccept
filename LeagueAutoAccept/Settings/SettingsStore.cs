@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     internal class SettingsStore
     {

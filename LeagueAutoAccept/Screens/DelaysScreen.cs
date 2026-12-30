@@ -1,10 +1,12 @@
+using LeagueAutoAccept.Settings;
+
 namespace LeagueAutoAccept.Screens
 {
     internal sealed class DelaysScreen : MenuScreen
     {
-        private readonly Settings settings;
+        private readonly Settings.Settings settings;
 
-        public DelaysScreen(Settings settings)
+        public DelaysScreen(Settings.Settings settings)
         {
             this.settings = settings;
             InitializeComponent();

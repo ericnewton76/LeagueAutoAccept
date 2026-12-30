@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     /// <summary>
     /// Reads the "key:value,key:value" settings of versions up to 3.7, except the champions, bans, runes and spells.

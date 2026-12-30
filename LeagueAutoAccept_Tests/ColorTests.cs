@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LeagueAutoAccept;
 using LeagueAutoAccept.Screens;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Spectre.Console.Rendering;

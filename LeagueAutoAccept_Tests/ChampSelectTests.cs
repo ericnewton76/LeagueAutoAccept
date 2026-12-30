@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
 using Xunit;
 

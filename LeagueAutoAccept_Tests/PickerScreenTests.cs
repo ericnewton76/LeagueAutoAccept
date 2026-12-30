@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using LeagueAutoAccept;
 using LeagueAutoAccept.Screens;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 using Xunit;

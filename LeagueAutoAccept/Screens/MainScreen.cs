@@ -1,4 +1,5 @@
 using System;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept.Screens

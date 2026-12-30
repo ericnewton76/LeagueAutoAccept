@@ -7,7 +7,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     /// <summary>Reads and writes the settings file, and imports the text file of versions up to 3.7.</summary>
     internal static class SettingsJsonFile

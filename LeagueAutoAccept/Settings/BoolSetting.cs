@@ -1,4 +1,4 @@
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     /// <summary>A setting that is on or off.</summary>
     internal sealed class BoolSetting

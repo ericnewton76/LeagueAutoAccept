@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using LeagueAutoAccept;
 using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.Settings;
 using Xunit;
 
 namespace LeagueAutoAccept_Tests

@@ -1,12 +1,13 @@
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept.Screens
 {
     internal sealed class ArenaScreen : MenuScreen
     {
-        private readonly Settings settings;
+        private readonly Settings.Settings settings;
 
-        public ArenaScreen(Settings settings)
+        public ArenaScreen(Settings.Settings settings)
         {
             this.settings = settings;
             InitializeComponent();

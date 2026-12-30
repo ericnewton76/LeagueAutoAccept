@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     /// <summary>A number that means something else in one setting. Another setting can use another number for the same.</summary>
     /// <param name="NameKey">What it means, which is also its translation key.</param>

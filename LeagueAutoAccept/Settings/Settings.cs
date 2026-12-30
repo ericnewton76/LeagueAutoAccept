@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.Settings
 {
     /// <summary>A chosen champion, rune page or summoner spell.</summary>
     internal sealed class Choice

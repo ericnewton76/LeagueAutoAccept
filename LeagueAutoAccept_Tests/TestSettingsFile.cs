@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
 
 namespace LeagueAutoAccept_Tests

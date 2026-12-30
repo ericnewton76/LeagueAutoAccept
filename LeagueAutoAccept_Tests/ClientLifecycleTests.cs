@@ -6,6 +6,7 @@ using System.Net.WebSockets;
 using System.Threading.Tasks;
 using LeagueAutoAccept;
 using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Xunit;
 

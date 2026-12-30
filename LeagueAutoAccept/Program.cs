@@ -13,6 +13,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using LeagueAutoAccept.Screens;
+using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
 
