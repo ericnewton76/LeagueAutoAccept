@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using LeagueAutoAccept;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU;
+using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
@@ -56,7 +57,7 @@ namespace LeagueAutoAccept_Tests
 
         private void Reset()
         {
-            Data.clear();
+            LeagueData.clear();
             settings.PickHoverDelaySeconds.Value = 10;
             settings.PrimaryRole = null;
             settings.SecondaryRole = null;
@@ -71,7 +72,7 @@ namespace LeagueAutoAccept_Tests
 
         private void Choose(int index)
         {
-            itemList runes = RecommendedRunes.Load(Mordekaiser, Role.Jungle)[index];
+            LeagueItem runes = RecommendedRunes.Load(Mordekaiser, Role.Jungle)[index];
             pick.Runes.Set(runes.name, runes.id);
         }
 

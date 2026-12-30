@@ -1,7 +1,7 @@
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>What the app does when League opens and closes.</summary>
     internal sealed class ClientLifecycle
@@ -37,7 +37,7 @@ namespace LeagueAutoAccept
             events.Disconnect();
             MainLogic.setPhase("");
             transport.Disconnect();
-            Data.clear();
+            LeagueData.clear();
             ui.ClientClosed();
         }
 
@@ -58,8 +58,8 @@ namespace LeagueAutoAccept
 
         private void Preload()
         {
-            bool championsLoaded = Data.loadChampionsList(ui);
-            bool spellsLoaded = Data.loadSpellsList(ui);
+            bool championsLoaded = LeagueData.loadChampionsList(ui);
+            bool spellsLoaded = LeagueData.loadSpellsList(ui);
             if (championsLoaded == false || spellsLoaded == false)
             {
                 ui.ShowMessage(new[] { Strings.Get("some_league_data_failed"), Strings.Get("app_keep_running_retry") },

@@ -167,7 +167,7 @@ Once `ChatMessagesDelaySeconds` has passed and the champ select chat room exists
 
 Both spells are set with one request, because League refuses the same spell twice. It is retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell that isn't configured or isn't available in the game mode leaves the current one alone.
 
-League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`Data.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
+League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`LeagueData.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.
 
 If a chosen spell is in the other slot already, the two are swapped. A jungler always gets Smite, in the slot that nothing is chosen for or else the one without Flash. Smite can't be chosen for the other roles, and is cleared there when the settings are loaded (`SettingsJsonFile`).
 
@@ -177,7 +177,7 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 
 ## API calls
 
-`LeagueClient/LeagueClient.cs` is the only place with these paths, and `LeagueClientTests` pins every request. `MainLogicTests` runs this workflow against `FakeLeagueClient`, so it needs no League.
+`LCU/LeagueClient.cs` is the only place with these paths, and `LeagueClientTests` pins every request. `MainLogicTests` runs this workflow against `FakeLeagueClient`, so it needs no League.
 
 | Purpose | Request |
 |---|---|
@@ -199,7 +199,7 @@ If a chosen spell is in the other slot already, the two are swapped. A jungler a
 
 Found while tracing the code. None has been reproduced in a live client.
 
-1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
+1. **Fixed: saved spells were silently skipped.** They were marked as done when `LeagueData.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
 2. **Fixed: instant ban could lock before the target registered.** `handleBanAction` locked with the champion id read before the hover, which was 0 on the first pass. It now locks the champion that it hovered.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace LeagueAutoAccept.LCUTypes
+namespace LeagueAutoAccept.LCU.Types
 {
     /// <summary>A rune page that League recommends for a champion in a role. It has no id that can be selected.</summary>
     /// <param name="PrimaryRecommendationAttribute">The last part of its title, such as "kDamagePerSecond".</param>

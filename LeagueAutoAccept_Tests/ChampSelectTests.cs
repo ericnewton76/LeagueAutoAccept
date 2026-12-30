@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
 using Xunit;
@@ -24,7 +25,7 @@ namespace LeagueAutoAccept_Tests
         {
             Reset();
             settings.PickHoverDelaySeconds.Choose("instant");
-            Data.clear();
+            LeagueData.clear();
             LeagueClients.Current = league;
             MainLogic.sleep = _ => { };
 
@@ -37,7 +38,7 @@ namespace LeagueAutoAccept_Tests
         {
             LeagueClients.Current = originalClient;
             MainLogic.sleep = Thread.Sleep;
-            Data.clear();
+            LeagueData.clear();
             Reset();
         }
 

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace LeagueAutoAccept.LCUTypes;
+namespace LeagueAutoAccept.LCU.Types;
 
 /// <summary>Only the part of the lobby that the app uses.</summary>
 public record LolLobbyV2Lobby(

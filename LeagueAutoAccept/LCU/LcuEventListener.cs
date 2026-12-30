@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>
     /// Listens to the events of the League client, and reports that something changed but not what. The app also polls,

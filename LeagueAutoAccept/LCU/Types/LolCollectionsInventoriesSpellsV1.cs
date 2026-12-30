@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace LeagueAutoAccept.LCUTypes;
+namespace LeagueAutoAccept.LCU.Types;
 
 public record LolCollectionsInventoriesSpellsV1(
 	[property: JsonPropertyName("spells")] IReadOnlyList<ulong> Spells,

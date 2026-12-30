@@ -21,7 +21,7 @@ A pick can only use a rune page that the user made. League also recommends rune 
 - `LeagueAutoAccept/MainLogic.cs`: `usePick` and `handleRunes` select the page of a pick
 - `LeagueAutoAccept/RolePicks.cs`: `ChampionPick.Runes`, the choice that is saved
 - `LeagueAutoAccept/Screens/Pickers.cs`: the rune picker
-- `LeagueAutoAccept/LCUTypes/LolPerksPagesV1.cs`: a rune page as League returns it
+- `LeagueAutoAccept/LCU/Types/LolPerksPagesV1.cs`: a rune page as League returns it
 - `todo/league-client-abstraction-dec2026.md`: what is known about Riot's rules for the client API
 - `todo/fake-league-process-dec2026.md`: could show this without a real game, once it exists
 

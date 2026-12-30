@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Management;
 using System.Text.RegularExpressions;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>Finds the League client, and reads how to reach it from its command line.</summary>
     internal static class LeagueProcessLocator

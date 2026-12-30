@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>Reports when League opens and closes. A restart is reported as both.</summary>
     internal sealed class LeagueClientWatcher

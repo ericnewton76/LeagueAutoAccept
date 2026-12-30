@@ -1,3 +1,4 @@
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept;
 using NLog;
 using NLog.Config;

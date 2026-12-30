@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Settings;
@@ -127,9 +128,9 @@ namespace LeagueAutoAccept_Tests
             SettingsStore.Current.CrowdFavourites[0] = new Choice();
             SettingsStore.Current.TopPicks = RolePicks.CreateDefault(Role.Top);
             SettingsStore.Current.JunglePicks = RolePicks.CreateDefault(Role.Jungle);
-            Data.spellsSorted = new List<spellList>();
-            Data.champsSorted = Enumerable.Range(1, 30)
-                .Select(i => new itemList { name = "Champion" + i, id = i.ToString(), free = true })
+            LeagueData.spellsSorted = new List<SummonerSpell>();
+            LeagueData.champsSorted = Enumerable.Range(1, 30)
+                .Select(i => new LeagueItem { name = "Champion" + i, id = i.ToString(), free = true })
                 .ToList();
         }
 
@@ -404,7 +405,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAJunglerChoosesFlashInsteadOfSmite_ThenBothAreShown()
         {
-            Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
+            LeagueData.spellsSorted = new List<SummonerSpell> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
             ClientChanges(true);
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.DownArrow, 4);

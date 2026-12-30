@@ -1,4 +1,4 @@
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>How to reach one running League client. A restarted client gets a new one.</summary>
     internal sealed record LcuConnection(int ProcessId, int Port, string Token)

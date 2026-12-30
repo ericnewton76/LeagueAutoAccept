@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>The answer to a query.</summary>
     /// <param name="IsSuccess">Whether League answered with a value that could be read. Value is only set if it did.</param>

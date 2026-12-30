@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Net.Http;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU.Types;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>The real League client. The only place that knows its endpoints.</summary>
     internal sealed class LeagueClient : ILeagueClient

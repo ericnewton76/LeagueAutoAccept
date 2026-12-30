@@ -1,6 +1,6 @@
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU.Types;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>
     /// What the app asks of League. Nothing throws when League is closed or refuses: queries return a result

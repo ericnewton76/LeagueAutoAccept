@@ -15,9 +15,9 @@ The only ways to see the whole app work are a real game or the tests:
 
 - Planning session ID: `e739716c-ab5e-493e-aa9a-183a65624333`
 - Planned at commit `cbb81ff` on `main`
-- `LeagueAutoAccept/LeagueClient/LeagueProcessLocator.cs`: how the app finds League
-- `LeagueAutoAccept/LeagueClient/LcuTransport.cs`: the connection, login and certificate check
-- `LeagueAutoAccept/LeagueClient/LeagueClient.cs`: every request the app makes
+- `LeagueAutoAccept/LCU/LeagueProcessLocator.cs`: how the app finds League
+- `LeagueAutoAccept/LCU/LcuTransport.cs`: the connection, login and certificate check
+- `LeagueAutoAccept/LCU/LeagueClient.cs`: every request the app makes
 - `LeagueAutoAccept_Tests/FakeLeagueClient.cs`: the state and answers to reuse
 - `LeagueAutoAccept_Tests/LeagueClientTests.cs`: the exact path and body of every request
 - `docs/main-logic-workflow.md`: what the app does in each phase

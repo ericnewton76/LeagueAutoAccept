@@ -3,29 +3,16 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
-    public class itemList
-    {
-        public string name { get; set; }
-        public string id { get; set; }
-        public bool free { get; set; }
-    }
-
-    public class spellList
-    {
-        public string name { get; set; }
-        public string id { get; set; }
-        public List<string> gameModes { get; set; } = new();
-    }
-
-    internal class Data
+    /// <summary>What was loaded from the League client, kept in memory until League closes.</summary>
+    internal class LeagueData
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
-        public static List<itemList> champsSorted = new List<itemList>();
-        public static List<itemList> runesList = new List<itemList>();
-        public static List<spellList> spellsSorted = new List<spellList>();
+        public static List<LeagueItem> champsSorted = new List<LeagueItem>();
+        public static List<LeagueItem> runesList = new List<LeagueItem>();
+        public static List<SummonerSpell> spellsSorted = new List<SummonerSpell>();
 
         public static long currentSummonerId = 0;
         public static string currentChatId = "";
@@ -41,9 +28,9 @@ namespace LeagueAutoAccept
             {
                 generation++;
                 // New lists, because the UI thread may be reading the old ones
-                champsSorted = new List<itemList>();
-                runesList = new List<itemList>();
-                spellsSorted = new List<spellList>();
+                champsSorted = new List<LeagueItem>();
+                runesList = new List<LeagueItem>();
+                spellsSorted = new List<SummonerSpell>();
                 currentSummonerId = 0;
             }
         }
@@ -79,7 +66,7 @@ namespace LeagueAutoAccept
             if (currentSummonerId == 0)
             {
                 Log.Info("Loading summonerId from service");
-                ClientResult<LCUTypes.LolSummonerV1CurrentSummoner> currentSummoner;
+                ClientResult<Types.LolSummonerV1CurrentSummoner> currentSummoner;
                 using (status.ShowWhile(Strings.Get("getting_summoner_id")))
                 {
                     currentSummoner = LeagueClients.Current.GetCurrentSummoner();
@@ -122,9 +109,9 @@ namespace LeagueAutoAccept
                     return false;
                 }
 
-                List<itemList> champs = new List<itemList>();
+                List<LeagueItem> champs = new List<LeagueItem>();
 
-                ClientResult<LCUTypes.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
+                ClientResult<Types.LolChampionsInventoriesChampionsMinimalV1[]> ownedChampsResp;
                 using (status.ShowWhile(Strings.Get("getting_champions_list")))
                 {
                     ownedChampsResp = LeagueClients.Current.GetChampions(currentSummonerId);
@@ -141,7 +128,7 @@ namespace LeagueAutoAccept
                     .Select(group => group.OrderBy(x => x.Id).First())
                     .Select(x => {
                         bool isAvailable = x.Ownership.Owned || x.Ownership.XboxGPReward || x.FreeToPlay;
-                        return new itemList() { name = x.Name, id = x.Id.ToString(), free = isAvailable };
+                        return new LeagueItem() { name = x.Name, id = x.Id.ToString(), free = isAvailable };
                     })
                     .OrderBy(x => x.name)
                     .ToList();
@@ -163,9 +150,9 @@ namespace LeagueAutoAccept
                     return false;
                 }
 
-                List<itemList> list = new List<itemList>();
+                List<LeagueItem> list = new List<LeagueItem>();
 
-                ClientResult<LCUTypes.LolPerksPagesV1[]> runesResp;
+                ClientResult<Types.LolPerksPagesV1[]> runesResp;
                 using (status.ShowWhile(Strings.Get("getting_runes_list")))
                 {
                     runesResp = LeagueClients.Current.GetRunePages();
@@ -182,7 +169,7 @@ namespace LeagueAutoAccept
 
                 var pages = userPages
                     .Where(x => x.IsValid == true)
-                    .Select(x => new itemList() { name = (string)x.Name, id = x.Id.ToStringInvariant(), free = true })
+                    .Select(x => new LeagueItem() { name = (string)x.Name, id = x.Id.ToStringInvariant(), free = true })
                     .ToList();
                 return store(loadGeneration, () => runesList = pages);
             }
@@ -196,7 +183,7 @@ namespace LeagueAutoAccept
             Log.Debug("spellsSorted.Count={0}", spellsSorted?.Count);
             if (!spellsSorted.Any())
             {
-                ClientResult<LCUTypes.LolGameDataSummonerSpellV1[]> spellsResp;
+                ClientResult<Types.LolGameDataSummonerSpellV1[]> spellsResp;
                 using (status.ShowWhile(Strings.Get("getting_spells_list")))
                 {
                     spellsResp = LeagueClients.Current.GetSummonerSpells();
@@ -208,7 +195,7 @@ namespace LeagueAutoAccept
                 }
 
                 // Add to list with names and available gamemodes
-                var spellsTmp = new List<spellList>(20);
+                var spellsTmp = new List<SummonerSpell>(20);
                 foreach (var spell in spellsResp.Value)
                 {
                     if (spell == null)
@@ -220,7 +207,7 @@ namespace LeagueAutoAccept
                     if (gameModes.Count == 0)
                         continue;
 
-                    spellsTmp.Add(new spellList()
+                    spellsTmp.Add(new SummonerSpell()
                     {
                         name = spell.Name,
                         id = spell.Id.ToString(),
@@ -255,7 +242,7 @@ namespace LeagueAutoAccept
         /// The spells to choose from, with each name once. League lists some twice, with another id for modes like
         /// League Classic. The one for normal games is used if there is one.
         /// </summary>
-        public static List<spellList> uniqueSpells()
+        public static List<SummonerSpell> uniqueSpells()
         {
             return spellsSorted.GroupBy(spell => spell.name, StringComparer.OrdinalIgnoreCase).Select(normalVersion).ToList();
         }
@@ -274,19 +261,19 @@ namespace LeagueAutoAccept
             return versionsOfSpell(id, name).Where(spell => spell.gameModes.Contains(gameMode)).Select(toId).DefaultIfEmpty(0).Min();
         }
 
-        private static List<spellList> versionsOfSpell(int id, string name)
+        private static List<SummonerSpell> versionsOfSpell(int id, string name)
         {
             string knownName = spellsSorted.FirstOrDefault(spell => spell.id == id.ToString())?.name ?? name;
             return id == 0
-                ? new List<spellList>()
+                ? new List<SummonerSpell>()
                 : spellsSorted.Where(spell => string.Equals(spell.name, knownName, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
-        private static spellList normalVersion(IEnumerable<spellList> versions)
+        private static SummonerSpell normalVersion(IEnumerable<SummonerSpell> versions)
         {
             return versions.OrderByDescending(spell => spell.gameModes.Contains("CLASSIC")).ThenBy(toId).First();
         }
 
-        private static int toId(spellList spell) => int.TryParse(spell.id, out int id) ? id : int.MaxValue;
+        private static int toId(SummonerSpell spell) => int.TryParse(spell.id, out int id) ? id : int.MaxValue;
     }
 }

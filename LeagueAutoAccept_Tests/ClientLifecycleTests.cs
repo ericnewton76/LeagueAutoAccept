@@ -5,7 +5,8 @@ using System.Linq;
 using System.Net.WebSockets;
 using System.Threading.Tasks;
 using LeagueAutoAccept;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU;
+using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Xunit;
@@ -48,7 +49,7 @@ namespace LeagueAutoAccept_Tests
             Assert.False(SettingsStore.saveSettings);
             Strings.LoadLanguages();
             LeagueClients.Current = league;
-            Data.clear();
+            LeagueData.clear();
         }
 
         public void Dispose()
@@ -59,7 +60,7 @@ namespace LeagueAutoAccept_Tests
             SettingsStore.Current.PreloadData.Value = false;
             MainLogic.isPaused = false;
             MainLogic.isClientOpen = false;
-            Data.clear();
+            LeagueData.clear();
         }
 
         private LeagueClientWatcher CreateWatcher() => new(
@@ -137,23 +138,23 @@ namespace LeagueAutoAccept_Tests
             var lifecycle = CreateLifecycle();
 
             lifecycle.Opened(new LcuConnection(1, 1, ""));
-            Assert.True(Data.loadRunesList(AppStatus.None));
+            Assert.True(LeagueData.loadRunesList(AppStatus.None));
 
             Assert.Equal(new[] { "opened" }, ui.Events);
             Assert.True(MainLogic.isClientOpen);
             Assert.Equal("pt_BR", Strings.CurrentLanguage);
-            Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
-            Assert.Equal(new[] { "Lethal" }, Data.runesList.Select(page => page.name));
-            Assert.Equal(new[] { "4", "11", "14", "32" }, Data.uniqueSpells().Select(spell => spell.id));
+            Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, LeagueData.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
+            Assert.Equal(new[] { "Lethal" }, LeagueData.runesList.Select(page => page.name));
+            Assert.Equal(new[] { "4", "11", "14", "32" }, LeagueData.uniqueSpells().Select(spell => spell.id));
 
             lifecycle.Closed();
 
             Assert.Equal(new[] { "opened", "closed" }, ui.Events);
             Assert.False(MainLogic.isClientOpen);
-            Assert.Empty(Data.champsSorted);
-            Assert.Empty(Data.runesList);
-            Assert.Empty(Data.spellsSorted);
-            Assert.Equal(0, Data.currentSummonerId);
+            Assert.Empty(LeagueData.champsSorted);
+            Assert.Empty(LeagueData.runesList);
+            Assert.Empty(LeagueData.spellsSorted);
+            Assert.Equal(0, LeagueData.currentSummonerId);
         }
 
         [Fact]
@@ -198,7 +199,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenLeagueClosesDuringALoad_ThenTheAnswerIsDiscarded(string list, int closesDuringQuery)
         {
             var lifecycle = CreateLifecycle();
-            string chatId = Data.currentChatId;
+            string chatId = LeagueData.currentChatId;
             int queries = 0;
             league.DuringQuery = () =>
             {
@@ -211,18 +212,18 @@ namespace LeagueAutoAccept_Tests
 
             bool isLoaded = list switch
             {
-                "champions" => Data.loadChampionsList(AppStatus.None),
-                "runes" => Data.loadRunesList(AppStatus.None),
-                "spells" => Data.loadSpellsList(AppStatus.None),
-                _ => Data.loadPlayerChatId()
+                "champions" => LeagueData.loadChampionsList(AppStatus.None),
+                "runes" => LeagueData.loadRunesList(AppStatus.None),
+                "spells" => LeagueData.loadSpellsList(AppStatus.None),
+                _ => LeagueData.loadPlayerChatId()
             };
 
             Assert.False(isLoaded);
-            Assert.Empty(Data.champsSorted);
-            Assert.Empty(Data.runesList);
-            Assert.Empty(Data.spellsSorted);
-            Assert.Equal(0, Data.currentSummonerId);
-            Assert.Equal(chatId, Data.currentChatId);
+            Assert.Empty(LeagueData.champsSorted);
+            Assert.Empty(LeagueData.runesList);
+            Assert.Empty(LeagueData.spellsSorted);
+            Assert.Equal(0, LeagueData.currentSummonerId);
+            Assert.Equal(chatId, LeagueData.currentChatId);
         }
 
         [Theory]

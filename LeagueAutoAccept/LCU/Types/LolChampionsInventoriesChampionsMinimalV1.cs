@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace LeagueAutoAccept.LCUTypes;
+namespace LeagueAutoAccept.LCU.Types;
 
 // LolChampionsInventoriesChampionsMinimalV1 myDeserializedClass = JsonSerializer.Deserialize<List<LolChampionsInventoriesChampionsMinimalV1>>(myJsonResponse);
 public record Ownership(

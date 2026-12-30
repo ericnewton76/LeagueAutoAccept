@@ -5,7 +5,8 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LeagueAutoAccept;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU;
+using LeagueAutoAccept.LCU.Types;
 
 namespace LeagueAutoAccept_Tests
 {

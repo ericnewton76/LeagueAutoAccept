@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace LeagueAutoAccept.LCUTypes
+namespace LeagueAutoAccept.LCU.Types
 {
 	// Root myDeserializedClass = JsonSerializer.Deserialize<Root>(myJsonResponse);
 	public record Bans(

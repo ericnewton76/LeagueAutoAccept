@@ -1,5 +1,5 @@
 using LeagueAutoAccept;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU.Types;
 using System.Text.Json;
 using Xunit;
 

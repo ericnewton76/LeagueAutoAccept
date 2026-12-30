@@ -4,7 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using LeagueAutoAccept;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU;
+using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Settings;
 using Xunit;
 
@@ -28,7 +29,7 @@ namespace LeagueAutoAccept_Tests
             LeagueClients.Current = league;
             MainLogic.sleep = _ => { };
             MainLogic.isClientOpen = true;
-            Data.clear();
+            LeagueData.clear();
             ResetSettings();
 
             settings.AcceptDelaySeconds.Value = 0;
@@ -48,7 +49,7 @@ namespace LeagueAutoAccept_Tests
             MainLogic.isPaused = false;
             MainLogic.isClientOpen = false;
             MainLogic.setPhase("");
-            Data.clear();
+            LeagueData.clear();
             ResetSettings();
         }
 

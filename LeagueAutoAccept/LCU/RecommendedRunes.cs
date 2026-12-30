@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LeagueAutoAccept.LCUTypes;
+using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Settings;
 
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.LCU
 {
     /// <summary>What a rune page is created from or changed to.</summary>
     internal sealed record RunePageContent(string Name, int PrimaryStyleId, int SubStyleId, IReadOnlyList<int> SelectedPerkIds, bool Current = true);
@@ -27,14 +27,14 @@ namespace LeagueAutoAccept
 
         /// <summary>The pages to choose from, or none if League doesn't answer.</summary>
         /// <param name="role">League returns the ones for the usual role of the champion if it has none for this one.</param>
-        public static List<itemList> Load(string championId, Role role)
+        public static List<LeagueItem> Load(string championId, Role role)
         {
             string position = PositionOf(role);
             var response = LeagueClients.Current.GetRecommendedRunePages(int.Parse(championId), position);
             if (response.IsSuccess == false)
             {
                 Log.Warn("Failed to load the recommended runes. championId={0} statusCode={1}", championId, response.Status);
-                return new List<itemList>();
+                return new List<LeagueItem>();
             }
 
             // Some champions have two with the same keystone, second tree and title
@@ -42,7 +42,7 @@ namespace LeagueAutoAccept
                 .GroupBy(NameOf)
                 .SelectMany(group => group.Select((page, i) => (Page: page, Name: i == 0 ? group.Key : $"{group.Key} ({i + 1})")))
                 .OrderBy(item => Array.IndexOf(response.Value, item.Page))
-                .Select(item => new itemList { name = item.Name, id = $"{IdPrefix}{position}:{item.Page.RecommendationId}" })
+                .Select(item => new LeagueItem { name = item.Name, id = $"{IdPrefix}{position}:{item.Page.RecommendationId}" })
                 .ToList();
         }
 

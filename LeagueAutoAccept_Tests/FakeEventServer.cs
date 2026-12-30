@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept;
 
 namespace LeagueAutoAccept_Tests

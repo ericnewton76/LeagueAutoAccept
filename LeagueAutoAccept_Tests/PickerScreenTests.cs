@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Settings;
@@ -33,8 +34,8 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            Data.champsSorted = new List<itemList>();
-            Data.spellsSorted = new List<spellList>();
+            LeagueData.champsSorted = new List<LeagueItem>();
+            LeagueData.spellsSorted = new List<SummonerSpell>();
             SettingsStore.saveSettings = false;
             File.Delete(TestSettingsFile.Path);
         }
@@ -322,7 +323,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenABanIsPicked_ThenTheChampionShownIsSaved()
         {
-            Data.champsSorted = new List<itemList>
+            LeagueData.champsSorted = new List<LeagueItem>
             {
                 new() { name = "Ahri", id = "103" },
                 new() { name = "Special Jinx", id = "10222" },
@@ -347,7 +348,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(false)]
         public void WhenTheSpellPickerOpens_ThenOnlyJunglersAreOfferedSmite(bool isJungle)
         {
-            Data.spellsSorted = new List<spellList> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
+            LeagueData.spellsSorted = new List<SummonerSpell> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } };
 
             ui.Post(() => Pickers.Spells(new Choice(), new Choice(), isJungle).Open(host));
             ui.ProcessQueue(0);
@@ -359,7 +360,7 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenTheChampionPickerOpens_ThenOnlyAvailableChampionsAreOffered()
         {
-            Data.champsSorted = new List<itemList>
+            LeagueData.champsSorted = new List<LeagueItem>
             {
                 new() { name = "Ahri", id = "103" },
                 new() { name = "Jinx", id = "222", free = true }

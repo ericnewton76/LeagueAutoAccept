@@ -12,7 +12,7 @@ Built on branch `feature/websocket-events`, except for the check with a real gam
 
 - Session ID: `ab4881f1-a051-4944-98a3-8a51d61de85d`
 - Planned at commit `ab24c81` on `main`
-- `LeagueAutoAccept/LeagueClient/LcuEventListener.cs`, `LeagueAutoAccept/PollSignal.cs`, and `poll` in `LeagueAutoAccept/MainLogic.cs`
+- `LeagueAutoAccept/LCU/LcuEventListener.cs`, `LeagueAutoAccept/PollSignal.cs`, and `poll` in `LeagueAutoAccept/MainLogic.cs`
 - `docs/main-logic-workflow.md`: how it works
 - `todo/league-client-abstraction-dec2026.md`: the first notes on this
 

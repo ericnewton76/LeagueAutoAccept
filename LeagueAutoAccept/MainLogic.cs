@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.Settings;
 using System.Diagnostics;
 using System.Linq;
@@ -169,7 +170,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static ClientResult<LCUTypes.LolGameflowSessionV1> getGameflowSession()
+        private static ClientResult<LCU.Types.LolGameflowSessionV1> getGameflowSession()
         {
             var session = LeagueClients.Current.GetGameflowSession();
             // Without a lobby or game there is no session
@@ -426,7 +427,7 @@ namespace LeagueAutoAccept
         /// <summary>
         /// Uses the runes and spells of the champion that the player has, also if the app didn't choose it
         /// </summary>
-        private static void handlePlayerChampion(LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId)
+        private static void handlePlayerChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks, int championId)
         {
             var pick = championId > 0 ? picks.FirstOrDefault(candidate => ParseId(candidate.Champion.Id) == championId) : null;
             if (pick != null)
@@ -461,7 +462,7 @@ namespace LeagueAutoAccept
             runeAttemptsLeft = RuneAttempts;
         }
 
-        private static void handleSpells(Role role, string gameMode, LCUTypes.MyTeam player)
+        private static void handleSpells(Role role, string gameMode, LCU.Types.MyTeam player)
         {
             if (pickedSpells || activePick == null)
             {
@@ -477,7 +478,7 @@ namespace LeagueAutoAccept
             }
 
             // Usually not loaded yet, unless preloading is on or the user opened a spell picker
-            if (Data.loadSpellsList(AppStatus.None) == false)
+            if (LeagueData.loadSpellsList(AppStatus.None) == false)
             {
                 // Try again on the next poll
                 return;
@@ -486,9 +487,9 @@ namespace LeagueAutoAccept
             // Worked out with the ids of normal games, because the same spell can have another id in this mode
             wanted1 = normalIdIfAvailable(activePick.Spell1, gameMode);
             wanted2 = normalIdIfAvailable(activePick.Spell2, gameMode);
-            bool needsSmite = role == Role.Jungle && Data.spellIdForMode(ParseId(SummonerSpells.SmiteId), null, gameMode) != 0;
+            bool needsSmite = role == Role.Jungle && LeagueData.spellIdForMode(ParseId(SummonerSpells.SmiteId), null, gameMode) != 0;
             var (current1, current2) = (player?.Spell1Id ?? 0, player?.Spell2Id ?? 0);
-            var (normal1, normal2) = SummonerSpells.Resolve(wanted1, wanted2, Data.normalSpellId(current1), Data.normalSpellId(current2), needsSmite);
+            var (normal1, normal2) = SummonerSpells.Resolve(wanted1, wanted2, LeagueData.normalSpellId(current1), LeagueData.normalSpellId(current2), needsSmite);
             int spell1 = idInMode(normal1, gameMode);
             int spell2 = idInMode(normal2, gameMode);
             if (spell1 == current1 && spell2 == current2)
@@ -506,12 +507,12 @@ namespace LeagueAutoAccept
         private static int normalIdIfAvailable(Choice spell, string gameMode)
         {
             int id = ParseId(spell.Id);
-            return Data.spellIdForMode(id, spell.Name, gameMode) == 0 ? 0 : Data.normalSpellId(id, spell.Name);
+            return LeagueData.spellIdForMode(id, spell.Name, gameMode) == 0 ? 0 : LeagueData.normalSpellId(id, spell.Name);
         }
 
         private static int idInMode(int normalId, string gameMode)
         {
-            int id = Data.spellIdForMode(normalId, null, gameMode);
+            int id = LeagueData.spellIdForMode(normalId, null, gameMode);
             return id == 0 ? normalId : id;
         }
 
@@ -519,7 +520,7 @@ namespace LeagueAutoAccept
         {
             if (string.IsNullOrEmpty(chatId) == false && LeagueClients.Current.HasChatRoom(chatId))
             {
-                if (!Data.loadPlayerChatId())
+                if (!LeagueData.loadPlayerChatId())
                 {
                     return;
                 }
@@ -547,10 +548,10 @@ namespace LeagueAutoAccept
                 {
                     string timestamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
 
-                    var json = new LCUTypes.LolChatConversationsMessagesV1 {
+                    var json = new LCU.Types.LolChatConversationsMessagesV1 {
                         type = "chat",
-                        fromId = Data.currentChatId,
-                        fromSummonerId = Data.currentSummonerId,
+                        fromId = LeagueData.currentChatId,
+                        fromSummonerId = LeagueData.currentSummonerId,
                         isHistorical = false,
                         timestamp = timestamp,
                         body = message
@@ -572,7 +573,7 @@ namespace LeagueAutoAccept
 
         }
 
-        internal static void handleChampSelectActions(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks, IReadOnlyList<Choice> bans)
+        internal static void handleChampSelectActions(LCU.Types.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId, IReadOnlyList<ChampionPick> picks, IReadOnlyList<Choice> bans)
         {
             // This logic skips modes that aren't draft
             if (currentChampSelect.Actions == null || currentChampSelect.Actions.Count == 0) return;
@@ -598,7 +599,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static bool ShouldHoverChampion(LCUTypes.LolChampSelectSessionV1 currentChampSelect)
+        private static bool ShouldHoverChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect)
         {
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
@@ -616,7 +617,7 @@ namespace LeagueAutoAccept
             champId == crowdFavorite4ChampId ||
             champId == crowdFavorite5ChampId;
 
-        private static bool isTeammateOnChampion(LCUTypes.LolChampSelectSessionV1 currentChampSelect, string champIdStr)
+        private static bool isTeammateOnChampion(LCU.Types.LolChampSelectSessionV1 currentChampSelect, string champIdStr)
         {
             if (!int.TryParse(champIdStr, out int champId) || champId <= 0)
             {
@@ -631,7 +632,7 @@ namespace LeagueAutoAccept
         /// <summary>
         /// Checks whether a champion can no longer be picked, because it was banned or another player locked it in
         /// </summary>
-        internal static bool isChampionTaken(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int champId)
+        internal static bool isChampionTaken(LCU.Types.LolChampSelectSessionV1 currentChampSelect, int champId)
         {
             if (currentChampSelect.Actions == null)
             {
@@ -647,7 +648,7 @@ namespace LeagueAutoAccept
                         && (int?)act["actorCellId"] != currentChampSelect.LocalPlayerCellId));
         }
 
-        private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
+        private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
         {
             // Check if the hover gets cleared (by either a ban or teammate taking it)
             if (championId == 0) pickedChamp = false;
@@ -730,13 +731,13 @@ namespace LeagueAutoAccept
         }
 
         /// <summary>The first ban that can be used, or null if there is none.</summary>
-        private static Choice chooseBan(LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        private static Choice chooseBan(LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
             return bans.FirstOrDefault(ban => ban.IsSelected && isBanUsable(currentChampSelect, ban));
         }
 
         /// <summary>Whether it isn't banned already, and no teammate picked it or intends to.</summary>
-        private static bool isBanUsable(LCUTypes.LolChampSelectSessionV1 currentChampSelect, Choice ban)
+        private static bool isBanUsable(LCU.Types.LolChampSelectSessionV1 currentChampSelect, Choice ban)
         {
             // Banning no one, which is id -1, is always possible
             int champId = ParseId(ban.Id);
@@ -744,7 +745,7 @@ namespace LeagueAutoAccept
                 || (isTeammateOnChampion(currentChampSelect, ban.Id) == false && isChampionTaken(currentChampSelect, champId) == false);
         }
 
-        private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        private static void handleBanAction(int actId, int championId, bool ActIsInProgress, LCU.Types.LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
             // make sure it's my turn to ban and that it is not the planning phase anymore
             if (lockedBan || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
@@ -844,7 +845,7 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void checkLockDelay(int actId, int championId, LCUTypes.LolChampSelectSessionV1 currentChampSelect, string actType)
+        private static void checkLockDelay(int actId, int championId, LCU.Types.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
             IntSetting startDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayStartSeconds : SettingsStore.Current.BanLockDelayStartSeconds;
             if (startDelay.Is("instant"))

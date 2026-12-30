@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
 using Xunit;
@@ -12,7 +13,7 @@ namespace LeagueAutoAccept_Tests
     {
         public SpellAvailableTests()
         {
-            Data.spellsSorted = new List<spellList>
+            LeagueData.spellsSorted = new List<SummonerSpell>
             {
                 new() { name = "Flash", id = "4", gameModes = { "CLASSIC", "ARAM" } },
                 new() { name = "Smite", id = "711", gameModes = { "JADE" } },
@@ -23,7 +24,7 @@ namespace LeagueAutoAccept_Tests
             };
         }
 
-        public void Dispose() => Data.spellsSorted = new List<spellList>();
+        public void Dispose() => LeagueData.spellsSorted = new List<SummonerSpell>();
 
         [Theory]
         [InlineData(4, "CLASSIC", 4)]
@@ -37,13 +38,13 @@ namespace LeagueAutoAccept_Tests
         [InlineData(0, "CLASSIC", 0)]
         public void WhenLookingUpASpell_ThenTheOneOfTheGameModeIsFound(int id, string gameMode, int expected)
         {
-            Assert.Equal(expected, Data.spellIdForMode(id, null, gameMode));
+            Assert.Equal(expected, LeagueData.spellIdForMode(id, null, gameMode));
         }
 
         [Fact]
         public void WhenListingTheSpells_ThenEachNameIsThereOnceWithTheIdOfNormalGames()
         {
-            Assert.Equal(new[] { "4", "11", "32" }, Data.uniqueSpells().Select(spell => spell.id));
+            Assert.Equal(new[] { "4", "11", "32" }, LeagueData.uniqueSpells().Select(spell => spell.id));
         }
 
         [Fact]
