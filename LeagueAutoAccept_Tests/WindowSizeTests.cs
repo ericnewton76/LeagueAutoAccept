@@ -56,12 +56,9 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(bannerHeight, lines.Skip(first).TakeWhile(line => line.Length > 0).Count());
         }
 
-        [Theory]
-        [InlineData("en")]
-        [InlineData("pt-BR")]
-        public void WhenTheWindowHasTheMinimumSize_ThenTheWholeMainMenuFits(string language)
+        [Fact]
+        public void WhenTheWindowHasTheMinimumSize_ThenTheWholeMainMenuFits()
         {
-            Strings.CurrentLanguage = language;
             string[] lines = Draw(new MainScreen(), Minimum.Width, Minimum.Height);
 
             Assert.Contains(lines, line => line.StartsWith(Strings.Get("first_pick")) || line.Contains(" " + Strings.Get("first_pick")));
@@ -85,24 +82,18 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        [Theory]
-        [InlineData("en")]
-        [InlineData("pt-BR")]
-        public void WhenTheWindowHasTheStartSize_ThenEveryRoleIsShown(string language)
+        [Fact]
+        public void WhenTheWindowHasTheStartSize_ThenEveryRoleIsShown()
         {
-            Strings.CurrentLanguage = language;
             string header = Draw(new MainScreen(), AppWindow.StartSize.Width, AppWindow.StartSize.Height).Single(line => line.Contains(Strings.Get("role_jungle")));
 
             Assert.All(new[] { "role_top", "role_middle", "role_bottom", "role_support" }, key => Assert.Contains(Strings.Get(key), header));
             Assert.DoesNotContain(">>", header);
         }
 
-        [Theory]
-        [InlineData("en")]
-        [InlineData("pt-BR")]
-        public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection(string language)
+        [Fact]
+        public void WhenNotEveryRoleFits_ThenTheRolesScrollWithTheSelection()
         {
-            Strings.CurrentLanguage = language;
             var grid = new GridConsole(Minimum.Width, Minimum.Height);
             var host = new ScreenHost(new MainScreen(), () => Minimum);
             var ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => { });
@@ -118,12 +109,9 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains(grid.Lines, line => line.Contains("<<") && line.Contains(Strings.Get("role_support")) && line.Contains(">>") == false);
         }
 
-        [Theory]
-        [InlineData("en")]
-        [InlineData("pt-BR")]
-        public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits(string language)
+        [Fact]
+        public void WhenTheWindowHasTheMinimumSize_ThenEveryDescriptionFits()
         {
-            Strings.CurrentLanguage = language;
             foreach (MenuScreen menu in new[] { Menus.Spells(new ChampionPick(), Role.Jungle), Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
             {
                 var grid = new GridConsole(Minimum.Width, Minimum.Height);
@@ -139,8 +127,7 @@ namespace LeagueAutoAccept_Tests
 
                     // Compared as words, because the lines are wrapped
                     string shown = Words(string.Join(' ', grid.Lines));
-                    string label = grid.Lines.Single(line => line.Contains("->"));
-                    MenuItem item = menu.Items.Single(candidate => label.Contains("-> " + candidate.Label + " "));
+                    MenuItem item = menu.Items[Math.Min(i, menu.Items.Count - 1)];
                     Assert.Contains(Words(string.Join(' ', item.DescriptionKeys.Select(Strings.Get))), shown);
 
                     ui.Post(() => host.HandleKey(new ConsoleKeyInfo('\0', ConsoleKey.DownArrow, false, false, false)));

@@ -78,14 +78,12 @@ namespace LeagueAutoAccept
             if (string.IsNullOrWhiteSpace(locale))
                 return null;
 
-            string normalized = locale.Replace('_', '-');
-
-            var exact = AvailableLanguages.FirstOrDefault(l => string.Equals(l.Code, normalized, StringComparison.OrdinalIgnoreCase));
+            var exact = AvailableLanguages.FirstOrDefault(l => string.Equals(l.Code, locale, StringComparison.OrdinalIgnoreCase));
             if (exact.Code != null)
                 return exact.Code;
 
-            string primary = normalized.Split('-')[0];
-            var partial = AvailableLanguages.FirstOrDefault(l => string.Equals(l.Code.Split('-')[0], primary, StringComparison.OrdinalIgnoreCase));
+            string primary = locale.Split('_')[0];
+            var partial = AvailableLanguages.FirstOrDefault(l => string.Equals(l.Code.Split('_')[0], primary, StringComparison.OrdinalIgnoreCase));
             return partial.Code;
         }
     }

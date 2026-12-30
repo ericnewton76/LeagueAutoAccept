@@ -33,6 +33,12 @@ namespace LeagueAutoAccept
     {
         public const int CrowdFavouriteCount = 5;
 
+        /// <summary>How long League lets players accept a game, in milliseconds.</summary>
+        public const int MaxAcceptDelay = 10000;
+
+        /// <summary>The longest of the other delays.</summary>
+        public const int MaxDelay = 999999999;
+
         // One field for each role, so that a value that can't be read only loses that role
         public List<ChampionPick> TopPicks = RolePicks.CreateDefault(Role.Top);
         public List<ChampionPick> JunglePicks = RolePicks.CreateDefault(Role.Jungle);
@@ -73,6 +79,7 @@ namespace LeagueAutoAccept
         public string Language;
 
         // All in milliseconds
+        public int AcceptDelay = 3000;
         public int PickHoverDelay = 10000;
         public int PickLockDelayStart = 999999999;
         public int PickLockDelayEnd = 1000;

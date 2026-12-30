@@ -21,6 +21,11 @@ namespace LeagueAutoAccept.Screens
         {
         }
 
+        /// <param name="step">-1 for the left arrow, or 1 for the right arrow.</param>
+        public virtual void OnStep(MenuItem item, int step)
+        {
+        }
+
         public virtual void OnEscape(ScreenHost host) => host.Back();
 
         protected static ArgumentException UnknownItem(string id) => new($"The menu has no action for '{id}'.");

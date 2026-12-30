@@ -1,12 +1,13 @@
 ﻿﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace LeagueAutoAccept
 {
     internal class Settings
     {
         /// <summary>What is kept in the settings file. Replaced as a whole when the file is loaded.</summary>
-        public static SettingsData Current { get; private set; } = new();
+        public static SettingsData Current { get; internal set; } = new();
 
         public static bool saveSettings = false;
 
@@ -65,9 +66,16 @@ namespace LeagueAutoAccept
         }
 
         /// <param name="digit">The digit to add at the end, or -1 to remove the last one.</param>
-        public static void editDelay(ref int delay, int digit)
+        public static void editDelay(ref int delay, int digit, int max)
         {
-            delay = delayCalculateNewValue(delay, digit);
+            delay = Math.Min(delayCalculateNewValue(delay, digit), max);
+            saveIfEnabled();
+        }
+
+        /// <summary>Adds the step, which can be negative, and stays between 0 and the maximum.</summary>
+        public static void stepDelay(ref int delay, int step, int max)
+        {
+            delay = (int)Math.Clamp((long)delay + step, 0, max);
             saveIfEnabled();
         }
 
@@ -168,6 +176,12 @@ namespace LeagueAutoAccept
             if (saved == null)
             {
                 return;
+            }
+
+            // Its file can be gone or renamed. Without a language, the app uses the one of League again.
+            if (Strings.AvailableLanguages.Any(language => language.Code == saved.Language) == false)
+            {
+                saved.Language = null;
             }
 
             Current = saved;

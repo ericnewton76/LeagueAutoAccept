@@ -399,3 +399,6 @@ FodyWeavers.xsd
 
 # Claude Code settings of this computer
 .claude/settings.local.json
+
+# Worktrees that Claude Code creates
+.claude/worktrees/

@@ -30,9 +30,11 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.D7, '7');
             Press(ConsoleKey.Backspace, '\b');
+            Press(ConsoleKey.LeftArrow);
+            Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Escape);
 
-            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "digit item1 -1", "escape" }, handler.Calls);
+            Assert.Equal(new[] { "enter item0", "enter item1", "digit item1 7", "digit item1 -1", "step item1 -1", "step item1 1", "escape" }, handler.Calls);
         }
 
         private sealed class TestMenu : MenuHandler
@@ -47,6 +49,8 @@ namespace LeagueAutoAccept_Tests
             public override void OnEnter(MenuItem item, ScreenHost host) => Calls.Add("enter " + item.Id);
 
             public override void OnDigit(MenuItem item, int digit) => Calls.Add($"digit {item.Id} {digit}");
+
+            public override void OnStep(MenuItem item, int step) => Calls.Add($"step {item.Id} {step}");
 
             public override void OnEscape(ScreenHost host) => Calls.Add("escape");
         }

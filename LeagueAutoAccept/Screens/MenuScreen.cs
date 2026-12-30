@@ -69,6 +69,12 @@ namespace LeagueAutoAccept.Screens
                 case ConsoleKey.DownArrow:
                     SelectedIndex = Math.Min(items.Count - 1, SelectedIndex + 1);
                     break;
+                case ConsoleKey.LeftArrow:
+                    handler.OnStep(item, -1);
+                    break;
+                case ConsoleKey.RightArrow:
+                    handler.OnStep(item, 1);
+                    break;
                 case ConsoleKey.Enter:
                     handler.OnEnter(item, host);
                     break;

@@ -130,7 +130,7 @@ namespace LeagueAutoAccept_Tests
             Assert.True(Data.loadRunesList(AppStatus.None));
 
             Assert.True(MainLogic.isClientOpen);
-            Assert.Equal("pt-BR", Strings.CurrentLanguage);
+            Assert.Equal("pt_BR", Strings.CurrentLanguage);
             Assert.Equal(new[] { "Ahri True", "Briar True", "Lux False" }, Data.champsSorted.Select(champion => $"{champion.name} {champion.free}"));
             Assert.Equal(new[] { "Lethal" }, Data.runesList.Select(page => page.name));
             Assert.Equal(new[] { "4", "11", "14", "32" }, Data.uniqueSpells().Select(spell => spell.id));

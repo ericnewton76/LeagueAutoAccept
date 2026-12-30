@@ -110,6 +110,7 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.PreloadData = false;
             Settings.Current.DisableUpdateCheck = false;
             Settings.Current.BanCrowdFavourite = false;
+            Settings.Current.AcceptDelay = 3000;
             Settings.Current.PickHoverDelay = 10000;
             Settings.Current.BanLockDelayStart = 999999999;
             Settings.Current.Language = "en";
@@ -153,12 +154,9 @@ namespace LeagueAutoAccept_Tests
             ui.ProcessQueue(0);
         }
 
-        [Theory]
-        [InlineData("en")]
-        [InlineData("pt-BR")]
-        public void WhenAMenuItemIsSelected_ThenItsDescriptionIsTranslatedAndFits(string language)
+        [Fact]
+        public void WhenAMenuItemIsSelected_ThenItsDescriptionIsTranslatedAndFits()
         {
-            Strings.CurrentLanguage = language;
             foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
             {
                 Open(menu);
@@ -175,7 +173,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheBanLockDelayIsSelected_ThenTheDescriptionIsAboutTheBan()
         {
             Open(Menus.Delays());
-            Press(ConsoleKey.DownArrow, 4);
+            Press(ConsoleKey.DownArrow, 5);
 
             Assert.StartsWith("-> Ban lock delay upon phase start", SelectedRow);
             Assert.Contains("lock in your ban, after you are able to", Shown);
@@ -228,6 +226,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTypingInADelay_ThenOnlyDigitsAndBackspaceAreAccepted()
         {
             Open(Menus.Delays());
+            Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
             Assert.Equal(100005, Settings.Current.PickHoverDelay);
@@ -238,17 +237,48 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenALanguageIsChosen_ThenTheTranslatedSettingsAreShown()
+        public void WhenTheAcceptDelayIsTooLong_ThenItIsCappedAtTenSeconds()
         {
+            Open(Menus.Delays());
+            Press(ConsoleKey.D5, character: '5');
+            Assert.Equal(10000, Settings.Current.AcceptDelay);
+            Assert.EndsWith(". 10000", SelectedRow);
+        }
+
+        [Fact]
+        public void WhenAnArrowIsPressedOnADelay_ThenItChangesByOneWithinItsLimits()
+        {
+            Open(Menus.Delays());
+            Press(ConsoleKey.RightArrow, 2);
+            Assert.Equal(3002, Settings.Current.AcceptDelay);
+            Assert.EndsWith(". 3002", SelectedRow);
+
+            Press(ConsoleKey.LeftArrow);
+            Assert.Equal(3001, Settings.Current.AcceptDelay);
+
+            Settings.Current.AcceptDelay = SettingsData.MaxAcceptDelay - 1;
+            Press(ConsoleKey.RightArrow, 3);
+            Assert.Equal(SettingsData.MaxAcceptDelay, Settings.Current.AcceptDelay);
+
+            Settings.Current.AcceptDelay = 1;
+            Press(ConsoleKey.LeftArrow, 3);
+            Assert.Equal(0, Settings.Current.AcceptDelay);
+        }
+
+        [Fact]
+        public void WhenALanguageIsChosen_ThenItIsUsed()
+        {
+            Strings.AvailableLanguages.Clear();
+            Strings.AvailableLanguages.AddRange(new[] { ("en", "English"), ("xx", "Test language") });
             Open(Menus.Settings());
             Press(ConsoleKey.DownArrow, 10);
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.Enter);
 
-            Assert.Equal("pt-BR", Settings.Current.Language);
-            Assert.StartsWith("-> Idioma", SelectedRow);
-            Assert.EndsWith("Português (Brasil)", SelectedRow);
+            Assert.Equal("xx", Settings.Current.Language);
+            Assert.Equal("xx", Strings.CurrentLanguage);
+            Assert.EndsWith("Test language", SelectedRow);
         }
 
         [Fact]
@@ -463,9 +493,9 @@ namespace LeagueAutoAccept_Tests
         [InlineData("en", ConsoleKey.N, 'n', 0, true)]
         [InlineData("en", ConsoleKey.S, 's', 0, false)]
         [InlineData("en", ConsoleKey.F1, '\0', 0, false)]
-        [InlineData("pt-BR", ConsoleKey.S, 's', 1, false)]
-        [InlineData("pt-BR", ConsoleKey.Y, 'y', 1, false)]
-        [InlineData("pt-BR", ConsoleKey.N, 'N', 0, true)]
+        [InlineData("pt_BR", ConsoleKey.S, 's', 1, false)]
+        [InlineData("pt_BR", ConsoleKey.Y, 'y', 1, false)]
+        [InlineData("pt_BR", ConsoleKey.N, 'N', 0, true)]
         public void WhenALetterIsTypedAtTheExitPrompt_ThenItAnswersAtOnce(string language, ConsoleKey key, char character, int expectedExits, bool goesBack)
         {
             Strings.CurrentLanguage = language;

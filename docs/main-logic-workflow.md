@@ -35,7 +35,7 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 |---|---|---|
 | `Lobby` | None | 6 s |
 | `Matchmaking` | Cancel the queue after a dodge, if enabled | 3 s |
-| `ReadyCheck` | Accept or decline | 1 s |
+| `ReadyCheck` | Accept after `AcceptDelay`, or decline | 1 s |
 | `ChampSelect` | Champ select handling, then pick order swap | 1 s, or 2 s once everything is done |
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
@@ -45,6 +45,8 @@ Time between polls, including the 1 second sleep at the end of every pass but no
 ## Queue handling
 
 **Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTime`, it cancels the search, starts a new one and resets the timer.
+
+**Accepting a game** (`handleMatchmakingAccept`): accepts once `AcceptDelay` (3 s by default) has passed since a poll first saw the ready check. `Matchmaking` is polled every 3 s, so that can be up to 3 s after the game was found. League allows about 10 s to accept, so delays above 5 s risk missing the game, and the menu doesn't allow more than 10 s. Declining after a dodge doesn't wait.
 
 **After a dodge** (setting `CancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
 

@@ -104,7 +104,7 @@ namespace LeagueAutoAccept
             return transport.Get<LolGameDataSummonerSpellV1[]>("lol-game-data/assets/v1/summoner-spells.json");
         }
 
-        public ClientResult<RiotClientRegionLocale> GetRegionLocale() => transport.Get<RiotClientRegionLocale>("riotclient/region-locale");
+        public ClientResult<RiotClientRegionLocale> GetRegionLocale() => transport.GetWithRetry<RiotClientRegionLocale>("riotclient/region-locale");
     }
 
     internal static class LeagueClients

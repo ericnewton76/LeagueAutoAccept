@@ -226,7 +226,7 @@ namespace LeagueAutoAccept_Tests
                 .Concat(switches.Select(name => name + ":True"))
                 .Concat(delays.Select((name, i) => $"{name}:{i + 1}"))
                 .Append("chatMessages:" + Base64("hi|olá"))
-                .Append("language:pt-BR"));
+                .Append("language:pt_BR"));
 
             SettingsData data = TextSettings.Parse(text);
 
@@ -245,15 +245,15 @@ namespace LeagueAutoAccept_Tests
                 data.BanLockDelayEnd, data.MaxQueueTime, data.ChatMessagesDelay
             });
             Assert.Equal(new[] { "hi", "olá" }, data.ChatMessages);
-            Assert.Equal("pt-BR", data.Language);
+            Assert.Equal("pt_BR", data.Language);
         }
 
         [Fact]
         public void WhenAnOldRunePageHasColonsOrCommas_ThenTheSettingsAroundItAreStillRead()
         {
-            SettingsData data = TextSettings.Parse("language:pt-BR,champRuneName:Moba: lethal, fast,champRuneId:5,instaLock:True");
+            SettingsData data = TextSettings.Parse("language:pt_BR,champRuneName:Moba: lethal, fast,champRuneId:5,instaLock:True");
 
-            Assert.Equal("pt-BR", data.Language);
+            Assert.Equal("pt_BR", data.Language);
             Assert.True(data.InstaLock);
         }
 

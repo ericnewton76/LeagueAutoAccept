@@ -49,6 +49,8 @@ namespace LeagueAutoAccept
         private static string lastChatRoom = "";
 
         private static long queueStartTime;
+        // When the current ready check was first seen, or null outside of one
+        private static long? readyCheckStart = null;
         private static string lastPhase = "";
         private static string lastLoggedProgress = "";
 
@@ -137,6 +139,10 @@ namespace LeagueAutoAccept
                     {
                         lastChatRoom = "";
                     }
+                    if (gameSession.Phase != "ReadyCheck")
+                    {
+                        readyCheckStart = null;
+                    }
                 }
                 sleep(1000);
             }
@@ -156,6 +162,7 @@ namespace LeagueAutoAccept
         private static void forgetQueue()
         {
             lastPhase = "";
+            readyCheckStart = null;
             // Kept during a champ select, and while the phase isn't known, to continue there without repeating anything
             if (currentPhase is not ("" or "ChampSelect"))
             {
@@ -216,22 +223,19 @@ namespace LeagueAutoAccept
 
         private static void handleMatchmakingAccept()
         {
-            if (!Settings.Current.CancelQueueAfterDodge)
+            if (Settings.Current.CancelQueueAfterDodge && lastChatRoom != "")
             {
-                LeagueClients.Current.AcceptReadyCheck();
+                LeagueClients.Current.DeclineReadyCheck();
+                lastChatRoom = "";
                 return;
             }
-            else
+
+            // Checked on every poll instead of sleeping, so that a pause in the meantime still counts
+            long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            readyCheckStart ??= currentTime;
+            if (currentTime - readyCheckStart >= Settings.Current.AcceptDelay)
             {
-                if (lastChatRoom != "")
-                {
-                    LeagueClients.Current.DeclineReadyCheck();
-                    lastChatRoom = "";
-                }
-                else
-                {
-                    LeagueClients.Current.AcceptReadyCheck();
-                }
+                LeagueClients.Current.AcceptReadyCheck();
             }
         }
 

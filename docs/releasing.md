@@ -78,7 +78,7 @@ If GitVersion fails, the build shows a warning and the version is `4.0.0-dev`. D
 Then copy only the exe to an empty folder and start it there. Close other copies of the app first. The app acts in League if League is open, so press Space in the main menu to pause it if needed. Check that:
 
 - the menus show normal text
-- both languages are offered in the settings
+- every language is offered in the settings
 - the info screen shows the right version
 
 If something is wrong, delete the tag with `git tag -d v4.0.1`, fix it, and start again from step 2.

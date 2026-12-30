@@ -7,6 +7,7 @@ namespace LeagueAutoAccept.Screens
             RowsAboveCenter = 3,
             Items = new[]
             {
+                Delay("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
                 Delay("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10000"),
                 Delay("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999999"),
                 Delay("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"),
@@ -18,17 +19,23 @@ namespace LeagueAutoAccept.Screens
             }
         };
 
-        public override void OnDigit(MenuItem item, int digit) => Settings.editDelay(ref SettingFor(item.Id), digit);
+        public override void OnDigit(MenuItem item, int digit) => Settings.editDelay(ref SettingFor(item.Id), digit, MaxFor(item.Id));
+
+        public override void OnStep(MenuItem item, int step) => Settings.stepDelay(ref SettingFor(item.Id), step, MaxFor(item.Id));
 
         private static MenuItem Delay(string id, params string[] descriptionKeys)
         {
-            return MenuItem.Delay(id, SettingFor(id), descriptionKeys);
+            return MenuItem.Delay(id, SettingFor(id), [.. descriptionKeys, "desc_delay_keys"]);
         }
+
+        private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelay : SettingsData.MaxDelay;
 
         private static ref int SettingFor(string id)
         {
             switch (id)
             {
+                case "accept_delay":
+                    return ref Settings.Current.AcceptDelay;
                 case "pick_hover_delay":
                     return ref Settings.Current.PickHoverDelay;
                 case "pick_lock_delay_start":

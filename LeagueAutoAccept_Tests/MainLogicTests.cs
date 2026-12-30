@@ -31,6 +31,7 @@ namespace LeagueAutoAccept_Tests
             ResetSettings();
 
             // The app compares times in milliseconds, and a test is faster than that
+            settings.AcceptDelay = 0;
             settings.BanHoverDelay = -1;
             settings.ChatMessagesDelay = -1;
             settings.InstantHover = true;
@@ -117,6 +118,19 @@ namespace LeagueAutoAccept_Tests
             league.Phase = "ReadyCheck";
             Poll();
             Assert.Equal(expected, league.Actions);
+        }
+
+        [Fact]
+        public void WhenAGameIsFound_ThenItIsOnlyAcceptedAfterTheDelay()
+        {
+            settings.AcceptDelay = 60000;
+            league.Phase = "ReadyCheck";
+            Poll(2);
+            Assert.Empty(league.Actions);
+
+            settings.AcceptDelay = 0;
+            Poll();
+            Assert.Equal(new[] { "accept" }, league.Actions);
         }
 
         [Theory]
