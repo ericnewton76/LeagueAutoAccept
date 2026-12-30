@@ -2,6 +2,8 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class DelaysScreen : MenuScreen
     {
+        private readonly SettingsData settings = Settings.Current;
+
         public DelaysScreen()
             : base(new MenuHandler(
                 new MenuItem("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
@@ -34,28 +36,28 @@ namespace LeagueAutoAccept.Screens
 
         private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelaySeconds : SettingsData.MaxDelaySeconds;
 
-        private static ref int SettingFor(string id)
+        private ref int SettingFor(string id)
         {
             switch (id)
             {
                 case "accept_delay":
-                    return ref Settings.Current.AcceptDelaySeconds;
+                    return ref settings.AcceptDelaySeconds;
                 case "pick_hover_delay":
-                    return ref Settings.Current.PickHoverDelaySeconds;
+                    return ref settings.PickHoverDelaySeconds;
                 case "pick_lock_delay_start":
-                    return ref Settings.Current.PickLockDelayStartSeconds;
+                    return ref settings.PickLockDelayStartSeconds;
                 case "pick_lock_delay_end":
-                    return ref Settings.Current.PickLockDelayEndSeconds;
+                    return ref settings.PickLockDelayEndSeconds;
                 case "ban_hover_delay":
-                    return ref Settings.Current.BanHoverDelaySeconds;
+                    return ref settings.BanHoverDelaySeconds;
                 case "ban_lock_delay_start":
-                    return ref Settings.Current.BanLockDelayStartSeconds;
+                    return ref settings.BanLockDelayStartSeconds;
                 case "ban_lock_delay_end":
-                    return ref Settings.Current.BanLockDelayEndSeconds;
+                    return ref settings.BanLockDelayEndSeconds;
                 case "max_queue_time":
-                    return ref Settings.Current.MaxQueueTimeSeconds;
+                    return ref settings.MaxQueueTimeSeconds;
                 case "chat_messages_delay":
-                    return ref Settings.Current.ChatMessagesDelaySeconds;
+                    return ref settings.ChatMessagesDelaySeconds;
                 default:
                     throw UnknownItem(id);
             }

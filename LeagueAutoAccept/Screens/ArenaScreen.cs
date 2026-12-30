@@ -4,6 +4,8 @@ namespace LeagueAutoAccept.Screens
 {
     internal sealed class ArenaScreen : MenuScreen
     {
+        private readonly SettingsData settings = Settings.Current;
+
         public ArenaScreen()
             : base(new MenuHandler(
                 new MenuItem("enable_bravery", "desc_enable_bravery_1", "desc_enable_bravery_2"),
@@ -21,13 +23,13 @@ namespace LeagueAutoAccept.Screens
 
         protected override void UpdateItems()
         {
-            Menu.ShowYesNo("enable_bravery", Settings.Current.Bravery);
-            Menu.ShowYesNo("ban_crowd_favourite", Settings.Current.BanCrowdFavourite);
-            Menu.ShowChoice("crowd_favourite_1st", Settings.Current.CrowdFavourites[0].Name);
-            Menu.ShowChoice("crowd_favourite_2nd", Settings.Current.CrowdFavourites[1].Name);
-            Menu.ShowChoice("crowd_favourite_3rd", Settings.Current.CrowdFavourites[2].Name);
-            Menu.ShowChoice("crowd_favourite_4th", Settings.Current.CrowdFavourites[3].Name);
-            Menu.ShowChoice("crowd_favourite_5th", Settings.Current.CrowdFavourites[4].Name);
+            Menu.ShowYesNo("enable_bravery", settings.Bravery);
+            Menu.ShowYesNo("ban_crowd_favourite", settings.BanCrowdFavourite);
+            Menu.ShowChoice("crowd_favourite_1st", settings.CrowdFavourites[0].Name);
+            Menu.ShowChoice("crowd_favourite_2nd", settings.CrowdFavourites[1].Name);
+            Menu.ShowChoice("crowd_favourite_3rd", settings.CrowdFavourites[2].Name);
+            Menu.ShowChoice("crowd_favourite_4th", settings.CrowdFavourites[3].Name);
+            Menu.ShowChoice("crowd_favourite_5th", settings.CrowdFavourites[4].Name);
         }
 
         public override void OnEnter(MenuItem item, ScreenHost host)
@@ -35,25 +37,25 @@ namespace LeagueAutoAccept.Screens
             switch (item.Id)
             {
                 case "enable_bravery":
-                    Settings.toggle(ref Settings.Current.Bravery);
+                    Settings.toggle(ref settings.Bravery);
                     break;
                 case "ban_crowd_favourite":
-                    Settings.toggle(ref Settings.Current.BanCrowdFavourite);
+                    Settings.toggle(ref settings.BanCrowdFavourite);
                     break;
                 case "crowd_favourite_1st":
-                    Pickers.Champions(Settings.Current.CrowdFavourites[0]).Open(host);
+                    Pickers.Champions(settings.CrowdFavourites[0]).Open(host);
                     break;
                 case "crowd_favourite_2nd":
-                    Pickers.Champions(Settings.Current.CrowdFavourites[1]).Open(host);
+                    Pickers.Champions(settings.CrowdFavourites[1]).Open(host);
                     break;
                 case "crowd_favourite_3rd":
-                    Pickers.Champions(Settings.Current.CrowdFavourites[2]).Open(host);
+                    Pickers.Champions(settings.CrowdFavourites[2]).Open(host);
                     break;
                 case "crowd_favourite_4th":
-                    Pickers.Champions(Settings.Current.CrowdFavourites[3]).Open(host);
+                    Pickers.Champions(settings.CrowdFavourites[3]).Open(host);
                     break;
                 case "crowd_favourite_5th":
-                    Pickers.Champions(Settings.Current.CrowdFavourites[4]).Open(host);
+                    Pickers.Champions(settings.CrowdFavourites[4]).Open(host);
                     break;
                 default:
                     throw UnknownItem(item.Id);
