@@ -1,0 +1,176 @@
+# MainLogic workflow
+
+`LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API), looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
+
+This describes the code as of commit `8bbbee2`. It was written from reading the code, not from watching a live game.
+
+## Main loop
+
+`acceptQueue` runs forever on its own task, started from `Program.cs`. `isAutoAcceptOn` switches it on and off. The user's toggle sets that flag, and so does the client watcher in `LCU.cs`, which turns it off when League closes and restores the saved setting when League opens.
+
+```mermaid
+flowchart TD
+    Start(["acceptQueue"]) --> On{"isAutoAcceptOn?"}
+    On -- "no" --> Idle["Sleep 10 s"] --> On
+    On -- "yes" --> Get["GET gameflow session"]
+    Get --> Ok{"Request succeeded?"}
+    Ok -- "no" --> Wait["Sleep 1 s"]
+    Ok -- "yes" --> Restart["handleQueueRestart<br/>if autoRestartQueue is on"]
+    Restart --> Phase{"Phase?"}
+    Phase -- "Matchmaking" --> Cancel["handleMatchmakingCancel"]
+    Phase -- "ReadyCheck" --> Accept["handleMatchmakingAccept"]
+    Phase -- "ChampSelect" --> CS["handleChampSelect"] --> Swap["handlePickOrderSwap"]
+    Phase -- "anything else" --> Nothing["Only sleep"]
+    Cancel --> Clear["Clear lastChatRoom<br/>unless phase is ChampSelect"]
+    Accept --> Clear
+    Swap --> Clear
+    Nothing --> Clear
+    Clear --> Wait
+    Wait --> On
+```
+
+Time between polls, including the 1 second sleep at the end of every pass but not request time:
+
+| Phase | Action | Wait |
+|---|---|---|
+| `Lobby` | None | 6 s |
+| `Matchmaking` | Cancel the queue after a dodge, if enabled | 3 s |
+| `ReadyCheck` | Accept or decline | 1 s |
+| `ChampSelect` | Champ select handling, then pick order swap | 1 s, or 2 s once everything is done |
+| `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
+| `EndOfGame` | None | 6 s |
+| Any other phase | None | 2 s |
+| Auto accept is off | None | 10 s |
+
+## Queue handling
+
+**Restarting a long queue** (`handleQueueRestart`, setting `autoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `queueMaxTime`, it cancels the search, starts a new one and resets the timer.
+
+**After a dodge** (setting `cancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
+
+| Phase | Setting off | Setting on, after a dodge | Setting on, normal queue |
+|---|---|---|---|
+| `Matchmaking` | Nothing | Cancel the search | Nothing |
+| `ReadyCheck` | Accept | Decline | Accept |
+
+## Champ select
+
+`handleChampSelect` runs on every poll during champ select. Seven flags record what is already done, so each poll only attempts what is left: `pickedChamp`, `lockedChamp`, `pickedBan`, `lockedBan`, `pickedSpell1`, `pickedSpell2` and `sentChatMessages`. "Picked" means hovered; "locked" means confirmed.
+
+```mermaid
+flowchart TD
+    A["GET champ select session"] --> B{"New chat room?"}
+    B -- "yes" --> C["Reset all flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
+    B -- "no" --> D{"All flags done?"}
+    C --> D
+    D -- "yes" --> E["Sleep 1 s"]
+    D -- "no" --> F["Mark steps with no setting as done"]
+    F --> G{"Arena?"}
+    G -- "yes" --> H["GET crowd favourites, up to 5"]
+    G -- "no" --> I
+    H --> I{"Arena, or pick or ban unfinished?"}
+    I -- "yes" --> J["handleChampSelectActions"]
+    I -- "no" --> K
+    J --> K{"Chat messages unsent?"}
+    K -- "yes" --> L["handleChampSelectChat"]
+    K -- "no" --> M
+    L --> M["Set summoner spells 1 and 2"]
+```
+
+`handleChampSelectActions` takes the local player's incomplete actions and sends each one to `handlePickAction` or `handleBanAction`. Modes without actions are skipped.
+
+### Picking a champion
+
+**Role check** (`handleChampPositionPreferences`): compares the assigned position with the lobby preferences. The second preference uses the secondary champions; everything else, including no match, uses the primary ones. An unset secondary champion or backup falls back to its primary equivalent.
+
+```mermaid
+flowchart TD
+    A{"Is a champion hovered?"} -- "no" --> B["pickedChamp = false"]
+    A -- "yes" --> C
+    B --> C{"Not picked yet, and<br/>time to hover?"}
+    C -- "no" --> K
+    C -- "yes" --> D{"Arena?"}
+    D -- "yes" --> E["Hover the first configured favourite<br/>that is in the crowd favourites list"]
+    D -- "no" --> F
+    E --> F{"Picked?"}
+    F -- "yes" --> K
+    F -- "no" --> G["Hover the main champion, unless banned or taken<br/>Set its rune page if hovered"]
+    G --> H{"Picked?"}
+    H -- "yes" --> K
+    H -- "no" --> I["Hover the backup champion, unless banned or taken<br/>Set its rune page if hovered"]
+    I --> K{"Is it my turn?"}
+    K -- "no" --> Z(["Done for this poll"])
+    K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
+    L -- "yes" --> M["Hover bravery, id -3"]
+    L -- "no" --> N
+    M --> N{"instaLock on?"}
+    N -- "yes" --> O["Lock in"]
+    N -- "no" --> P["Lock in when the lock delay allows"]
+```
+
+It is time to hover when any of these is true: `instantHover` is on, the champ select phase is no longer `PLANNING`, or `pickStartHoverDelay` has passed.
+
+If neither can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
+
+In Arena the order is therefore: configured crowd favourites, main champion, backup champion, then bravery.
+
+### Banning a champion
+
+Bans only happen on the player's turn and never in the `PLANNING` phase.
+
+1. Once `banStartHoverDelay` has passed since champ select started, choose the target and hover it:
+   - In Arena with `banCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
+   - A teammate has picked or is showing the champion: the backup ban.
+   - Otherwise: the main ban.
+2. Lock in, immediately if `instaBan` is on, or when the lock delay allows.
+
+### Lock delay
+
+`checkLockDelay` locks in when either condition is true, using the client's timer for the current phase:
+
+- Time elapsed is at least `pickStartlockDelay` or `banStartlockDelay`
+- Time remaining is at most `pickEndlockDelay` or `banEndlockDelay`
+
+The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
+
+With the defaults (start 999999999 ms, end 1000 ms), it locks in during the last second.
+
+### Chat messages
+
+Once `chatMessagesDelay` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
+
+### Summoner spells
+
+Each spell is set with one request and retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell is skipped when it isn't configured or isn't available in the game mode.
+
+### Pick order swap
+
+`handlePickOrderSwap` runs after `handleChampSelect` when `autoPickOrderTrade` is on and the champion isn't locked. It accepts any ongoing swap that another player started, then clears it.
+
+## API calls
+
+| Purpose | Request |
+|---|---|
+| Current phase | `GET lol-gameflow/v1/session` |
+| Accept or decline | `POST lol-matchmaking/v1/ready-check/accept` or `/decline` |
+| Stop or start the queue | `DELETE` or `POST lol-lobby/v2/lobby/matchmaking/search` |
+| Champ select state | `GET lol-champ-select/v1/session` |
+| Position preferences | `GET lol-lobby/v2/lobby` |
+| Crowd favourites | `GET lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list` (misspelled in the API) |
+| Hover or lock in | `PATCH lol-champ-select/v1/session/actions/{id}` |
+| Rune page | `PUT lol-perks/v1/currentpage` |
+| Summoner spells | `PATCH lol-champ-select/v1/session/my-selection` |
+| Chat | `GET lol-chat/v1/conversations`, `GET lol-chat/v1/me`, `POST lol-chat/v1/conversations/{id}/messages` |
+| Pick order swap | `GET lol-champ-select/v1/ongoing-swap`, `POST .../session/swaps/{id}/accept`, `POST .../ongoing-swap/{id}/clear` |
+
+## Likely problems
+
+Found while tracing the code. None has been reproduced in a live client.
+
+1. **Fixed: saved spells were silently skipped.** They were marked as done when `Data.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
+2. **Instant ban can lock before the target registers.** `handleBanAction` locks with the champion id read before the hover, which is 0 on the first pass (line 628). With `instaBan` on, it also tries to lock before the hover delay has passed.
+3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
+4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
+5. **Secondary champions depend on the primary being set.** Without a primary champion the pick is marked as done, even if a secondary is configured (line 215).
+6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 393).
+7. **Fixed: runes changed even if the hover failed.** They are now only set after a successful hover.

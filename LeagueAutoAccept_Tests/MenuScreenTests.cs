@@ -23,7 +23,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Keys_reach_the_handler_with_the_selected_item()
+        public void WhenAKeyIsPressed_ThenTheHandlerGetsItWithTheSelectedItem()
         {
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);

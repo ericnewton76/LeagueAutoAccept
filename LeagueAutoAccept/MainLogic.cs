@@ -31,6 +31,7 @@ namespace LeagueAutoAccept
         private static string crowdFavorite5ChampId = "";
 
         private static long champSelectStart;
+        private static readonly StaleTimer lockTimer = new StaleTimer();
         private static string lastChatRoom = "";
 
         private static long queueStartTime;
@@ -268,52 +269,46 @@ namespace LeagueAutoAccept
                     }
 
                     // Handle Summoner Spell selection
-                    if (Settings.currentSpell1[1] == "0")
-                    {
-                        pickedSpell1 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == Settings.currentSpell1[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell1 = true;
-                            Log.Debug("Spell 1 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (Settings.currentSpell2[1] == "0")
-                    {
-                        pickedSpell2 = true;
-                    }
-                    else
-                    {
-                        var spell = Data.spellsSorted.FirstOrDefault(s => s.id == Settings.currentSpell2[1]);
-
-                        if (spell == null || !spell.gameModes.Contains(gameMode))
-                        {
-                            pickedSpell2 = true;
-                            Log.Debug("Spell 2 not available for current gamemode or not loaded, skipping");
-                        }
-                    }
-                    if (!pickedSpell1)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell1Id = ulong.Parse(Settings.currentSpell1[1]) }); //new { spellId = int.Parse(Settings.currentSpell1[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell1 = true;
-                        }
-                    }
-                    if (!pickedSpell2)
-                    {
-                        var champSelectAction = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", new { spell2Id = ulong.Parse(Settings.currentSpell2[1]) });
-                        if (champSelectAction.IsSuccessStatusCode)
-                        {
-                            pickedSpell2 = true;
-                        }
-                    }
+                    handleSpell(1, Settings.currentSpell1[1], gameMode, ref pickedSpell1);
+                    handleSpell(2, Settings.currentSpell2[1], gameMode, ref pickedSpell2);
                 }
             }
+        }
+
+        private static void handleSpell(int slot, string spellId, string gameMode, ref bool picked)
+        {
+            if (picked)
+            {
+                return;
+            }
+            if (spellId == "0")
+            {
+                picked = true;
+                return;
+            }
+
+            // Usually not loaded yet, unless preloading is on or the user opened a spell picker
+            if (Data.loadSpellsList(AppStatus.None) == false)
+            {
+                // Try again on the next poll
+                return;
+            }
+            if (isSpellAvailable(spellId, gameMode) == false)
+            {
+                Log.Debug("Spell {0} not available for game mode {1}, skipping", slot, gameMode);
+                picked = true;
+                return;
+            }
+
+            object selection = slot == 1
+                ? new { spell1Id = ulong.Parse(spellId) }
+                : new { spell2Id = ulong.Parse(spellId) };
+            picked = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", selection).IsSuccessStatusCode;
+        }
+
+        internal static bool isSpellAvailable(string spellId, string gameMode)
+        {
+            return Data.spellsSorted.Any(spell => spell.id == spellId && spell.gameModes.Contains(gameMode));
         }
 
 
@@ -464,6 +459,25 @@ namespace LeagueAutoAccept
                 (p.ChampionId == champId || p.ChampionPickIntent == champId));
         }
 
+        /// <summary>
+        /// Checks whether a champion can no longer be picked, because it was banned or another player locked it in
+        /// </summary>
+        internal static bool isChampionTaken(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int champId)
+        {
+            if (currentChampSelect.Actions == null)
+            {
+                return false;
+            }
+
+            return currentChampSelect.Actions
+                .SelectMany(list => list.AsArray())
+                .Where(act => (bool?)act["completed"] == true && (int?)act["championId"] == champId)
+                .Any(act => (string)act["type"] == "ban"
+                    || ((string)act["type"] == "pick"
+                        && currentChampSelect.AllowDuplicatePicks == false
+                        && (int?)act["actorCellId"] != currentChampSelect.LocalPlayerCellId));
+        }
+
         private static void handlePickAction(int actId, int championId, bool ActIsInProgress, LCUTypes.LolChampSelectSessionV1 currentChampSelect, bool usePrimaryChamp)
         {
             // Check if the hover gets cleared (by either a ban or teammate taking it)
@@ -512,23 +526,28 @@ namespace LeagueAutoAccept
                         backupRunesId = ParseId(Settings.currentBackupChampRunes[1]);
                     }
 
-                    // Try first choice based on player is assigned primary or secondary role
-                    if (primaryChampId > 0)
+                    // Try first choice based on player is assigned primary or secondary role, then the backup
+                    foreach (var (champId, runesId) in new[] { (primaryChampId, primaryRunesId), (backupChampId, backupRunesId) })
                     {
-                        hoverChampion(actId, primaryChampId, "pick");
-                        handleRunes(primaryRunesId);
-                    }
+                        if (champId <= 0)
+                        {
+                            continue;
+                        }
 
-                    // If first choice didn't work (pickedChamp is still false), try second choice
-                    if (!pickedChamp && backupChampId > 0)
-                    {
-                        hoverChampion(actId, backupChampId, "pick");
-                        handleRunes(backupRunesId);
-                        if (pickedChamp) championId = backupChampId;
-                    }
-                    else
-                    {
-                        championId = primaryChampId;
+                        // The client reports success for hovering a banned champion, but doesn't apply it
+                        if (isChampionTaken(currentChampSelect, champId))
+                        {
+                            Log.Info("Champion {0} is banned or already picked, skipping", champId);
+                            continue;
+                        }
+
+                        hoverChampion(actId, champId, "pick");
+                        if (pickedChamp)
+                        {
+                            championId = champId;
+                            handleRunes(runesId);
+                            break;
+                        }
                     }
                 }
             }
@@ -549,7 +568,8 @@ namespace LeagueAutoAccept
                     lockedChamp = false;
                 }
 
-                if (!lockedChamp)
+                // Nothing to lock in if no champion could be hovered
+                if (lockedChamp == false && championId != 0)
                 {
                     if (Settings.instaLock) 
                         lockChampion(actId, championId, "pick");
@@ -657,15 +677,22 @@ namespace LeagueAutoAccept
 
         private static void checkLockDelay(int actId, int championId, LCUTypes.LolChampSelectSessionV1 currentChampSelect, string actType)
         {
-            long totalTime = currentChampSelect.Timer.TotalTimeInPhase;
-            long remaining = currentChampSelect.Timer.AdjustedTimeLeftInPhase;
-            long elapsed = totalTime - remaining;
+            var timer = currentChampSelect.Timer;
+
+            // The client only updates its timer when something happens in champ select,
+            // so add the time that has passed since we first saw the current values
+            string snapshot = $"{currentChampSelect.ChatDetails?.MultiUserChatId}|{actId}|{timer.Phase}|{timer.TotalTimeInPhase}|{timer.AdjustedTimeLeftInPhase}";
+            long sinceUpdate = lockTimer.MillisecondsSinceChange(snapshot, Environment.TickCount64);
+
+            long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
+            long elapsed = timer.TotalTimeInPhase - remaining;
 
             int startDelay = actType == "pick" ? Settings.pickStartlockDelay : Settings.banStartlockDelay;
             int endDelay = actType == "pick" ? Settings.pickEndlockDelay : Settings.banEndlockDelay;
 
             if (remaining <= endDelay || elapsed >= startDelay)
             {
+                Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2} sinceUpdate={3}", actType, elapsed, remaining, sinceUpdate);
                 lockChampion(actId, championId, actType);
             }
         }

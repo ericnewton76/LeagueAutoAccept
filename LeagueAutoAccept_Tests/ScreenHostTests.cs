@@ -62,7 +62,7 @@ namespace LeagueAutoAccept_Tests
         private string Shown => string.Join('\n', grid.Lines.Select(line => line.Trim()).Where(line => line != ""));
 
         [Fact]
-        public void Back_returns_to_the_same_screen_and_keeps_the_first()
+        public void WhenGoingBack_ThenThePreviousScreenReturnsAndTheFirstIsKept()
         {
             var second = new FakeScreen("second");
             host.Push(second);
@@ -75,7 +75,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Reset_closes_every_screen()
+        public void WhenTheHostIsReset_ThenEveryScreenIsClosed()
         {
             var other = new FakeScreen("other");
             host.Push(new FakeScreen("second"));
@@ -87,7 +87,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Too_small_message_covers_the_screen_until_there_is_room()
+        public void WhenTheWindowIsTooSmall_ThenAMessageCoversTheScreenUntilThereIsRoom()
         {
             ui.ProcessQueue(0);
             Assert.Equal("root", Shown);
@@ -111,7 +111,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Status_covers_the_screen_and_blocks_keys_until_disposed()
+        public void WhenAStatusIsShown_ThenItCoversTheScreenAndBlocksKeysUntilDisposed()
         {
             ui.ProcessQueue(0);
 
@@ -128,7 +128,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Disposing_an_older_status_keeps_the_newer_one()
+        public void WhenAnOlderStatusIsDisposed_ThenTheNewerOneIsKept()
         {
             ui.ProcessQueue(0);
             IDisposable older = ui.Show("older");
@@ -141,7 +141,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void A_failing_action_does_not_stop_the_queue()
+        public void WhenAQueuedActionFails_ThenTheQueueContinues()
         {
             ui.Post(() => throw new InvalidOperationException());
             ui.ClientOpened();
@@ -154,7 +154,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Messages_wider_than_the_window_wrap()
+        public void WhenAMessageIsWiderThanTheWindow_ThenItWraps()
         {
             grid.Resize(20, 6);
             host.Status = new[] { "a message that is too long for one line" };

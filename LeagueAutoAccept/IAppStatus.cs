@@ -22,8 +22,11 @@ namespace LeagueAutoAccept
 
     internal static class AppStatus
     {
+        /// <summary>Discards everything, for work that the user doesn't need to know about.</summary>
+        public static IAppStatus None { get; } = new NoStatus();
+
         /// <summary>Discards everything until the UI starts.</summary>
-        public static IAppStatus Current { get; set; } = new NoStatus();
+        public static IAppStatus Current { get; set; } = None;
 
         private sealed class NoStatus : IAppStatus, IDisposable
         {

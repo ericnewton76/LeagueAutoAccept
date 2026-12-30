@@ -90,7 +90,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Typing_filters_in_any_case_and_returns_the_item_itself()
+        public void WhenTypingAFilterInAnyCase_ThenMatchingItemsShowAndTheChosenOneIsReturned()
         {
             Open(new[] { "Ahri", "Jinx", "Shen", "Ashe" });
             Type("SHE");
@@ -106,7 +106,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Changing_the_filter_moves_the_pointer_to_the_first_item()
+        public void WhenTheFilterChanges_ThenThePointerMovesToTheFirstItem()
         {
             Open(Names(5));
             Press(ConsoleKey.DownArrow, 3);
@@ -119,7 +119,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Enter_without_matches_picks_nothing()
+        public void WhenEnterIsPressedWithoutMatches_ThenNothingIsPicked()
         {
             Open(Names(5));
             Type("zzz");
@@ -142,7 +142,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("RL", "Item1")]
         [InlineData("DDDDDRR", "Item34")]
         [InlineData("RRDDDDD", "Item60")]
-        public void Arrows_stay_on_the_items(string arrows, string expected)
+        public void WhenArrowKeysArePressed_ThenThePointerStaysOnTheItems(string arrows, string expected)
         {
             Open(Names(60));
             foreach (char arrow in arrows)
@@ -161,7 +161,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Columns_scroll_when_they_do_not_all_fit()
+        public void WhenTheColumnsDoNotAllFit_ThenTheyScroll()
         {
             // Eight columns, of which six fit
             Open(Names(28 * 7 + 1));
@@ -182,7 +182,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void More_columns_fit_in_a_wider_window()
+        public void WhenTheWindowGetsWider_ThenMoreColumnsFit()
         {
             Open(Names(28 * 7));
             Assert.DoesNotContain("Item196", Shown);
@@ -193,7 +193,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Resizing_keeps_the_filter_and_the_selected_item()
+        public void WhenTheWindowIsResized_ThenTheFilterAndTheSelectedItemAreKept()
         {
             Open(Names(60));
             Type("item");
@@ -207,7 +207,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Long_names_widen_the_columns_and_very_long_ones_are_cut()
+        public void WhenNamesAreLong_ThenTheColumnsWidenAndVeryLongNamesAreCut()
         {
             Open(Names(28).Append(new string('x', 30)).Append(new string('y', 80)));
             Assert.EndsWith("   " + new string('x', 30), grid.Lines[0].TrimEnd());
@@ -216,7 +216,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Names_are_not_read_as_markup()
+        public void WhenANameLooksLikeMarkup_ThenItIsShownAsText()
         {
             Open(new[] { "[red]page[/]", "[" });
             Assert.StartsWith("-> [red]page[/]", grid.Lines[0]);
@@ -226,7 +226,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData(ConsoleKey.F1, '\0')]
         [InlineData(ConsoleKey.Home, '\0')]
         [InlineData(ConsoleKey.Tab, '\t')]
-        public void Keys_without_a_character_are_not_typed(ConsoleKey key, char character)
+        public void WhenAKeyWithoutAPrintableCharacterIsPressed_ThenNothingIsTyped(ConsoleKey key, char character)
         {
             Open(Names(5));
             Type("it");
@@ -235,7 +235,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Lochel_shows_the_heart_and_picks_nothing()
+        public void WhenLochelIsTyped_ThenTheHeartShowsAndNothingIsPicked()
         {
             Open(Names(5));
             Type("Lochel");
@@ -250,7 +250,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Loading_shows_progress_and_keeps_what_was_typed()
+        public void WhenTypingWhileLoading_ThenProgressShowsAndTheTextIsKept()
         {
             using var finish = new ManualResetEventSlim();
             Open(Slow(finish, loaded: true));
@@ -266,7 +266,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Escape_works_while_loading_and_the_late_result_changes_nothing()
+        public void WhenEscapeIsPressedWhileLoading_ThenThePickerClosesAndTheLateResultChangesNothing()
         {
             using var finish = new ManualResetEventSlim();
             using var finished = new ManualResetEventSlim();
@@ -285,7 +285,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void A_failed_load_can_only_be_left()
+        public void WhenLoadingFails_ThenThePickerCanOnlyBeLeft()
         {
             using var finish = new ManualResetEventSlim(true);
             Open(Slow(finish, loaded: false));
@@ -300,7 +300,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void An_error_while_loading_counts_as_a_failure()
+        public void WhenLoadingThrows_ThenItCountsAsAFailure()
         {
             Open(new PickerSource<string>
             {
@@ -314,7 +314,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Ban_picker_saves_the_champion_it_shows()
+        public void WhenABanIsPicked_ThenTheChampionShownIsSaved()
         {
             Data.champsSorted = new List<itemList>
             {
@@ -337,7 +337,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Champion_picker_only_offers_available_champions()
+        public void WhenTheChampionPickerOpens_ThenOnlyAvailableChampionsAreOffered()
         {
             Data.champsSorted = new List<itemList>
             {
@@ -355,7 +355,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void A_choice_is_written_to_the_file_only_while_saving_is_on()
+        public void WhenAChoiceIsMade_ThenItIsWrittenToTheFileOnlyWhileSavingIsOn()
         {
             string[] original = (string[])Settings.currentBan.Clone();
             Settings.select(Settings.currentBan, "Jinx", "222");

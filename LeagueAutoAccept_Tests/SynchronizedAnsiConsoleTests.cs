@@ -24,7 +24,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Output_and_cursor_calls_never_overlap()
+        public void WhenSeveralThreadsUseTheConsole_ThenCallsNeverOverlap()
         {
             var grid = new GridConsole(40, 5);
             var console = new SynchronizedAnsiConsole(grid);
@@ -52,7 +52,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Synchronize_keeps_cursor_moves_and_writes_together()
+        public void WhenSeveralThreadsSynchronize_ThenCursorMovesAndWritesStayTogether()
         {
             var grid = new GridConsole(20, 4);
             var console = new SynchronizedAnsiConsole(grid);
@@ -75,7 +75,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public async Task Waiting_for_a_key_does_not_block_output()
+        public async Task WhenAnotherThreadHoldsTheOutputLock_ThenInputCanStillBeRead()
         {
             var grid = new GridConsole(20, 4);
             var console = new SynchronizedAnsiConsole(grid);
@@ -101,7 +101,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public async Task Lock_is_released_when_an_action_throws()
+        public async Task WhenASynchronizedActionThrows_ThenTheLockIsReleased()
         {
             var console = new SynchronizedAnsiConsole(new GridConsole(20, 4));
 

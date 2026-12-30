@@ -76,7 +76,7 @@ namespace LeagueAutoAccept_Tests
         [Theory]
         [InlineData("en")]
         [InlineData("pt-BR")]
-        public void Every_description_is_translated_and_fits(string language)
+        public void WhenAMenuItemIsSelected_ThenItsDescriptionIsTranslatedAndFits(string language)
         {
             Strings.CurrentLanguage = language;
             foreach (MenuScreen menu in new[] { Menus.Settings(), Menus.Delays(), Menus.Arena(), Menus.Languages() })
@@ -92,7 +92,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Ban_lock_delay_describes_the_ban()
+        public void WhenTheBanLockDelayIsSelected_ThenTheDescriptionIsAboutTheBan()
         {
             Open(Menus.Delays());
             Press(ConsoleKey.DownArrow, 4);
@@ -103,7 +103,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Toggling_redraws_the_whole_row()
+        public void WhenASettingIsToggled_ThenTheWholeRowIsRedrawn()
         {
             Open(Menus.Arena());
             Press(ConsoleKey.DownArrow);
@@ -115,7 +115,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Preloading_turns_on_saving_and_turning_off_saving_deletes_the_file()
+        public void WhenPreloadingIsTurnedOn_ThenSavingTurnsOnAndTurningSavingOffDeletesTheFile()
         {
             Open(Menus.Settings());
             Press(ConsoleKey.DownArrow);
@@ -132,7 +132,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Other_settings_are_only_saved_while_saving_is_on()
+        public void WhenAnotherSettingChanges_ThenItIsOnlySavedWhileSavingIsOn()
         {
             Open(Menus.Arena());
             Press(ConsoleKey.DownArrow);
@@ -145,7 +145,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Delays_take_digits_and_backspace()
+        public void WhenTypingInADelay_ThenOnlyDigitsAndBackspaceAreAccepted()
         {
             Open(Menus.Delays());
             Press(ConsoleKey.D5, character: '5');
@@ -158,7 +158,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Choosing_a_language_goes_back_to_the_translated_settings()
+        public void WhenALanguageIsChosen_ThenTheTranslatedSettingsAreShown()
         {
             Open(Menus.Settings());
             Press(ConsoleKey.DownArrow, 10);
@@ -172,7 +172,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Selection_stops_at_both_ends()
+        public void WhenMovingPastEitherEndOfTheMenu_ThenTheSelectionStopsThere()
         {
             ClientChanges(true);
             Press(ConsoleKey.UpArrow);
@@ -183,7 +183,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Picking_a_crowd_favourite_goes_back_to_the_same_arena_item()
+        public void WhenACrowdFavouriteIsPicked_ThenTheSameArenaItemIsSelected()
         {
             ClientChanges(true);
             Press(ConsoleKey.DownArrow, 15);
@@ -203,7 +203,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Keys_typed_before_a_picker_is_drawn_reach_it()
+        public void WhenKeysAreTypedBeforeAPickerIsDrawn_ThenTheyReachIt()
         {
             ClientChanges(true);
             foreach (var (key, character) in new[] { (ConsoleKey.Enter, '\r'), (ConsoleKey.D3, '3'), (ConsoleKey.D0, '0') })
@@ -216,7 +216,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Client_changes_keep_the_exit_prompt_and_change_what_is_behind_it()
+        public void WhenTheClientClosesDuringTheExitPrompt_ThenThePromptStaysAndTheScreenBehindItChanges()
         {
             Press(ConsoleKey.Escape);
             Assert.Contains("Initializing", Shown);
@@ -232,7 +232,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Main_menu_remembers_the_selected_item_while_the_client_is_closed()
+        public void WhenTheClientClosesAndReopens_ThenTheMainMenuKeepsTheSelectedItem()
         {
             ClientChanges(true);
             Press(ConsoleKey.DownArrow, 4);
@@ -245,7 +245,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void Only_yes_exits()
+        public void WhenAnsweringTheExitPrompt_ThenOnlyYesExits()
         {
             int exits = 0;
             Open(new ExitScreen(() => exits++));
@@ -261,7 +261,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void A_long_value_is_cut_to_fit_the_row()
+        public void WhenAValueIsTooLong_ThenItIsCutToFitTheRow()
         {
             Settings.currentChampRunes[0] = new string('x', 80);
             ClientChanges(true);
@@ -275,7 +275,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("Label", "")]
         [InlineData("Label", "value")]
         [InlineData("Label", "a value that is far too long to fit in the row")]
-        public void Rows_are_exactly_as_wide_as_asked(string label, string value)
+        public void WhenARowIsFormatted_ThenItIsExactlyAsWideAsAsked(string label, string value)
         {
             Assert.Equal(44, DottedRow.Format(label, value).Length);
         }

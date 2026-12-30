@@ -1,0 +1,12 @@
+{
+  "name": "league-auto-accept-docs",
+  "private": true,
+  "description": "Documentation site for LeagueAutoAccept",
+  "scripts": {
+    "start": "docsify serve . --port 3000",
+    "open": "docsify serve . --port 3000 --open"
+  },
+  "devDependencies": {
+    "docsify-cli": "^5.0.0"
+  }
+}
