@@ -27,7 +27,7 @@ namespace League_Auto_Accept.Screens
         /// <summary>The width at which every label and the room kept for its value fit.</summary>
         public static int WidthFor(IEnumerable<MenuItem> items)
         {
-            int width = items.Max(item => item.Label().Length + Separator + item.ValueWidth());
+            int width = items.Max(item => item.Label.Length + Separator + item.ValueWidth);
 
             // An even width, so that the rows stay centered in the default window
             return Math.Max(MinimumWidth, width + width % 2);

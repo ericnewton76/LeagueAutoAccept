@@ -1,81 +1,77 @@
 using System;
 using System.Collections.Generic;
-using League_Auto_Accept.Terminal;
 
 namespace League_Auto_Accept.Screens
 {
-    /// <summary>One row of a menu. Texts are read on every draw, so they follow the settings and the language.</summary>
-    internal sealed class MenuItem
+    /// <summary>What one row of a menu shows. What it does is up to the <see cref="MenuHandler"/>.</summary>
+    internal record MenuItem
     {
         private const int LongestDelay = 9;
         private const int LongestChampionName = 15;
 
-        private MenuItem(Func<string> label)
-        {
-            Label = label;
-        }
+        /// <summary>Tells the handler which item it is. The translation key of the label, unless that isn't unique.</summary>
+        public string Id { get; init; }
 
-        public Func<string> Label { get; }
+        public string Label { get; init; }
 
-        public Func<string> Value { get; private init; } = () => "";
+        public string Value { get; init; } = "";
 
         /// <summary>Room to keep for the value, so that the menu doesn't change width when it changes.</summary>
-        public Func<int> ValueWidth { get; private init; } = () => 0;
+        public int ValueWidth { get; init; }
 
         /// <summary>Translation keys of the lines shown while the item is selected.</summary>
-        public IReadOnlyList<string> DescriptionKeys { get; private init; } = Array.Empty<string>();
+        public IReadOnlyList<string> DescriptionKeys { get; init; } = Array.Empty<string>();
 
-        public Action<ScreenHost> OnEnter { get; private init; } = _ => { };
-
-        /// <summary>Receives a typed digit, or -1 for Backspace.</summary>
-        public Action<int> OnDigit { get; private init; } = _ => { };
-
-        /// <summary>An item that opens something and may show what is chosen there.</summary>
-        public static MenuItem Open(string labelKey, Action<ScreenHost> open, Func<string> value = null, params string[] descriptionKeys)
+        /// <summary>An item that opens something.</summary>
+        public static MenuItem Open(string labelKey, params string[] descriptionKeys)
         {
-            return new MenuItem(() => Strings.Get(labelKey))
+            return new MenuItem { Id = labelKey, Label = Strings.Get(labelKey), DescriptionKeys = descriptionKeys };
+        }
+
+        /// <summary>An item that opens something and shows what is chosen there.</summary>
+        public static MenuItem OpenWithValue(string labelKey, string value, params string[] descriptionKeys)
+        {
+            return Open(labelKey, descriptionKeys) with { Value = value, ValueWidth = LongestChampionName };
+        }
+
+        public static MenuItem Toggle(string labelKey, bool isOn, params string[] descriptionKeys)
+        {
+            return OnOff(labelKey, "yes", "no", isOn, descriptionKeys);
+        }
+
+        public static MenuItem OnOff(string labelKey, string onKey, string offKey, bool isOn, params string[] descriptionKeys)
+        {
+            return new MenuItem
             {
-                Value = value ?? (() => ""),
-                ValueWidth = () => value == null ? 0 : LongestChampionName,
-                DescriptionKeys = descriptionKeys,
-                OnEnter = open
+                Id = labelKey,
+                Label = Strings.Get(labelKey),
+                Value = Strings.Get(isOn ? onKey : offKey),
+                ValueWidth = Math.Max(Strings.Get(onKey).Length, Strings.Get(offKey).Length),
+                DescriptionKeys = descriptionKeys
             };
         }
 
-        public static MenuItem Toggle(string labelKey, Func<bool> isOn, Action toggle, params string[] descriptionKeys)
+        public static MenuItem Delay(string labelKey, int delay, params string[] descriptionKeys)
         {
-            return OnOff(labelKey, "yes", "no", isOn, toggle, descriptionKeys);
-        }
-
-        public static MenuItem OnOff(string labelKey, string onKey, string offKey, Func<bool> isOn, Action toggle, params string[] descriptionKeys)
-        {
-            return new MenuItem(() => Strings.Get(labelKey))
+            return new MenuItem
             {
-                Value = () => Strings.Get(isOn() ? onKey : offKey),
-                ValueWidth = () => Math.Max(Strings.Get(onKey).Length, Strings.Get(offKey).Length),
-                DescriptionKeys = descriptionKeys,
-                OnEnter = _ => toggle()
+                Id = labelKey,
+                Label = Strings.Get(labelKey),
+                Value = delay.ToString(),
+                ValueWidth = LongestDelay,
+                DescriptionKeys = descriptionKeys
             };
         }
 
-        public static MenuItem Delay(string labelKey, Func<int> value, Action<int> onDigit, params string[] descriptionKeys)
+        public static MenuItem Choice(string id, string label, bool isSelected)
         {
-            return new MenuItem(() => Strings.Get(labelKey))
+            string selected = Strings.Get("selected");
+            return new MenuItem
             {
-                Value = () => value().ToString(),
-                ValueWidth = () => LongestDelay,
-                DescriptionKeys = descriptionKeys,
-                OnDigit = onDigit
-            };
-        }
-
-        public static MenuItem Choice(string label, Func<bool> isSelected, Action<ScreenHost> choose)
-        {
-            return new MenuItem(() => label)
-            {
-                Value = () => isSelected() ? Strings.Get("selected") : "",
-                ValueWidth = () => Strings.Get("selected").Length,
-                OnEnter = choose
+                Id = id,
+                Label = label,
+                Value = isSelected ? selected : "",
+                ValueWidth = selected.Length
             };
         }
     }

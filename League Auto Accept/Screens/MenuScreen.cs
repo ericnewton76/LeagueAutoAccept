@@ -7,83 +7,92 @@ using Spectre.Console.Rendering;
 
 namespace League_Auto_Accept.Screens
 {
-    /// <summary>A vertical list of items, with the selected item's description below it.</summary>
+    /// <summary>
+    /// Shows the menu of a handler as a vertical list, with the selected item's description below it, and
+    /// passes the keys on to the handler.
+    /// </summary>
     internal class MenuScreen : IScreen
     {
         protected const string Pointer = "->";
         protected const int PointerWidth = 3;
 
-        private readonly IReadOnlyList<MenuItem> items;
-        private readonly int rowsAboveCenter;
-        private int selected;
+        private readonly MenuHandler handler;
 
-        /// <param name="rowsAboveCenter">How far above the middle of the window the first item goes.</param>
-        public MenuScreen(IReadOnlyList<MenuItem> items, int rowsAboveCenter)
+        public MenuScreen(MenuHandler handler)
         {
-            this.items = items;
-            this.rowsAboveCenter = rowsAboveCenter;
+            this.handler = handler ?? throw new ArgumentNullException(nameof(handler));
         }
 
-        public virtual IRenderable Render(Size size)
+        internal IReadOnlyList<MenuItem> Items => handler.CreateMenu().Items;
+
+        protected int SelectedIndex { get; private set; }
+
+        public IRenderable Render(Size size)
         {
             var grid = new TextGrid(size);
-            DrawRows(grid, items);
+            Draw(grid, handler.CreateMenu());
+            return grid;
+        }
 
-            int row = grid.CenterRow - rowsAboveCenter + items.Count + 2;
-            foreach (string key in items[selected].DescriptionKeys)
+        protected virtual void Draw(TextGrid grid, Menu menu)
+        {
+            DrawRows(grid, menu, menu.Items.Count);
+
+            int row = grid.CenterRow - menu.RowsAboveCenter + menu.Items.Count + 2;
+            foreach (string key in menu.Items[SelectedIndex].DescriptionKeys)
             {
                 grid.WriteCentered(row++, Strings.Get(key));
             }
-            return grid;
         }
 
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
+            IReadOnlyList<MenuItem> items = Items;
+            MenuItem item = items[SelectedIndex];
             switch (key.Key)
             {
                 case ConsoleKey.UpArrow:
-                    selected = Math.Max(0, selected - 1);
+                    SelectedIndex = Math.Max(0, SelectedIndex - 1);
                     break;
                 case ConsoleKey.DownArrow:
-                    selected = Math.Min(items.Count - 1, selected + 1);
+                    SelectedIndex = Math.Min(items.Count - 1, SelectedIndex + 1);
                     break;
                 case ConsoleKey.Enter:
-                    items[selected].OnEnter(host);
+                    handler.OnEnter(item, host);
                     break;
                 case ConsoleKey.Escape:
-                    OnEscape(host);
+                    handler.OnEscape(host);
                     break;
                 case ConsoleKey.Backspace:
-                    items[selected].OnDigit(-1);
+                    handler.OnDigit(item, -1);
                     break;
                 default:
                     if (char.IsAsciiDigit(key.KeyChar))
                     {
-                        items[selected].OnDigit(key.KeyChar - '0');
+                        handler.OnDigit(item, key.KeyChar - '0');
                     }
                     break;
             }
         }
 
-        protected virtual void OnEscape(ScreenHost host) => host.Back();
-
         /// <summary>Draws the first items as rows, and returns where the rows start and how wide they are.</summary>
-        protected (int Left, int Width) DrawRows(TextGrid grid, IEnumerable<MenuItem> rows)
+        protected (int Left, int Width) DrawRows(TextGrid grid, Menu menu, int count)
         {
-            int width = DottedRow.WidthFor(rows);
+            int width = DottedRow.WidthFor(menu.Items.Take(count));
             int left = (grid.Size.Width - width) / 2;
-            int top = grid.CenterRow - rowsAboveCenter;
-            foreach (MenuItem item in rows)
+            int top = grid.CenterRow - menu.RowsAboveCenter;
+            for (int i = 0; i < count; i++)
             {
-                DrawItem(grid, item, left, top++, DottedRow.Format(item.Label(), item.Value(), width));
+                MenuItem item = menu.Items[i];
+                DrawItem(grid, i, left, top + i, DottedRow.Format(item.Label, item.Value, width));
             }
             return (left, width);
         }
 
-        protected void DrawItem(TextGrid grid, MenuItem item, int column, int row, string text)
+        protected void DrawItem(TextGrid grid, int index, int column, int row, string text)
         {
             grid.Write(column, row, text);
-            if (ReferenceEquals(item, items[selected]))
+            if (index == SelectedIndex)
             {
                 grid.Write(column - PointerWidth, row, Pointer);
             }
