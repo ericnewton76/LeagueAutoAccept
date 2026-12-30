@@ -1,4 +1,4 @@
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.GameModes
 {
     /// <summary>How far the pick of the player is in the current champ select.</summary>
     internal enum ChampState

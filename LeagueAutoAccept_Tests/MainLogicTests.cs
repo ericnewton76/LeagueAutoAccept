@@ -534,6 +534,89 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal((expected, true), (league.PickedChampion, league.IsPickLocked));
         }
 
+        private void StartArena()
+        {
+            settings.PickLockDelayStartSeconds.Choose("instant");
+            settings.BanLockDelayStartSeconds.Choose("instant");
+            league.QueueId = 1700;
+        }
+
+        [Fact]
+        public void WhenNoFavouriteIsACrowdFavouriteInArena_ThenThePicksOfTheRoleComeBeforeBravery()
+        {
+            settings.CrowdFavourites[0] = Chosen(Viego);
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.TopPicks[1].Champion = Chosen(Ahri);
+            settings.Bravery.Value = true;
+            StartArena();
+            league.CrowdFavourites = new[] { Lux };
+            league.OtherBans.Add(Briar);
+            league.IsPickTurn = true;
+            Poll();
+            Assert.Equal(new[] { "hover 7 103", "lock 7 103" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenLeagueStillWaitsForThePickInArena_ThenBraveryIsLockedInAgain()
+        {
+            settings.Bravery.Value = true;
+            settings.TopBans[0] = Chosen(Lux); // not done, so the app keeps going
+            StartArena();
+            league.IsPickTurn = true;
+            Poll();
+            Assert.Equal(new[] { "hover 7 -3", "lock 7 -3" }, league.Actions);
+
+            league.Actions.Clear();
+            league.IsPickLocked = false;
+            Poll();
+            Assert.Equal(new[] { "lock 7 -3" }, league.Actions);
+        }
+
+        [Theory]
+        [InlineData(true, Ahri)] // not a crowd favourite
+        [InlineData(false, Lux)]
+        public void WhenTheBanIsNoCrowdFavouriteOrTheSettingIsOffInArena_ThenItIsBanned(bool isOn, int ban)
+        {
+            settings.TopBans[0] = Chosen(ban);
+            settings.BanCrowdFavourite.Value = isOn;
+            StartArena();
+            league.CrowdFavourites = new[] { Lux };
+            league.IsBanTurn = true;
+            Poll(2);
+            Assert.Equal(new[] { $"hover 6 {ban}", $"lock 6 {ban}" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenNothingIsChosenInArena_ThenThePickIsLeftToThePlayer()
+        {
+            StartArena();
+            league.IsPickTurn = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+        }
+
+        [Theory]
+        [InlineData(420, 1700)]
+        [InlineData(1700, 420)]
+        public void WhenTheNextChampSelectIsAnotherMode_ThenItStartsOverWithTheRulesOfThatMode(int firstQueue, int nextQueue)
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.TopPicks[0].Runes = Chosen(42);
+            StartArena();
+            league.IsPickTurn = true;
+            foreach (int queue in new[] { firstQueue, nextQueue })
+            {
+                league.QueueId = queue;
+                league.ChatRoom = "room " + queue;
+                league.PickedChampion = 0;
+                league.IsPickLocked = false;
+                league.Actions.Clear();
+                Poll(3);
+                string[] picked = { "hover 7 233", "lock 7 233" };
+                Assert.Equal(queue == 1700 ? picked : picked.Append("runes 42"), league.Actions);
+            }
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

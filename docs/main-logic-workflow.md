@@ -2,11 +2,20 @@
 
 `LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API) through `ILeagueClient`, sooner if League reports a change, looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
 
-This describes the code as of commit `8bbbee2`. It was written from reading the code, not from watching a live game.
+This was written from reading the code, not from watching a live game.
+
+## Classes
+
+- `MainLogic` has the poll loop, the phase, the pause, the ready check and the queue. In champ select it works out the game mode and leaves the rest to the class of that mode.
+- `GameModes/MainLogicBase` is one champ select, with what is the same in every mode: the role, hovering and locking in, the lock delay, bans, chat messages and pick order swaps.
+- `GameModes/RankedMainLogic` adds the runes and summoner spells. It is used for everything that isn't Arena, so also for normal games and ARAM.
+- `GameModes/ArenaMainLogic` adds the crowd favourites, bravery and banning no one.
+
+`Program.cs` creates the one `MainLogic` and passes it to the screens and to `ClientLifecycle`.
 
 ## Main loop
 
-`acceptQueue` runs forever on its own task, started from `Program.cs`. It only acts while League is open (`isClientOpen`, set by `ClientLifecycle`) and the user hasn't paused it (`isPaused`, set with Space or Enter in the main menu). A pause covers everything below, lasts when League restarts, and isn't saved, so the app always starts unpaused. It applies from the next pass. An unexpected error in one pass is logged, and the loop goes on.
+`acceptQueue` runs forever on its own task, started from `Program.cs`. It only acts while League is open (`ClientOpened` and `ClientClosed`, called by `ClientLifecycle`) and the user hasn't paused it (`isPaused`, set with Space or Enter in the main menu). A pause covers everything below, lasts when League restarts, and isn't saved, so the app always starts unpaused. It applies from the next pass. A pass that ends after League closed doesn't change the phase anymore. An unexpected error in one pass is logged, and the loop goes on.
 
 ```mermaid
 flowchart TD
@@ -71,7 +80,7 @@ The longest time between polls, not including request time. An event ends the wa
 
 ## Champ select
 
-`handleChampSelect` runs on every poll during champ select. What is already done is remembered, so each poll only attempts what is left. The pick (`champState`) and the ban (`banState`) each have one of three states:
+`handleChampSelect` runs on every poll during champ select. For a new chat room, `MainLogic` creates an `ArenaMainLogic` if the queue id is 1700, or else a `RankedMainLogic`. That object remembers what is already done, so each poll only attempts what is left. The pick (`champState`) and the ban (`banState`) each have one of three states:
 
 - `NotPicked`: the app has not hovered anything.
 - `NotLocked`: a champion is hovered, but not locked in.
@@ -88,7 +97,7 @@ The runes (`runeState`) and the summoner spells (`spellState`) also have three s
 ```mermaid
 flowchart TD
     A["GET champ select session"] --> B{"New chat room?"}
-    B -- "yes" --> C["Reset the states and flags<br/>Set champSelectStart to now<br/>Arena if queue id is 1700"]
+    B -- "yes" --> C["Create the class of the game mode"]
     B -- "no" --> R
     C --> R["handleRoleChange<br/>if the assigned role changed"]
     R --> P["handleLockedChampion<br/>if a champion is locked in or swapped"]
@@ -96,14 +105,12 @@ flowchart TD
     D -- "yes" --> E["Nothing, and wait longer"]
     D -- "no" --> G{"Arena?"}
     G -- "yes" --> H["GET crowd favourites, up to 5"]
-    G -- "no" --> I
-    H --> I{"Arena, or pick or ban unfinished?"}
-    I -- "yes" --> J["handleChampSelectActions"]
-    I -- "no" --> K
+    G -- "no" --> J
+    H --> J["handleChampSelectActions"]
     J --> K{"Chat messages unsent?"}
     K -- "yes" --> L["handleChampSelectChat"]
     K -- "no" --> M
-    L --> M["handleRunes and handleSpells"]
+    L --> M["handleLoadout: runes and spells<br/>not in Arena"]
 ```
 
 `handleChampSelectActions` takes the local player's incomplete actions and sends each one to `handlePickAction` or `handleBanAction`. Modes without actions are skipped.
@@ -218,7 +225,7 @@ Found while tracing the code. None has been reproduced in a live client.
 1. **Fixed: saved spells were silently skipped.** They were marked as done when `LeagueData.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
 2. **Fixed: instant ban could lock before the target registered.** `handleBanAction` locked with the champion id read before the hover, which was 0 on the first pass. It now locks the champion that it hovered.
 3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
-4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass (line 182).
+4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass.
 5. **Fixed: secondary champions depended on the primary being set.** Picks are now per role, and any of them can be empty.
-6. **Failed chat messages can be lost.** One successful message marks them all as sent (line 393).
+6. **Failed chat messages can be lost.** One successful message marks them all as sent.
 7. **Fixed: runes changed even if the hover failed.** They are now only set once the champion is locked in.

@@ -1,4 +1,4 @@
-using LeagueAutoAccept;
+using LeagueAutoAccept.GameModes;
 using LeagueAutoAccept.LCU.Types;
 using System.Text.Json;
 using Xunit;
@@ -34,8 +34,8 @@ namespace LeagueAutoAccept_Tests
         {
             var session = Session(type, completed, actorCellId, allowDuplicatePicks);
 
-            Assert.Equal(expected, MainLogic.isChampionTaken(session, 233));
-            Assert.False(MainLogic.isChampionTaken(session, 82));
+            Assert.Equal(expected, MainLogicBase.isChampionTaken(session, 233));
+            Assert.False(MainLogicBase.isChampionTaken(session, 82));
         }
     }
 }

@@ -1,4 +1,4 @@
-namespace LeagueAutoAccept
+namespace LeagueAutoAccept.GameModes
 {
     /// <summary>How far setting the summoner spells is in the current champ select.</summary>
     internal enum SpellState
