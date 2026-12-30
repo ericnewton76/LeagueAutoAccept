@@ -32,7 +32,7 @@ namespace LeagueAutoAccept_Tests
             Assert.False(jsonLog.IsTraceEnabled);
             Assert.False(jsonLog.IsDebugEnabled);
             Assert.False(jsonLog.IsErrorEnabled);
-            Assert.True(factory.GetLogger("LeagueAutoAccept.LCU").IsDebugEnabled);
+            Assert.True(factory.GetLogger("LeagueAutoAccept.LcuTransport").IsDebugEnabled);
         }
 
         [Fact]
@@ -45,13 +45,13 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenFormattingABody_ThenObjectsTextAndEmptyValuesAreHandled()
+        public void WhenFormattingABody_ThenJsonTextAndEmptyValuesAreHandled()
         {
-            Assert.Equal("{\"championId\":233}", LCU.FormatJson(new { championId = 233 }).Replace("\r", "").Replace("\n", "").Replace(" ", ""));
-            Assert.Equal("[1]", LCU.FormatJson("[1]").Replace("\r", "").Replace("\n", "").Replace(" ", ""));
-            Assert.Equal("not json", LCU.FormatJson("not json"));
-            Assert.Equal("(empty)", LCU.FormatJson(""));
-            Assert.Equal("(empty)", LCU.FormatJson(null));
+            Assert.Equal("{\"championId\":233}", LcuJsonLog.Format("{\"championId\":233}").Replace("\r", "").Replace("\n", "").Replace(" ", ""));
+            Assert.Equal("[1]", LcuJsonLog.Format("[1]").Replace("\r", "").Replace("\n", "").Replace(" ", ""));
+            Assert.Equal("not json", LcuJsonLog.Format("not json"));
+            Assert.Equal("(empty)", LcuJsonLog.Format(""));
+            Assert.Equal("(empty)", LcuJsonLog.Format(null));
         }
     }
 }

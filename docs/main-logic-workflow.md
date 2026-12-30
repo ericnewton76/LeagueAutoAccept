@@ -1,12 +1,12 @@
 # MainLogic workflow
 
-`LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API), looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
+`LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API) through `ILeagueClient`, looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
 
 This describes the code as of commit `8bbbee2`. It was written from reading the code, not from watching a live game.
 
 ## Main loop
 
-`acceptQueue` runs forever on its own task, started from `Program.cs`. `isAutoAcceptOn` switches it on and off. The user's toggle sets that flag, and so does the client watcher in `LCU.cs`, which turns it off when League closes and restores the saved setting when League opens.
+`acceptQueue` runs forever on its own task, started from `Program.cs`. `isAutoAcceptOn` switches it on and off. The user's toggle sets that flag, and so does `ClientLifecycle`, which turns it off when League closes and restores the saved setting when League opens. An unexpected error in one pass is logged, and the loop goes on.
 
 ```mermaid
 flowchart TD
@@ -148,6 +148,8 @@ Each spell is set with one request and retried on the next poll if that fails. T
 `handlePickOrderSwap` runs after `handleChampSelect` when `AutoPickOrderTrade` is on and the champion isn't locked. It accepts any ongoing swap that another player started, then clears it.
 
 ## API calls
+
+`LeagueClient/LeagueClient.cs` is the only place with these paths, and `LeagueClientTests` pins every request. `MainLogicTests` runs this workflow against `FakeLeagueClient`, so it needs no League.
 
 | Purpose | Request |
 |---|---|

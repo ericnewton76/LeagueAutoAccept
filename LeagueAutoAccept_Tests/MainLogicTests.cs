@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using LeagueAutoAccept;
+using LeagueAutoAccept.LCUTypes;
+using Xunit;
+
+namespace LeagueAutoAccept_Tests
+{
+    /// <summary>Runs the real automation against a fake League client.</summary>
+    [Collection("Static state")]
+    public sealed class MainLogicTests : IDisposable
+    {
+        private const int Briar = 233;
+        private const int Viego = 234;
+        private const int Ahri = 103;
+        private const int Lux = 99;
+
+        private readonly ILeagueClient originalClient = LeagueClients.Current;
+        private readonly FakeLeagueClient league = new();
+        private readonly SettingsData settings = Settings.Current;
+
+        public MainLogicTests()
+        {
+            LeagueClients.Current = league;
+            MainLogic.sleep = _ => { };
+            MainLogic.isAutoAcceptOn = true;
+            Data.clear();
+            ResetSettings();
+
+            // The app compares times in milliseconds, and a test is faster than that
+            settings.BanHoverDelay = -1;
+            settings.ChatMessagesDelay = -1;
+            settings.InstantHover = true;
+            Forget();
+        }
+
+        public void Dispose()
+        {
+            Forget();
+            LeagueClients.Current = originalClient;
+            MainLogic.sleep = Thread.Sleep;
+            MainLogic.isAutoAcceptOn = false;
+            Data.clear();
+            ResetSettings();
+        }
+
+        private void ResetSettings()
+        {
+            var defaults = new SettingsData();
+            foreach (FieldInfo field in typeof(SettingsData).GetFields().Where(field => field.IsLiteral == false && field.Name != nameof(SettingsData.Language)))
+            {
+                field.SetValue(settings, field.GetValue(defaults));
+            }
+        }
+
+        // Any phase other than champ select and the queue makes the app forget the last champ select
+        private void Forget()
+        {
+            string phase = league.Phase;
+            league.Phase = "None";
+            Poll();
+            league.Phase = phase;
+            league.Actions.Clear();
+        }
+
+        private static void Poll(int times = 1)
+        {
+            for (int i = 0; i < times; i++)
+            {
+                MainLogic.poll();
+            }
+        }
+
+        private static Choice Chosen(int id) => new() { Name = "Name" + id, Id = id.ToString() };
+
+        [Theory]
+        [InlineData(true, new[] { "accept" })]
+        [InlineData(false, new string[0])]
+        public void WhenAGameIsFound_ThenItIsOnlyAcceptedWhileAutoAcceptIsOn(bool isOn, string[] expected)
+        {
+            MainLogic.isAutoAcceptOn = isOn;
+            league.Phase = "ReadyCheck";
+            Poll();
+            Assert.Equal(expected, league.Actions);
+        }
+
+        [Theory]
+        [InlineData("Matchmaking", true, "stop")]
+        [InlineData("ReadyCheck", true, "decline")]
+        [InlineData("ReadyCheck", false, "accept")]
+        public void WhenSomeoneDodges_ThenTheQueueIsOnlyLeftIfTheSettingIsOn(string phase, bool isOn, string expected)
+        {
+            settings.CancelQueueAfterDodge = isOn;
+            Poll();
+            league.Actions.Clear();
+
+            league.Phase = phase;
+            Poll();
+            Assert.Equal(new[] { expected }, league.Actions);
+
+            // The next game is a normal one again
+            league.Phase = "ReadyCheck";
+            Poll();
+            Assert.Equal(new[] { expected, "accept" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheQueueTakesTooLong_ThenItIsRestarted()
+        {
+            settings.AutoRestartQueue = true;
+            settings.MaxQueueTime = -1;
+            league.Phase = "Matchmaking";
+            Poll();
+            Assert.Empty(league.Actions);
+            Poll();
+            Assert.Equal(new[] { "stop", "start" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenItIsNotMyTurn_ThenTheChampionIsOnlyHoveredWithItsRunes()
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            settings.PrimaryRunes = Chosen(42);
+            Poll(3);
+            Assert.Equal(new[] { "hover 7 233", "runes 42" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenItIsMyTurn_ThenTheChampionIsLockedInOnce()
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            settings.InstaLock = true;
+            league.IsPickTurn = true;
+            Poll(3);
+            Assert.Equal(new[] { "hover 7 233", "lock 7 233" }, league.Actions);
+        }
+
+        [Theory]
+        [InlineData(20000, false)]
+        [InlineData(900, true)]
+        public void WhenInstalockIsOff_ThenTheChampionIsLockedInAtTheEndOfTheTurn(int timeLeft, bool expected)
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            league.IsPickTurn = true;
+            league.TimeLeft = timeLeft;
+            Poll();
+            Assert.Equal(expected, league.IsPickLocked);
+        }
+
+        [Fact]
+        public void WhenTheChampionIsBannedAfterItWasHovered_ThenTheBackupIsUsedWithItsRunes()
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            settings.PrimaryBackupChampion = Chosen(Viego);
+            settings.PrimaryBackupRunes = Chosen(43);
+            Poll();
+            league.OtherBans.Add(Briar);
+            league.PickedChampion = 0;
+            Poll();
+            Assert.Equal((Viego, 43), (league.PickedChampion, league.RunePage));
+        }
+
+        [Theory]
+        [InlineData("jungle", Briar)]
+        [InlineData("middle", Ahri)]
+        [InlineData("utility", Briar)] // autofilled
+        public void WhenARoleIsAssigned_ThenTheChampionOfThatPreferenceIsUsed(string position, int expected)
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            settings.SecondaryChampion = Chosen(Ahri);
+            (league.FirstPreference, league.SecondPreference) = ("JUNGLE", "MIDDLE");
+            league.Position = position;
+            Poll();
+            Assert.Equal(expected, league.PickedChampion);
+        }
+
+        [Fact]
+        public void WhenLeagueRefusesARequest_ThenItIsTriedAgain()
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            settings.PrimaryRunes = Chosen(42);
+            settings.Spell1 = Chosen(4);
+            league.Refused.UnionWith(new[] { "hover", "spells" });
+            Poll(2);
+            Assert.Equal(new[] { "hover 7 233", "spells 4 ", "hover 7 233", "spells 4 " }, league.Actions);
+
+            league.Refused.Clear();
+            Poll(2);
+            Assert.Equal((Briar, 42, 4UL), (league.PickedChampion, league.RunePage, league.Spell1));
+        }
+
+        [Theory]
+        [InlineData(0, Lux)]
+        [InlineData(Lux, Ahri)]
+        public void WhenItIsMyTurnToBan_ThenAChampionThatATeammateWantsIsNotBanned(int teammate, int expected)
+        {
+            settings.Ban = Chosen(Lux);
+            settings.BackupBan = Chosen(Ahri);
+            league.TeammateChampion = teammate;
+            league.IsBanTurn = true;
+            Poll();
+            league.TimeLeft = 900;
+            Poll();
+            Assert.Equal((expected, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenChampSelectIsStillInPlanning_ThenNothingIsBanned()
+        {
+            settings.Ban = Chosen(Lux);
+            league.IsBanTurn = true;
+            league.ChampSelectPhase = "PLANNING";
+            Poll(2);
+            Assert.Empty(league.Actions);
+        }
+
+        [Theory]
+        [InlineData("CLASSIC", 4UL, 11UL)]
+        [InlineData("ARAM", 4UL, 0UL)] // there is no Smite
+        public void WhenSpellsAreChosen_ThenTheOnesOfTheGameModeAreSet(string gameMode, ulong spell1, ulong spell2)
+        {
+            settings.Spell1 = Chosen(4);
+            settings.Spell2 = Chosen(11);
+            league.GameMode = gameMode;
+            league.HasActions = gameMode != "ARAM";
+            Poll(3);
+            Assert.Equal((spell1, spell2), (league.Spell1, league.Spell2));
+            Assert.Equal(spell2 == 0 ? 1 : 2, league.Actions.Count);
+        }
+
+        [Fact]
+        public void WhenTheChatRoomOpens_ThenEveryMessageIsSentOnce()
+        {
+            settings.ChatMessages = new List<string> { "hi", "jungle please" };
+            league.IsChatRoomOpen = false;
+            Poll();
+            Assert.Empty(league.Actions);
+
+            league.IsChatRoomOpen = true;
+            Poll(3);
+            Assert.Equal(new[] { "chat me hi", "chat me jungle please" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenAMessageIsRefused_ThenItIsTriedThreeTimesInAPoll()
+        {
+            settings.ChatMessages = new List<string> { "hi" };
+            league.Refused.Add("chat");
+            Poll();
+            Assert.Equal(3, league.Actions.Count);
+        }
+
+        [Theory]
+        [InlineData(true, false, new[] { "swap 3", "clear 3" })]
+        [InlineData(true, true, new string[0])]  // my own request
+        [InlineData(false, false, new string[0])]
+        public void WhenAPickOrderSwapIsOffered_ThenItIsOnlyAcceptedIfTheSettingIsOn(bool isOn, bool isMine, string[] expected)
+        {
+            settings.PrimaryChampion = Chosen(Briar);
+            league.Refused.Add("hover");
+            settings.AutoPickOrderTrade = isOn;
+            league.Swap = new LolChampSelectOngoingSwapV1(3, isMine);
+            Poll();
+            Assert.Equal(expected, league.Actions.Where(action => action.StartsWith("hover") == false));
+        }
+
+        [Theory]
+        [InlineData(new[] { Lux, Ahri }, Ahri)]
+        [InlineData(new[] { Lux }, -3)] // no favourite of mine, so bravery
+        public void WhenItIsArena_ThenACrowdFavouriteIsPickedBeforeBravery(int[] crowdFavourites, int expected)
+        {
+            settings.CrowdFavourites[0] = Chosen(Viego);
+            settings.CrowdFavourites[1] = Chosen(Ahri);
+            settings.Bravery = true;
+            settings.InstaLock = true;
+            league.QueueId = 1700;
+            league.CrowdFavourites = crowdFavourites;
+            league.IsPickTurn = true;
+            Poll(2);
+            Assert.Equal((expected, true), (league.PickedChampion, league.IsPickLocked));
+        }
+
+        [Fact]
+        public void WhenLeagueCloses_ThenNothingHappens()
+        {
+            league.IsClosed = true;
+            Poll(2);
+            Assert.Empty(league.Actions);
+        }
+    }
+}

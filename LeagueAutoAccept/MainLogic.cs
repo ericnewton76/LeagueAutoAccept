@@ -1,9 +1,6 @@
-﻿using RestSharp;
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 
 namespace LeagueAutoAccept
@@ -37,82 +34,99 @@ namespace LeagueAutoAccept
         private static long queueStartTime;
         private static string lastPhase = "";
 
+        // Tests replace this, so that they don't have to wait
+        internal static Action<int> sleep = Thread.Sleep;
+
         public static void acceptQueue()
         {
             while (true)
             {
-                if (isAutoAcceptOn)
+                try
                 {
-                    var gameSessionResp = LCU.clientRequest<LCUTypes.LolGameflowSessionV1>("GET", "lol-gameflow/v1/session");
+                    poll();
+                }
+                catch (Exception ex)
+                {
+                    // Without this, one unexpected answer would stop auto accept while the UI still says it's on
+                    Log.Error(ex, "Handling the game phase failed.");
+                    sleep(1000);
+                }
+            }
+        }
 
-                    if (gameSessionResp.IsSuccessful && gameSessionResp.Data != null)
+        internal static void poll()
+        {
+            if (isAutoAcceptOn)
+            {
+                var gameSessionResp = LeagueClients.Current.GetGameflowSession();
+
+                if (gameSessionResp.IsSuccess)
+                {
+                    var gameSession = gameSessionResp.Value;
+
+                    Log.Info("Phase={0}", gameSession.Phase);
+
+                    if (Settings.Current.AutoRestartQueue)
                     {
-                        var gameSession = gameSessionResp.Data;
-
-                        Log.Info("Phase={0}", gameSession.Phase);
-
-                        if (Settings.Current.AutoRestartQueue)
-                        {
-                            handleQueueRestart(gameSession.Phase);
-                        }
-
-                        switch (gameSession.Phase)
-                        {
-                            case "Lobby":
-                                Thread.Sleep(5000);
-                                break;
-                            case "Matchmaking":
-                                handleMatchmakingCancel();
-                                Thread.Sleep(2000);
-                                break;
-                            case "ReadyCheck":
-                                handleMatchmakingAccept();
-                                break;
-                            case "ChampSelect":
-                                var gameMode = gameSessionResp.Data.GameData?.Queue?.GameMode ?? "";
-                                //Console.WriteLine(gameMode);
-                                //Console.ReadLine();
-                                handleChampSelect(gameMode);
-                                handlePickOrderSwap();
-                                break;
-                            case "InProgress":
-                                // No need to spam requests
-                                // In game
-                                Thread.Sleep(9000);
-                                break;
-                            case "WaitingForStats":
-                                // No need to spam requests
-                                // Waiting for stats screen (nice game riot)
-                                Thread.Sleep(9000);
-                                break;
-                            case "PreEndOfGame":
-                                // No need to spam requests
-                                // Honor screen
-                                Thread.Sleep(9000);
-                                break;
-                            case "EndOfGame":
-                                // No need to spam requests
-                                // End of game stats screen
-                                Thread.Sleep(5000);
-                                break;
-                            default:
-                                // Debug.WriteLine(phase);
-                                // TODO: add more special cases?
-                                Thread.Sleep(1000);
-                                break;
-                        }
-
-                        if (gameSession.Phase != "ChampSelect")
-                        {
-                            lastChatRoom = "";
-                        }
+                        handleQueueRestart(gameSession.Phase);
                     }
-                    Thread.Sleep(1000);
+
+                    switch (gameSession.Phase)
+                    {
+                        case "Lobby":
+                            sleep(5000);
+                            break;
+                        case "Matchmaking":
+                            handleMatchmakingCancel();
+                            sleep(2000);
+                            break;
+                        case "ReadyCheck":
+                            handleMatchmakingAccept();
+                            break;
+                        case "ChampSelect":
+                            var gameMode = gameSession.GameData?.Queue?.GameMode ?? "";
+                            //Console.WriteLine(gameMode);
+                            //Console.ReadLine();
+                            handleChampSelect(gameMode);
+                            handlePickOrderSwap();
+                            break;
+                        case "InProgress":
+                            // No need to spam requests
+                            // In game
+                            sleep(9000);
+                            break;
+                        case "WaitingForStats":
+                            // No need to spam requests
+                            // Waiting for stats screen (nice game riot)
+                            sleep(9000);
+                            break;
+                        case "PreEndOfGame":
+                            // No need to spam requests
+                            // Honor screen
+                            sleep(9000);
+                            break;
+                        case "EndOfGame":
+                            // No need to spam requests
+                            // End of game stats screen
+                            sleep(5000);
+                            break;
+                        default:
+                            // Debug.WriteLine(phase);
+                            // TODO: add more special cases?
+                            sleep(1000);
+                            break;
+                    }
+
+                    if (gameSession.Phase != "ChampSelect")
+                    {
+                        lastChatRoom = "";
+                    }
                 }
-                else
-                {
-                    Thread.Sleep(10000);
-                }
+                sleep(1000);
+            }
+            else
+            {
+                sleep(10000);
             }
         }
 
@@ -124,7 +138,7 @@ namespace LeagueAutoAccept
             }
             if (lastChatRoom != "")
             {
-                LCU.clientRequest("DELETE", "lol-lobby/v2/lobby/matchmaking/search");
+                LeagueClients.Current.StopQueue();
                 lastChatRoom = "";
             }
         }
@@ -133,19 +147,19 @@ namespace LeagueAutoAccept
         {
             if (!Settings.Current.CancelQueueAfterDodge)
             {
-                LCU.clientRequest("POST", "lol-matchmaking/v1/ready-check/accept");
+                LeagueClients.Current.AcceptReadyCheck();
                 return;
             }
             else
             {
                 if (lastChatRoom != "")
                 {
-                    LCU.clientRequest("POST", "lol-matchmaking/v1/ready-check/decline");
+                    LeagueClients.Current.DeclineReadyCheck();
                     lastChatRoom = "";
                 }
                 else
                 {
-                    LCU.clientRequest("POST", "lol-matchmaking/v1/ready-check/accept");
+                    LeagueClients.Current.AcceptReadyCheck();
                 }
             }
         }
@@ -161,8 +175,8 @@ namespace LeagueAutoAccept
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                 if ((currentTime - Settings.Current.MaxQueueTime) > queueStartTime)
                 {
-                    LCU.clientRequest("DELETE", "lol-lobby/v2/lobby/matchmaking/search");
-                    LCU.clientRequest("POST", "lol-lobby/v2/lobby/matchmaking/search");
+                    LeagueClients.Current.StopQueue();
+                    LeagueClients.Current.StartQueue();
                     queueStartTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                 }
             }
@@ -173,12 +187,12 @@ namespace LeagueAutoAccept
         private static void handleChampSelect(string gameMode)
         {
             // Get data for the current ongoing champ select
-            var currentChampSelect = LCU.clientRequest<LCUTypes.LolChampSelectSessionV1>("GET", "lol-champ-select/v1/session");
+            var currentChampSelect = LeagueClients.Current.GetChampSelectSession();
 
-            if (currentChampSelect.IsSuccessStatusCode && currentChampSelect.Data != null)
+            if (currentChampSelect.IsSuccess)
             {
                 // Get needed data from the current champ select 
-                string currentChatRoom = currentChampSelect.Data.ChatDetails?.MultiUserChatId ?? "";
+                string currentChatRoom = currentChampSelect.Value.ChatDetails?.MultiUserChatId ?? "";
                 if (lastChatRoom != currentChatRoom || lastChatRoom == "")
                 {
                     // Reset stuff in case someone dodged the champ select
@@ -193,7 +207,7 @@ namespace LeagueAutoAccept
                     sentChatMessages = false;
                     champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                    isArena = currentChampSelect.Data.QueueId == 1700; //1700=arena
+                    isArena = currentChampSelect.Value.QueueId == 1700; //1700=arena
                     crowdFavorite1ChampId = "";
                     crowdFavorite2ChampId = "";
                     crowdFavorite3ChampId = "";
@@ -207,7 +221,7 @@ namespace LeagueAutoAccept
                 {
                     // Sleep a little if we already did everything we needed to do
                     Log.Debug("Sleep 1000");
-                    Thread.Sleep(1000);
+                    sleep(1000);
                 }
                 else
                 {
@@ -236,32 +250,23 @@ namespace LeagueAutoAccept
 
                     if (isArena)
                     {
-                        // Output example:
-                        //[
-                        // 51,
-                        // 23,
-                        // 120,
-                        // 555,
-                        // 111
-                        //]
-                        // It's misspelled in the endpoint as "favorte" instead of "favorite"
-                        var arenaCrowdFavorites = LCU.clientRequest("GET", "lol-lobby-team-builder/champ-select/v1/crowd-favorte-champion-list");
-                        if (arenaCrowdFavorites.IsSuccessStatusCode)
+                        var arenaCrowdFavorites = LeagueClients.Current.GetArenaCrowdFavourites();
+                        if (arenaCrowdFavorites.IsSuccess)
                         {
-                            var arenaCrowdFavoritesData = JsonNode.Parse(arenaCrowdFavorites.Content)?.AsArray();
+                            var arenaCrowdFavoritesData = arenaCrowdFavorites.Value;
 
                             // Might be less than 5 champs if the player doesn't own that many champs
-                            if (arenaCrowdFavoritesData?.Count > 0) crowdFavorite1ChampId = arenaCrowdFavoritesData[0]?.ToString() ?? "";
-                            if (arenaCrowdFavoritesData?.Count > 1) crowdFavorite2ChampId = arenaCrowdFavoritesData[1]?.ToString() ?? "";
-                            if (arenaCrowdFavoritesData?.Count > 2) crowdFavorite3ChampId = arenaCrowdFavoritesData[2]?.ToString() ?? "";
-                            if (arenaCrowdFavoritesData?.Count > 3) crowdFavorite4ChampId = arenaCrowdFavoritesData[3]?.ToString() ?? "";
-                            if (arenaCrowdFavoritesData?.Count > 4) crowdFavorite5ChampId = arenaCrowdFavoritesData[4]?.ToString() ?? "";
+                            if (arenaCrowdFavoritesData.Length > 0) crowdFavorite1ChampId = arenaCrowdFavoritesData[0].ToString();
+                            if (arenaCrowdFavoritesData.Length > 1) crowdFavorite2ChampId = arenaCrowdFavoritesData[1].ToString();
+                            if (arenaCrowdFavoritesData.Length > 2) crowdFavorite3ChampId = arenaCrowdFavoritesData[2].ToString();
+                            if (arenaCrowdFavoritesData.Length > 3) crowdFavorite4ChampId = arenaCrowdFavoritesData[3].ToString();
+                            if (arenaCrowdFavoritesData.Length > 4) crowdFavorite5ChampId = arenaCrowdFavoritesData[4].ToString();
                         }
                     }
                     
                     if (isArena || !pickedChamp || !lockedChamp || !pickedBan || !lockedBan)
                     {
-                        handleChampSelectActions(currentChampSelect.Data, currentChampSelect.Data.LocalPlayerCellId);
+                        handleChampSelectActions(currentChampSelect.Value, currentChampSelect.Value.LocalPlayerCellId);
                     }
                     if (!sentChatMessages)
                     {
@@ -300,10 +305,8 @@ namespace LeagueAutoAccept
                 return;
             }
 
-            object selection = slot == 1
-                ? new { spell1Id = ulong.Parse(spellId) }
-                : new { spell2Id = ulong.Parse(spellId) };
-            picked = LCU.clientRequest("PATCH", "lol-champ-select/v1/session/my-selection", selection).IsSuccessStatusCode;
+            ulong id = ulong.Parse(spellId);
+            picked = LeagueClients.Current.SelectSpells(slot == 1 ? id : null, slot == 2 ? id : null);
         }
 
         internal static bool isSpellAvailable(string spellId, string gameMode)
@@ -321,11 +324,11 @@ namespace LeagueAutoAccept
         private static bool handleChampPositionPreferences(LCUTypes.LolChampSelectSessionV1 currentChampSelect, int localPlayerCellId)
         {
             // Check lobby endpoint for position preferences
-            var lobbySessionResp = LCU.clientRequest<LCUTypes.LolLobbyV2Lobby>("GET", "lol-lobby/v2/lobby");
+            var lobbySessionResp = LeagueClients.Current.GetLobby();
 
-            if (lobbySessionResp.IsSuccessful && lobbySessionResp.Data != null)
+            if (lobbySessionResp.IsSuccess)
             {
-                var lobbySession = lobbySessionResp.Data;
+                var lobbySession = lobbySessionResp.Value;
                 string firstPositionPreference = lobbySession.LocalMember.FirstPositionPreference;
                 string secondPositionPreference = lobbySession.LocalMember.SecondPositionPreference;
 
@@ -346,9 +349,7 @@ namespace LeagueAutoAccept
 
         private static void handleChampSelectChat(string chatId)
         {
-            var conversationsResp = LCU.clientRequest<LCUTypes.LolChatConversationsV1[]>("GET", "lol-chat/v1/conversations", "");
-
-            if (!string.IsNullOrEmpty(chatId) && conversationsResp.Content?.Contains(chatId) == true)
+            if (string.IsNullOrEmpty(chatId) == false && LeagueClients.Current.HasChatRoom(chatId))
             {
                 if (!Data.loadPlayerChatId())
                 {
@@ -373,7 +374,7 @@ namespace LeagueAutoAccept
                 Log.Info("Sending chat message '{0}'.", message);
 
                 int attempts = 0;
-                RestResponse httpRes;
+                bool isSent;
                 do
                 {
                     string timestamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
@@ -386,9 +387,9 @@ namespace LeagueAutoAccept
                         timestamp = timestamp,
                         body = message
                     };
-                    httpRes = LCU.clientRequest("POST", $"lol-chat/v1/conversations/{chatId}/messages", json);
+                    isSent = LeagueClients.Current.SendChatMessage(chatId, json);
 
-                    if (httpRes.IsSuccessful == true)
+                    if (isSent)
                     {
                         sentChatMessages = true;
                         break;
@@ -396,8 +397,8 @@ namespace LeagueAutoAccept
 
                     Log.Debug("Failed to send message.  attempts={0}", attempts);
                     attempts++;
-                    Thread.Sleep(attempts * 20);
-                } while (httpRes.IsSuccessful == false && attempts < 3);
+                    sleep(attempts * 20);
+                } while (isSent == false && attempts < 3);
 
             }
 
@@ -633,8 +634,7 @@ namespace LeagueAutoAccept
 
         private static void hoverChampion(int actId, int currentChampId, string actType)
         {
-            var champSelectAction = LCU.clientRequest("PATCH", $"lol-champ-select/v1/session/actions/{actId}", new { championId = currentChampId });
-            if (champSelectAction.IsSuccessStatusCode)
+            if (LeagueClients.Current.HoverChampion(actId, currentChampId))
             {
                 if (actType == "pick")
                 {
@@ -655,14 +655,13 @@ namespace LeagueAutoAccept
             }
 
             Log.Info("handleRunes: currentRunesId={0}", currentRunesId);
-            var runesResp = LCU.clientRequest("PUT", "lol-perks/v1/currentpage", $"{currentRunesId}");
+            LeagueClients.Current.SelectRunePage(currentRunesId);
         }
 
         private static void lockChampion(int actId, int championId, string actType)
         {
             Log.Info("lockChampion: championId={0} actType={1}", championId, actType);
-            var champSelectAction = LCU.clientRequest("PATCH", $"lol-champ-select/v1/session/actions/{actId}", new { completed = true, championId = championId });
-            if (champSelectAction.IsSuccessStatusCode)
+            if (LeagueClients.Current.LockChampion(actId, championId))
             {
                 if (actType == "pick")
                 {
@@ -706,35 +705,26 @@ namespace LeagueAutoAccept
             }
 
             // Get ongoing swap data
-            var swapResp = LCU.clientRequest("GET", "lol-champ-select/v1/ongoing-swap");
-            if (swapResp.IsSuccessStatusCode)
+            var swapResp = LeagueClients.Current.GetOngoingSwap();
+            if (swapResp.IsSuccess)
             {
-                JsonNode swap;
-                try
-                {
-                    swap = JsonNode.Parse(swapResp.Content);
-                }
-                catch (JsonException ex)
-                {
-                    Log.Debug(ex, "Failed to parse ongoing swap response.");
-                    return;
-                }
+                var swap = swapResp.Value;
 
                 // If the swap was called by local player, return
-                if ((bool?)swap?["initiatedByLocalPlayer"] == true)
+                if (swap.InitiatedByLocalPlayer == true)
                 {
                     return;
                 }
                 // Get action ID
-                int? swapId = (int?)swap?["id"];
+                int? swapId = swap.Id;
                 if (swapId == null)
                 {
                     return;
                 }
 
                 // Swap pick order
-                LCU.clientRequest("POST", "lol-champ-select/v1/session/swaps/" + swapId + "/accept");
-                LCU.clientRequest("POST", "lol-champ-select/v1/ongoing-swap/" + swapId + "/clear");
+                LeagueClients.Current.AcceptSwap(swapId.Value);
+                LeagueClients.Current.ClearSwap(swapId.Value);
             }
         }
 
