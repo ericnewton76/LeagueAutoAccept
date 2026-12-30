@@ -111,7 +111,7 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "Viego", "Wukong" }, loaded.JungleBans.Select(ban => ban.Name));
             Assert.Equal(data.ChatMessages, loaded.ChatMessages);
             Assert.True(loaded.InstaLock);
-            Assert.Equal(data.MaxQueueTime, loaded.MaxQueueTime);
+            Assert.Equal(data.MaxQueueTimeSeconds, loaded.MaxQueueTimeSeconds);
             Assert.False(File.Exists(SettingsFile.BrokenPath));
         }
 
@@ -125,9 +125,27 @@ namespace LeagueAutoAccept_Tests
 
             Assert.False(data.InstaLock);
             Assert.True(data.InstaBan);
-            Assert.Equal(10000, data.PickHoverDelay);
+            Assert.Equal(10, data.PickHoverDelaySeconds);
             Assert.Equal("Teemo", data.TopBans[0].Name);
             Assert.Equal(Json, File.ReadAllText(SettingsFile.BrokenPath));
+        }
+
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(100, 1)]
+        [InlineData(1500, 2)]
+        [InlineData(7000, 7)]
+        [InlineData(999999999, 999999)]
+        public void WhenADelayWasSavedInMilliseconds_ThenItIsRoundedUpToSeconds(int milliseconds, int seconds)
+        {
+            SettingsData data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}} }""", out bool isComplete);
+            Assert.True(isComplete);
+            Assert.Equal(seconds, data.PickHoverDelaySeconds);
+            Assert.Equal(seconds, TextSettings.Parse("pickStartHoverDelay:" + milliseconds).PickHoverDelaySeconds);
+
+            // The new name wins
+            data = SettingsFile.Parse($$"""{ "pickHoverDelay": {{milliseconds}}, "pickHoverDelaySeconds": 4 }""", out _);
+            Assert.Equal(4, data.PickHoverDelaySeconds);
         }
 
         [Theory]
@@ -179,11 +197,11 @@ namespace LeagueAutoAccept_Tests
         [InlineData(1)]
         public void WhenOnlyATextFileExists_ThenItIsImportedOnceWithoutPicksAndBansAndKept(int index)
         {
-            string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5";
+            string text = "champName:Briar,champId:233,banName:Viego,banId:234,autoAcceptOn:True,queueMaxTime:5000";
             File.WriteAllText(SettingsFile.TextPaths[index], text);
 
             SettingsData data = SettingsFile.Load();
-            Assert.Equal(5, data.MaxQueueTime);
+            Assert.Equal(5, data.MaxQueueTimeSeconds);
             Assert.Equal(("Unselected", "Unselected"), (data.TopPicks[0].Champion.Name, data.TopBans[0].Name));
             Assert.True(File.Exists(SettingsFile.FilePath));
             Assert.Equal(text, File.ReadAllText(SettingsFile.TextPaths[index]));
@@ -224,7 +242,7 @@ namespace LeagueAutoAccept_Tests
             string text = string.Join(',', choices.Select((name, i) => $"{name}Name:n{i},{name}Id:{i + 1}")
                 .Concat(Enumerable.Range(1, 5).Select(i => $"arenaCrowdFavourite{i}Name:c{i},arenaCrowdFavourite{i}ChampId:{i}"))
                 .Concat(switches.Select(name => name + ":True"))
-                .Concat(delays.Select((name, i) => $"{name}:{i + 1}"))
+                .Concat(delays.Select((name, i) => $"{name}:{(i + 1) * 1000}"))
                 .Append("chatMessages:" + Base64("hi|olá"))
                 .Append("language:pt_BR"));
 
@@ -241,8 +259,8 @@ namespace LeagueAutoAccept_Tests
                 field => Assert.True((bool)field.GetValue(data)));
             Assert.Equal(Enumerable.Range(1, 8), new[]
             {
-                data.PickHoverDelay, data.PickLockDelayStart, data.PickLockDelayEnd, data.BanHoverDelay, data.BanLockDelayStart,
-                data.BanLockDelayEnd, data.MaxQueueTime, data.ChatMessagesDelay
+                data.PickHoverDelaySeconds, data.PickLockDelayStartSeconds, data.PickLockDelayEndSeconds, data.BanHoverDelaySeconds, data.BanLockDelayStartSeconds,
+                data.BanLockDelayEndSeconds, data.MaxQueueTimeSeconds, data.ChatMessagesDelaySeconds
             });
             Assert.Equal(new[] { "hi", "olá" }, data.ChatMessages);
             Assert.Equal("pt_BR", data.Language);
@@ -264,7 +282,7 @@ namespace LeagueAutoAccept_Tests
 
             Assert.False(data.InstaLock);
             Assert.Empty(data.ChatMessages);
-            Assert.Equal(300000, data.MaxQueueTime);
+            Assert.Equal(300, data.MaxQueueTimeSeconds);
             Assert.True(data.InstaBan);
             Assert.Null(data.Language);
         }

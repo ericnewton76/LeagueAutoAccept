@@ -1,6 +1,6 @@
 # MainLogic workflow
 
-`LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API) through `ILeagueClient`, looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
+`LeagueAutoAccept/MainLogic.cs` is the automation engine. It polls the League client's local API (the LCU API) through `ILeagueClient`, sooner if League reports a change, looks at the current game phase, and acts on it: accepts the queue, picks and bans, sets runes and spells, and sends chat messages.
 
 This describes the code as of commit `8bbbee2`. It was written from reading the code, not from watching a live game.
 
@@ -11,42 +11,54 @@ This describes the code as of commit `8bbbee2`. It was written from reading the 
 ```mermaid
 flowchart TD
     Start(["acceptQueue"]) --> On{"League open<br/>and not paused?"}
-    On -- "no" --> Idle["GET gameflow session if League is open, only to show the phase<br/>Forget the queue<br/>Sleep 2 s"] --> On
+    On -- "no" --> Idle["GET gameflow session if League is open, only to show the phase<br/>Forget the queue<br/>Wait up to 2 s"] --> On
     On -- "yes" --> Get["GET gameflow session"]
     Get --> Ok{"Request succeeded?"}
-    Ok -- "no" --> Wait["Sleep 1 s"]
+    Ok -- "no" --> Wait["Wait up to 1 s"]
     Ok -- "yes" --> Restart["handleQueueRestart<br/>if AutoRestartQueue is on"]
     Restart --> Phase{"Phase?"}
     Phase -- "Matchmaking" --> Cancel["handleMatchmakingCancel"]
     Phase -- "ReadyCheck" --> Accept["handleMatchmakingAccept"]
     Phase -- "ChampSelect" --> CS["handleChampSelect"] --> Swap["handlePickOrderSwap"]
-    Phase -- "anything else" --> Nothing["Only sleep"]
+    Phase -- "anything else" --> Nothing["Nothing"]
     Cancel --> Clear["Clear lastChatRoom<br/>unless phase is ChampSelect"]
     Accept --> Clear
     Swap --> Clear
     Nothing --> Clear
-    Clear --> Wait
+    Clear --> Next["Wait, depending on the phase"]
     Wait --> On
+    Next --> On
 ```
 
-Time between polls, including the 1 second sleep at the end of every pass but not request time:
+The longest time between polls, not including request time. An event ends the wait early, see [Events](#events):
 
 | Phase | Action | Wait |
 |---|---|---|
 | `Lobby` | None | 6 s |
 | `Matchmaking` | Cancel the queue after a dodge, if enabled | 3 s |
-| `ReadyCheck` | Accept after `AcceptDelay`, or decline | 1 s |
+| `ReadyCheck` | Accept after `AcceptDelaySeconds`, or decline | 1 s, or until the delay ends |
 | `ChampSelect` | Champ select handling, then pick order swap | 1 s, or 2 s once everything is done |
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
 | Paused, or League is closed | Show the phase | 2 s |
 
+### Events
+
+`LcuEventListener` keeps a WebSocket connection to League while it is open, started and stopped by `ClientLifecycle`. An event only ends the wait between two polls (`PollSignal`). The poll then asks League for the current state, as always, so without a connection the app works the same but reacts later.
+
+- It listens to the phase, the champ select session and the pick order swap. The ready check isn't included: it changes about twice a second, partly because of the app accepting it, and the phase changes at the same moment.
+- After connecting it polls once, because League doesn't send the current state. A lost connection is tried again every 2 seconds.
+- Changes within 250 ms share one poll, because they come in bursts and the app causes some itself.
+- Champ select is still polled every second. The hover and lock delays depend on time, and League can go 26 seconds without an event.
+
+`todo/websocket-events-dec2026.md` has what was measured with a real client.
+
 ## Queue handling
 
-**Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTime`, it cancels the search, starts a new one and resets the timer.
+**Restarting a long queue** (`handleQueueRestart`, setting `AutoRestartQueue`): records the time when the phase first becomes `Matchmaking`. Once the queue has lasted longer than `MaxQueueTimeSeconds`, it cancels the search, starts a new one and resets the timer.
 
-**Accepting a game** (`handleMatchmakingAccept`): accepts once `AcceptDelay` (3 s by default) has passed since a poll first saw the ready check. `Matchmaking` is polled every 3 s, so that can be up to 3 s after the game was found. League allows about 10 s to accept, so delays above 5 s risk missing the game, and the menu doesn't allow more than 10 s. Declining after a dodge doesn't wait.
+**Accepting a game** (`handleMatchmakingAccept`): accepts once `AcceptDelaySeconds` (3 s by default) has passed since a poll first saw the ready check. The last wait is shortened to end with the delay. An event shows the ready check within about 0.25 s, but without a connection it can take up to 3 s. League allows about 10 s to accept, so delays above 8 s risk missing the game, or above 6 s without a connection. The menu doesn't allow more than 10 s. Declining after a dodge doesn't wait.
 
 **After a dodge** (setting `CancelQueueAfterDodge`): `lastChatRoom` holds the chat room of the last champ select and is cleared as soon as another phase has been handled. If it is still set in `Matchmaking` or `ReadyCheck`, the previous poll was in champ select, so someone dodged.
 
@@ -68,7 +80,7 @@ flowchart TD
     B -- "no" --> R
     C --> R["handleRoleChange<br/>if the assigned role changed"]
     R --> D{"All flags done?"}
-    D -- "yes" --> E["Sleep 1 s"]
+    D -- "yes" --> E["Nothing, and wait longer"]
     D -- "no" --> F["Mark steps with no setting as done<br/>Use the runes of the champion the player has"]
     F --> G{"Arena?"}
     G -- "yes" --> H["GET crowd favourites, up to 5"]
@@ -118,7 +130,7 @@ flowchart TD
     N -- "no" --> P["Lock in when the lock delay allows"]
 ```
 
-It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelay` has passed.
+It is time to hover when any of these is true: `InstantHover` is on, the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed.
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 
@@ -128,7 +140,7 @@ In Arena the order is therefore: configured crowd favourites, the picks of the f
 
 Bans only happen on the player's turn and never in the `PLANNING` phase. Each role has two, in order of priority. Like the picks, they are used for whichever role League assigns. Without any, the player bans.
 
-1. Once `BanHoverDelay` has passed since champ select started, choose the target and hover it:
+1. Once `BanHoverDelaySeconds` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
    - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none, the ban is left to the player.
    - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
@@ -140,16 +152,16 @@ If the hover gets cleared, the target is hovered again.
 
 `checkLockDelay` locks in when either condition is true, using the client's timer for the current phase:
 
-- Time elapsed is at least `PickLockDelayStart` or `BanLockDelayStart`
-- Time remaining is at most `PickLockDelayEnd` or `BanLockDelayEnd`
+- Time elapsed is at least `PickLockDelayStartSeconds` or `BanLockDelayStartSeconds`
+- Time remaining is at most `PickLockDelayEndSeconds` or `BanLockDelayEndSeconds`
 
 The client only updates that timer when something happens in champ select, so `StaleTimer` adds the time since the current values were first seen.
 
-With the defaults (start 999999999 ms, end 1000 ms), it locks in during the last second.
+With the defaults (start 999999 s, end 1 s), it locks in during the last second.
 
 ### Chat messages
 
-Once `ChatMessagesDelay` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
+Once `ChatMessagesDelaySeconds` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
 
 ### Summoner spells
 

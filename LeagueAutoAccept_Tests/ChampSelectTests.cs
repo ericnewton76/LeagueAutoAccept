@@ -44,7 +44,7 @@ namespace LeagueAutoAccept_Tests
         {
             settings.InstantHover = false;
             settings.InstaLock = false;
-            settings.BanHoverDelay = 1500;
+            settings.BanHoverDelaySeconds = 2;
             settings.InstaBan = false;
             settings.TopBans = RolePicks.CreateBans();
             settings.JungleBans = RolePicks.CreateBans();
@@ -274,7 +274,7 @@ namespace LeagueAutoAccept_Tests
 
         private void ChooseBans()
         {
-            settings.BanHoverDelay = -1;
+            settings.BanHoverDelaySeconds = -1;
             settings.JungleBans[0].Set("Viego", Viego.ToString());
             settings.JungleBans[1].Set("Wukong", Wukong.ToString());
             settings.MiddleBans[0].Set("Lux", Lux.ToString());

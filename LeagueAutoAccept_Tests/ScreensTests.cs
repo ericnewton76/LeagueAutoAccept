@@ -110,9 +110,9 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.PreloadData = false;
             Settings.Current.DisableUpdateCheck = false;
             Settings.Current.BanCrowdFavourite = false;
-            Settings.Current.AcceptDelay = 3000;
-            Settings.Current.PickHoverDelay = 10000;
-            Settings.Current.BanLockDelayStart = 999999999;
+            Settings.Current.AcceptDelaySeconds = 3;
+            Settings.Current.PickHoverDelaySeconds = 10;
+            Settings.Current.BanLockDelayStartSeconds = SettingsData.MaxDelaySeconds;
             Settings.Current.Language = "en";
             Settings.Current.ShowEveryRole = false;
             Settings.Current.PrimaryRole = null;
@@ -229,11 +229,11 @@ namespace LeagueAutoAccept_Tests
             Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.D5, character: '5');
             Press(ConsoleKey.A, character: 'a');
-            Assert.Equal(100005, Settings.Current.PickHoverDelay);
-            Assert.EndsWith(". 100005", SelectedRow);
+            Assert.Equal(105, Settings.Current.PickHoverDelaySeconds);
+            Assert.EndsWith(". 105 s", SelectedRow);
 
             Press(ConsoleKey.Backspace, 7, '\b');
-            Assert.Equal(0, Settings.Current.PickHoverDelay);
+            Assert.Equal(0, Settings.Current.PickHoverDelaySeconds);
         }
 
         [Fact]
@@ -241,8 +241,8 @@ namespace LeagueAutoAccept_Tests
         {
             Open(Menus.Delays());
             Press(ConsoleKey.D5, character: '5');
-            Assert.Equal(10000, Settings.Current.AcceptDelay);
-            Assert.EndsWith(". 10000", SelectedRow);
+            Assert.Equal(10, Settings.Current.AcceptDelaySeconds);
+            Assert.EndsWith(". 10 s", SelectedRow);
         }
 
         [Fact]
@@ -250,19 +250,19 @@ namespace LeagueAutoAccept_Tests
         {
             Open(Menus.Delays());
             Press(ConsoleKey.RightArrow, 2);
-            Assert.Equal(3002, Settings.Current.AcceptDelay);
-            Assert.EndsWith(". 3002", SelectedRow);
+            Assert.Equal(5, Settings.Current.AcceptDelaySeconds);
+            Assert.EndsWith(". 5 s", SelectedRow);
 
             Press(ConsoleKey.LeftArrow);
-            Assert.Equal(3001, Settings.Current.AcceptDelay);
+            Assert.Equal(4, Settings.Current.AcceptDelaySeconds);
 
-            Settings.Current.AcceptDelay = SettingsData.MaxAcceptDelay - 1;
+            Settings.Current.AcceptDelaySeconds = SettingsData.MaxAcceptDelaySeconds - 1;
             Press(ConsoleKey.RightArrow, 3);
-            Assert.Equal(SettingsData.MaxAcceptDelay, Settings.Current.AcceptDelay);
+            Assert.Equal(SettingsData.MaxAcceptDelaySeconds, Settings.Current.AcceptDelaySeconds);
 
-            Settings.Current.AcceptDelay = 1;
+            Settings.Current.AcceptDelaySeconds = 1;
             Press(ConsoleKey.LeftArrow, 3);
-            Assert.Equal(0, Settings.Current.AcceptDelay);
+            Assert.Equal(0, Settings.Current.AcceptDelaySeconds);
         }
 
         [Fact]

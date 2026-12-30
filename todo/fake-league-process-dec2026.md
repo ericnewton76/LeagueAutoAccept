@@ -84,5 +84,5 @@ New project `FakeLeague/`, not part of a release:
 ## Not included
 
 - Copying how the real League checks requests. Where that isn't known, the fake says yes.
-- WebSocket events, which the app doesn't use.
+- WebSocket events, which the app now uses to react sooner (`todo/websocket-events-dec2026.md`). Without them it still works, by polling.
 - Playing back recordings of real games. That could come later, once there are recordings (step 1.1 of the League client to-do).

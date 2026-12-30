@@ -57,7 +57,7 @@ namespace LeagueAutoAccept
 
             var transport = new LcuTransport();
             LeagueClients.Current = new LeagueClient(transport);
-            var lifecycle = new ClientLifecycle(transport);
+            var lifecycle = new ClientLifecycle(transport, new LcuEventListener(MainLogic.leagueChanged.Set));
             var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.Closed);
 
             // Start a bunch of task

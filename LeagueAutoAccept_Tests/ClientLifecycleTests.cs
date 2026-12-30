@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.WebSockets;
+using System.Threading.Tasks;
 using LeagueAutoAccept;
 using LeagueAutoAccept.LCUTypes;
 using Xunit;
@@ -70,6 +72,12 @@ namespace LeagueAutoAccept_Tests
             },
             () => events.Add("closed"));
 
+        private static ClientLifecycle CreateLifecycle(FakeEventServer events = null)
+        {
+            events ??= new FakeEventServer { IsReachable = false };
+            return new ClientLifecycle(new FakeServer().Connect(), new LcuEventListener(() => { }, events.Open, 1));
+        }
+
         private void Check(LeagueClientWatcher watcher, params string[] expected)
         {
             events.Clear();
@@ -123,8 +131,7 @@ namespace LeagueAutoAccept_Tests
             Settings.Current.Language = null;
             Settings.Current.PreloadData = true;
             league.Locale = "pt_BR";
-            var server = new FakeServer();
-            var lifecycle = new ClientLifecycle(server.Connect());
+            var lifecycle = CreateLifecycle();
 
             lifecycle.Opened(new LcuConnection(1, 1, ""));
             Assert.True(Data.loadRunesList(AppStatus.None));
@@ -153,7 +160,7 @@ namespace LeagueAutoAccept_Tests
         [InlineData("chat", 1)]
         public void WhenLeagueClosesDuringALoad_ThenTheAnswerIsDiscarded(string list, int closesDuringQuery)
         {
-            var lifecycle = new ClientLifecycle(new FakeServer().Connect());
+            var lifecycle = CreateLifecycle();
             string chatId = Data.currentChatId;
             int queries = 0;
             league.DuringQuery = () =>
@@ -187,7 +194,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenLeagueRestarts_ThenAPauseStaysAsItWas(bool isPaused)
         {
             MainLogic.isPaused = isPaused;
-            var lifecycle = new ClientLifecycle(new FakeServer().Connect());
+            var lifecycle = CreateLifecycle();
             lifecycle.Opened(new LcuConnection(1, 1, ""));
             lifecycle.Closed();
             lifecycle.Opened(new LcuConnection(2, 1, ""));
@@ -195,11 +202,28 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
+        public async Task WhenLeagueRestarts_ThenTheEventsOfTheNewOneAreUsed()
+        {
+            using var events = new FakeEventServer();
+            ClientLifecycle lifecycle = CreateLifecycle(events);
+
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            WebSocket first = await events.Accept();
+            lifecycle.Closed();
+            await FakeEventServer.WaitUntilGone(first);
+
+            lifecycle.Opened(new LcuConnection(2, 1, ""));
+            await events.Accept();
+            Assert.Equal(new[] { 1, 2 }, events.ProcessIds);
+            lifecycle.Closed();
+        }
+
+        [Fact]
         public void WhenALanguageWasChosen_ThenTheOneOfLeagueIsIgnored()
         {
             Settings.Current.Language = "en";
             league.Locale = "pt_BR";
-            new ClientLifecycle(new FakeServer().Connect()).Opened(new LcuConnection(1, 1, ""));
+            CreateLifecycle().Opened(new LcuConnection(1, 1, ""));
             Assert.Equal("en", Strings.CurrentLanguage);
         }
     }

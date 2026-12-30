@@ -25,6 +25,8 @@ namespace LeagueAutoAccept
         // The League client watcher can save the language while the UI thread saves a setting
         private static readonly object Lock = new();
 
+        private const string SecondsSuffix = "Seconds";
+
         private const string DefaultName = "LeagueAutoAccept.settings.json";
 
         // Tests point this at a temporary folder
@@ -163,15 +165,22 @@ namespace LeagueAutoAccept
                 {
                     isComplete &= TrySet(data, field, value);
                 }
+                else if (name.EndsWith(SecondsSuffix) && json.TryGetProperty(name[..^SecondsSuffix.Length], out value) && value.ValueKind != JsonValueKind.Null)
+                {
+                    // Saved before the delays were in seconds
+                    isComplete &= TrySet(data, field, value, isMilliseconds: true);
+                }
             }
             return isComplete;
         }
 
-        private static bool TrySet(object data, FieldInfo field, JsonElement value)
+        private static bool TrySet(object data, FieldInfo field, JsonElement value, bool isMilliseconds = false)
         {
             try
             {
-                field.SetValue(data, value.Deserialize(field.FieldType, Options));
+                field.SetValue(data, isMilliseconds
+                    ? SettingsData.ToSeconds(value.Deserialize<int>(Options))
+                    : value.Deserialize(field.FieldType, Options));
                 return true;
             }
             catch (JsonException ex)

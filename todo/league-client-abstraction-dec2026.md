@@ -108,4 +108,4 @@ Each phase builds, passes all tests and is one commit.
 
 - The suspected instant ban bug (step 1.16 of the codebase to-do) and other `MainLogic` fixes. The fake client makes 1.16 easy to test afterwards.
 - JSON settings (Phase 3 of the codebase to-do).
-- WebSocket events, unless OQ1 is decided otherwise.
+- WebSocket events. They were done later, see `todo/websocket-events-dec2026.md`.

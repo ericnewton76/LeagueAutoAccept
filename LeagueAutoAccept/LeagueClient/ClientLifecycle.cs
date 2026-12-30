@@ -6,10 +6,12 @@ namespace LeagueAutoAccept
     internal sealed class ClientLifecycle
     {
         private readonly LcuTransport transport;
+        private readonly LcuEventListener events;
 
-        public ClientLifecycle(LcuTransport transport)
+        public ClientLifecycle(LcuTransport transport, LcuEventListener events)
         {
             this.transport = transport;
+            this.events = events;
         }
 
         public void Opened(LcuConnection connection)
@@ -22,12 +24,14 @@ namespace LeagueAutoAccept
             }
             // Last, so that nothing happens in League before the user can pause it
             MainLogic.isClientOpen = true;
+            events.Connect(connection);
             AppStatus.Current.ClientOpened();
         }
 
         public void Closed()
         {
             MainLogic.isClientOpen = false;
+            events.Disconnect();
             MainLogic.setPhase("");
             transport.Disconnect();
             Data.clear();

@@ -9,7 +9,7 @@ namespace LeagueAutoAccept.Screens
     internal record MenuItem
     {
         private const string Unselected = "Unselected";
-        private const int LongestDelay = 9;
+        private const int LongestDelay = 8;
         private const int LongestChampionName = 15;
 
         /// <summary>Tells the handler which item it is. The translation key of the label, unless that isn't unique.</summary>
@@ -68,13 +68,13 @@ namespace LeagueAutoAccept.Screens
             };
         }
 
-        public static MenuItem Delay(string labelKey, int delay, params string[] descriptionKeys)
+        public static MenuItem Delay(string labelKey, int seconds, params string[] descriptionKeys)
         {
             return new MenuItem
             {
                 Id = labelKey,
                 Label = Strings.Get(labelKey),
-                Value = delay.ToString(),
+                Value = seconds + " s",
                 ValueWidth = LongestDelay,
                 DescriptionKeys = descriptionKeys
             };

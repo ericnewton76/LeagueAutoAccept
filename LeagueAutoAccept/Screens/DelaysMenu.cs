@@ -8,14 +8,14 @@ namespace LeagueAutoAccept.Screens
             Items = new[]
             {
                 Delay("accept_delay", "desc_accept_delay", "desc_accept_delay_warning"),
-                Delay("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10000"),
-                Delay("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999999"),
+                Delay("pick_hover_delay", "desc_pick_hover_delay", "desc_default_10"),
+                Delay("pick_lock_delay_start", "desc_pick_lock_delay_start", "desc_default_999999"),
                 Delay("pick_lock_delay_end", "desc_pick_lock_delay_end", "desc_lock_end_warning"),
-                Delay("ban_hover_delay", "desc_ban_hover_delay", "desc_default_1500"),
-                Delay("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_999999999"),
-                Delay("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1000"),
-                Delay("max_queue_time", "desc_max_queue_time", "desc_default_300000"),
-                Delay("chat_messages_delay", "desc_chat_messages_delay", "desc_default_100")
+                Delay("ban_hover_delay", "desc_ban_hover_delay", "desc_default_2"),
+                Delay("ban_lock_delay_start", "desc_ban_lock_delay_start", "desc_default_999999"),
+                Delay("ban_lock_delay_end", "desc_ban_lock_delay_end", "desc_default_1"),
+                Delay("max_queue_time", "desc_max_queue_time", "desc_default_300"),
+                Delay("chat_messages_delay", "desc_chat_messages_delay", "desc_default_1")
             }
         };
 
@@ -28,30 +28,30 @@ namespace LeagueAutoAccept.Screens
             return MenuItem.Delay(id, SettingFor(id), [.. descriptionKeys, "desc_delay_keys"]);
         }
 
-        private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelay : SettingsData.MaxDelay;
+        private static int MaxFor(string id) => id == "accept_delay" ? SettingsData.MaxAcceptDelaySeconds : SettingsData.MaxDelaySeconds;
 
         private static ref int SettingFor(string id)
         {
             switch (id)
             {
                 case "accept_delay":
-                    return ref Settings.Current.AcceptDelay;
+                    return ref Settings.Current.AcceptDelaySeconds;
                 case "pick_hover_delay":
-                    return ref Settings.Current.PickHoverDelay;
+                    return ref Settings.Current.PickHoverDelaySeconds;
                 case "pick_lock_delay_start":
-                    return ref Settings.Current.PickLockDelayStart;
+                    return ref Settings.Current.PickLockDelayStartSeconds;
                 case "pick_lock_delay_end":
-                    return ref Settings.Current.PickLockDelayEnd;
+                    return ref Settings.Current.PickLockDelayEndSeconds;
                 case "ban_hover_delay":
-                    return ref Settings.Current.BanHoverDelay;
+                    return ref Settings.Current.BanHoverDelaySeconds;
                 case "ban_lock_delay_start":
-                    return ref Settings.Current.BanLockDelayStart;
+                    return ref Settings.Current.BanLockDelayStartSeconds;
                 case "ban_lock_delay_end":
-                    return ref Settings.Current.BanLockDelayEnd;
+                    return ref Settings.Current.BanLockDelayEndSeconds;
                 case "max_queue_time":
-                    return ref Settings.Current.MaxQueueTime;
+                    return ref Settings.Current.MaxQueueTimeSeconds;
                 case "chat_messages_delay":
-                    return ref Settings.Current.ChatMessagesDelay;
+                    return ref Settings.Current.ChatMessagesDelaySeconds;
                 default:
                     throw UnknownItem(id);
             }

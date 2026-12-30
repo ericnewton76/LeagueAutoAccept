@@ -119,9 +119,9 @@ namespace LeagueAutoAccept
             if (modifier >= 0)
             {
                 newNumString = newNumString + modifier.ToString();
-                if (newNumString.Length > 9)
+                if (newNumString.Length > SettingsData.MaxDelaySeconds.ToString().Length)
                 {
-                    newNumString = "999999999";
+                    newNumString = SettingsData.MaxDelaySeconds.ToString();
                 }
             }
             else

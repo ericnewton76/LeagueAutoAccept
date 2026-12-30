@@ -31,9 +31,9 @@ namespace LeagueAutoAccept_Tests
             ResetSettings();
 
             // The app compares times in milliseconds, and a test is faster than that
-            settings.AcceptDelay = 0;
-            settings.BanHoverDelay = -1;
-            settings.ChatMessagesDelay = -1;
+            settings.AcceptDelaySeconds = 0;
+            settings.BanHoverDelaySeconds = -1;
+            settings.ChatMessagesDelaySeconds = -1;
             settings.InstantHover = true;
             // Used without an assigned role
             settings.PrimaryRole = Role.Top;
@@ -123,14 +123,26 @@ namespace LeagueAutoAccept_Tests
         [Fact]
         public void WhenAGameIsFound_ThenItIsOnlyAcceptedAfterTheDelay()
         {
-            settings.AcceptDelay = 60000;
+            settings.AcceptDelaySeconds = 60;
             league.Phase = "ReadyCheck";
-            Poll(2);
+            Poll();
+            Assert.Equal(1000, MainLogic.poll());
             Assert.Empty(league.Actions);
 
-            settings.AcceptDelay = 0;
+            settings.AcceptDelaySeconds = 0;
             Poll();
             Assert.Equal(new[] { "accept" }, league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheAcceptDelayIsAlmostOver_ThenTheNextPollIsWhenItEnds()
+        {
+            settings.AcceptDelaySeconds = 1;
+            league.Phase = "ReadyCheck";
+            Poll();
+            Thread.Sleep(100);
+            Assert.InRange(MainLogic.poll(), 1, 950);
+            Assert.Empty(league.Actions);
         }
 
         [Theory]
@@ -157,7 +169,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenTheQueueTakesTooLong_ThenItIsRestarted()
         {
             settings.AutoRestartQueue = true;
-            settings.MaxQueueTime = -1;
+            settings.MaxQueueTimeSeconds = -1;
             league.Phase = "Matchmaking";
             Poll();
             Assert.Empty(league.Actions);
@@ -188,7 +200,7 @@ namespace LeagueAutoAccept_Tests
         public void WhenPausedAndResumedInTheQueue_ThenItsTimeStartsAgain()
         {
             settings.AutoRestartQueue = true;
-            settings.MaxQueueTime = -1;
+            settings.MaxQueueTimeSeconds = -1;
             league.Phase = "Matchmaking";
             Poll();
             MainLogic.isPaused = true;
@@ -332,12 +344,12 @@ namespace LeagueAutoAccept_Tests
         {
             settings.TopBans[0] = Chosen(Lux);
             settings.InstaBan = true;
-            settings.BanHoverDelay = 60000;
+            settings.BanHoverDelaySeconds = 60;
             league.IsBanTurn = true;
             Poll(2);
             Assert.Empty(league.Actions);
 
-            settings.BanHoverDelay = -1;
+            settings.BanHoverDelaySeconds = -1;
             league.Refused.Add("hover");
             Poll();
             Assert.Equal(new[] { "hover 6 99" }, league.Actions);

@@ -57,96 +57,31 @@ namespace LeagueAutoAccept
         // Tests replace this, so that they don't have to wait
         internal static Action<int> sleep = Thread.Sleep;
 
+        /// <summary>Set when something changed in League, to poll now instead of later.</summary>
+        internal static readonly PollSignal leagueChanged = new();
+
         public static void acceptQueue()
         {
             while (true)
             {
+                int wait = 1000;
                 try
                 {
-                    poll();
+                    wait = poll();
                 }
                 catch (Exception ex)
                 {
                     // Without this, one unexpected answer would stop the app while the UI still says it's on
                     Log.Error(ex, "Handling the game phase failed.");
-                    sleep(1000);
                 }
+                leagueChanged.Wait(wait);
             }
         }
 
-        internal static void poll()
+        /// <returns>How many milliseconds to wait before the next poll, unless something changes in League before that.</returns>
+        internal static int poll()
         {
-            if (isClientOpen && isPaused == false)
-            {
-                var gameSessionResp = getGameflowSession();
-
-                if (gameSessionResp.IsSuccess)
-                {
-                    var gameSession = gameSessionResp.Value;
-
-                    if (Settings.Current.AutoRestartQueue)
-                    {
-                        handleQueueRestart(gameSession.Phase);
-                    }
-
-                    switch (gameSession.Phase)
-                    {
-                        case "Lobby":
-                            sleep(5000);
-                            break;
-                        case "Matchmaking":
-                            handleMatchmakingCancel();
-                            sleep(2000);
-                            break;
-                        case "ReadyCheck":
-                            handleMatchmakingAccept();
-                            break;
-                        case "ChampSelect":
-                            var gameMode = gameSession.GameData?.Queue?.GameMode ?? "";
-                            //Console.WriteLine(gameMode);
-                            //Console.ReadLine();
-                            handleChampSelect(gameMode);
-                            handlePickOrderSwap();
-                            break;
-                        case "InProgress":
-                            // No need to spam requests
-                            // In game
-                            sleep(9000);
-                            break;
-                        case "WaitingForStats":
-                            // No need to spam requests
-                            // Waiting for stats screen (nice game riot)
-                            sleep(9000);
-                            break;
-                        case "PreEndOfGame":
-                            // No need to spam requests
-                            // Honor screen
-                            sleep(9000);
-                            break;
-                        case "EndOfGame":
-                            // No need to spam requests
-                            // End of game stats screen
-                            sleep(5000);
-                            break;
-                        default:
-                            // Debug.WriteLine(phase);
-                            // TODO: add more special cases?
-                            sleep(1000);
-                            break;
-                    }
-
-                    if (gameSession.Phase != "ChampSelect")
-                    {
-                        lastChatRoom = "";
-                    }
-                    if (gameSession.Phase != "ReadyCheck")
-                    {
-                        readyCheckStart = null;
-                    }
-                }
-                sleep(1000);
-            }
-            else
+            if (isClientOpen == false || isPaused)
             {
                 // Only to show the phase
                 if (isClientOpen)
@@ -154,8 +89,67 @@ namespace LeagueAutoAccept
                     getGameflowSession();
                 }
                 forgetQueue();
-                sleep(2000);
+                return 2000;
             }
+
+            var gameSessionResp = getGameflowSession();
+            if (gameSessionResp.IsSuccess == false)
+            {
+                return 1000;
+            }
+
+            var gameSession = gameSessionResp.Value;
+            if (Settings.Current.AutoRestartQueue)
+            {
+                handleQueueRestart(gameSession.Phase);
+            }
+
+            int wait;
+            switch (gameSession.Phase)
+            {
+                case "Lobby":
+                    wait = 6000;
+                    break;
+                case "Matchmaking":
+                    handleMatchmakingCancel();
+                    wait = 3000;
+                    break;
+                case "ReadyCheck":
+                    wait = handleMatchmakingAccept();
+                    break;
+                case "ChampSelect":
+                    var gameMode = gameSession.GameData?.Queue?.GameMode ?? "";
+                    bool isDone = handleChampSelect(gameMode);
+                    handlePickOrderSwap();
+                    // Not longer, because the hover and lock delays pass without any change in League
+                    wait = isDone ? 2000 : 1000;
+                    break;
+                case "InProgress":
+                // Waiting for stats screen (nice game riot)
+                case "WaitingForStats":
+                // Honor screen
+                case "PreEndOfGame":
+                    // No need to spam requests
+                    wait = 10000;
+                    break;
+                case "EndOfGame":
+                    // End of game stats screen
+                    wait = 6000;
+                    break;
+                default:
+                    wait = 2000;
+                    break;
+            }
+
+            if (gameSession.Phase != "ChampSelect")
+            {
+                lastChatRoom = "";
+            }
+            if (gameSession.Phase != "ReadyCheck")
+            {
+                readyCheckStart = null;
+            }
+            return wait;
         }
 
         /// <summary>What happened before a pause must not cancel or restart the queue after it.</summary>
@@ -221,22 +215,27 @@ namespace LeagueAutoAccept
             }
         }
 
-        private static void handleMatchmakingAccept()
+        /// <returns>How many milliseconds to wait before the next poll, shorter if the accept delay ends before that.</returns>
+        private static int handleMatchmakingAccept()
         {
+            const int longestWait = 1000;
             if (Settings.Current.CancelQueueAfterDodge && lastChatRoom != "")
             {
                 LeagueClients.Current.DeclineReadyCheck();
                 lastChatRoom = "";
-                return;
+                return longestWait;
             }
 
             // Checked on every poll instead of sleeping, so that a pause in the meantime still counts
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             readyCheckStart ??= currentTime;
-            if (currentTime - readyCheckStart >= Settings.Current.AcceptDelay)
+            long remaining = readyCheckStart.Value + Settings.Current.AcceptDelaySeconds * 1000L - currentTime;
+            if (remaining > 0)
             {
-                LeagueClients.Current.AcceptReadyCheck();
+                return (int)Math.Min(remaining, longestWait);
             }
+            LeagueClients.Current.AcceptReadyCheck();
+            return longestWait;
         }
 
         private static void handleQueueRestart(string phase)
@@ -248,7 +247,7 @@ namespace LeagueAutoAccept
             else if (phase == "Matchmaking")
             {
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                if ((currentTime - Settings.Current.MaxQueueTime) > queueStartTime)
+                if ((currentTime - Settings.Current.MaxQueueTimeSeconds * 1000L) > queueStartTime)
                 {
                     LeagueClients.Current.StopQueue();
                     LeagueClients.Current.StartQueue();
@@ -270,7 +269,8 @@ namespace LeagueAutoAccept
             }
         }
 
-        internal static void handleChampSelect(string gameMode)
+        /// <returns>Whether everything was done already.</returns>
+        internal static bool handleChampSelect(string gameMode)
         {
             // Get data for the current ongoing champ select
             var currentChampSelect = LeagueClients.Current.GetChampSelectSession();
@@ -321,8 +321,7 @@ namespace LeagueAutoAccept
 
                 if (pickedChamp && lockedChamp && pickedBan && lockedBan && pickedSpells && runeAttemptsLeft == 0 && sentChatMessages)
                 {
-                    // Sleep a little if we already did everything we needed to do
-                    sleep(1000);
+                    return true;
                 }
                 else
                 {
@@ -394,6 +393,7 @@ namespace LeagueAutoAccept
                     handleSpells(role, gameMode, player);
                 }
             }
+            return false;
         }
 
         /// <summary>Starts over with the picks and bans of another role, except for what is locked in already.</summary>
@@ -521,7 +521,7 @@ namespace LeagueAutoAccept
 
                 long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
-                if ((currentTime - Settings.Current.ChatMessagesDelay) > champSelectStart)
+                if ((currentTime - Settings.Current.ChatMessagesDelaySeconds * 1000L) > champSelectStart)
                 {
                     handleChampSelectChatSendMsg(chatId);
                 }
@@ -598,7 +598,7 @@ namespace LeagueAutoAccept
             // Hover champion when champ select starts
             string champSelectPhase = currentChampSelect.Timer.Phase;
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return (currentTime - Settings.Current.PickHoverDelay) > champSelectStart
+            return (currentTime - Settings.Current.PickHoverDelaySeconds * 1000L) > champSelectStart
                    || champSelectPhase != "PLANNING"
                    || Settings.Current.InstantHover;
         }
@@ -767,7 +767,7 @@ namespace LeagueAutoAccept
 
             // Check if enough time has passed since planning phase has started
             long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelay > champSelectStart)
+            if (pickedBan == false && nextBan != null && currentTime - Settings.Current.BanHoverDelaySeconds * 1000L > champSelectStart)
             {
                 int banTargetId = dontBanCrowd ? 0 : ParseId(nextBan.Id);
                 hoverChampion(actId, banTargetId, "ban");
@@ -861,8 +861,8 @@ namespace LeagueAutoAccept
             long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
             long elapsed = timer.TotalTimeInPhase - remaining;
 
-            int startDelay = actType == "pick" ? Settings.Current.PickLockDelayStart : Settings.Current.BanLockDelayStart;
-            int endDelay = actType == "pick" ? Settings.Current.PickLockDelayEnd : Settings.Current.BanLockDelayEnd;
+            long startDelay = actType == "pick" ? Settings.Current.PickLockDelayStartSeconds * 1000L : Settings.Current.BanLockDelayStartSeconds * 1000L;
+            long endDelay = actType == "pick" ? Settings.Current.PickLockDelayEndSeconds * 1000L : Settings.Current.BanLockDelayEndSeconds * 1000L;
 
             if (remaining <= endDelay || elapsed >= startDelay)
             {

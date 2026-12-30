@@ -33,11 +33,11 @@ namespace LeagueAutoAccept
     {
         public const int CrowdFavouriteCount = 5;
 
-        /// <summary>How long League lets players accept a game, in milliseconds.</summary>
-        public const int MaxAcceptDelay = 10000;
+        /// <summary>How long League lets players accept a game.</summary>
+        public const int MaxAcceptDelaySeconds = 10;
 
-        /// <summary>The longest of the other delays.</summary>
-        public const int MaxDelay = 999999999;
+        /// <summary>The longest delay that can be set, which is long enough to mean never.</summary>
+        public const int MaxDelaySeconds = 999999;
 
         // One field for each role, so that a value that can't be read only loses that role
         public List<ChampionPick> TopPicks = RolePicks.CreateDefault(Role.Top);
@@ -78,16 +78,20 @@ namespace LeagueAutoAccept
         /// <summary>Null until the user chooses one or it is taken from the League client.</summary>
         public string Language;
 
-        // All in milliseconds
-        public int AcceptDelay = 3000;
-        public int PickHoverDelay = 10000;
-        public int PickLockDelayStart = 999999999;
-        public int PickLockDelayEnd = 1000;
-        public int BanHoverDelay = 1500;
-        public int BanLockDelayStart = 999999999;
-        public int BanLockDelayEnd = 1000;
-        public int MaxQueueTime = 300000;
-        public int ChatMessagesDelay = 100;
+        public int AcceptDelaySeconds = 3;
+        public int PickHoverDelaySeconds = 10;
+        public int PickLockDelayStartSeconds = MaxDelaySeconds;
+        public int PickLockDelayEndSeconds = 1;
+        public int BanHoverDelaySeconds = 2;
+        public int BanLockDelayStartSeconds = MaxDelaySeconds;
+        public int BanLockDelayEndSeconds = 1;
+        public int MaxQueueTimeSeconds = 300;
+        public int ChatMessagesDelaySeconds = 1;
+
+        /// <summary>
+        /// For delays saved before they were in seconds. Rounds up, because locking in 0 seconds before the end is a dodge.
+        /// </summary>
+        public static int ToSeconds(int milliseconds) => (int)Math.Clamp((milliseconds + 999L) / 1000, 0, MaxDelaySeconds);
 
         public List<ChampionPick> PicksFor(Role role) => role switch
         {
