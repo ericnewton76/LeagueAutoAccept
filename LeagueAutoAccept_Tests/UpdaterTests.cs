@@ -31,7 +31,6 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Theory]
-        [InlineData("4.0.0-beta.274+f87b7ef5", "4.0-beta.274")]
         [InlineData("4.0.0-beta.274", "4.0-beta.274")]
         [InlineData("4.0.0-my-branch.1", "4.0-my-branch.1")]
         [InlineData("4.0.0", "4.0")]

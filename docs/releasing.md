@@ -73,7 +73,7 @@ Check the version. `ProductVersion` should start with `4.0.1+`, without `beta`:
 (Get-Item publish\LeagueAutoAccept.exe).VersionInfo.ProductVersion
 ```
 
-If GitVersion fails, the build shows a warning and the version is `4.0.0-dev`. Don't release that build. Run `dotnet gitversion` to see why it failed.
+If GitVersion fails, the build fails too. Run `dotnet gitversion` to see why.
 
 Then copy only the exe to an empty folder and start it there. Close other copies of the app first. The app acts in League if League is open, so press Space in the main menu to pause it if needed. Check that:
 

@@ -1,17 +1,16 @@
 # See "Versions" in README.md. Shows the version of the current commit: dotnet gitversion
-calculation:
-  # Only counts until a later version is tagged or in the name of a release branch
-  next-version: 4.0.0
-  # Otherwise the version in names like release/4.1 is ignored
-  semantic-version-format: Loose
-  branches:
-    main:
-      label: alpha
-    release:
-      # Otherwise release/4.0.1 is 4.1, because a minor version is added to the tag v4.0.0
-      increment: Patch
-      # Counts up with every commit, instead of with every tag
-      mode: ContinuousDelivery
-      prevent-increment:
-        # The commit tagged v4.0.0 is 4.0.0, not the first beta of the next version
-        when-current-commit-tagged: true
+# Only counts until a later version is tagged or in the name of a release branch
+next-version: 4.0.0
+# Otherwise the version in names like release/4.1 is ignored
+semantic-version-format: Loose
+branches:
+  main:
+    label: alpha
+  release:
+    # Otherwise release/4.0.1 is 4.1, because a minor version is added to the tag v4.0.0
+    increment: Patch
+    # Counts up with every commit, instead of with every tag
+    mode: ContinuousDelivery
+    prevent-increment:
+      # The commit tagged v4.0.0 is 4.0.0, not the first beta of the next version
+      when-current-commit-tagged: true

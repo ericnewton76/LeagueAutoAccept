@@ -5,8 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>LeagueAutoAccept</AssemblyName>
     <RootNamespace>LeagueAutoAccept</RootNamespace>
-    <!-- Only used if GitVersion can't run, see SetVersionFromGit -->
-    <Version>4.0.0-dev</Version>
+    <!-- GitVersion already adds the commit -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Company />
     <Product />
     <Authors>Artem</Authors>
@@ -17,6 +17,9 @@
   <ItemGroup>
     <Content Include="icon.ico" />
     <PackageReference Include="Figgle.Generator" Version="0.6.6" PrivateAssets="all" />
+    <!-- Gets the version from git, see GitVersion.yml. Keep it at the same version as the tool in dotnet-tools.json.
+         Not 7.0 or later, which sends telemetry. -->
+    <PackageReference Include="GitVersion.MsBuild" Version="6.8.2" PrivateAssets="all" />
     <PackageReference Include="NLog" Version="6.0.4" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="System.Management" Version="4.7.0" />
@@ -48,34 +51,6 @@
         <_Parameter2>$(GitBranch)</_Parameter2>
       </AssemblyAttribute>
     </ItemGroup>
-  </Target>
-
-  <!-- The version comes from git, see GitVersion.yml. The tool is pinned in dotnet-tools.json. -->
-  <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion" Condition="'$(DesignTimeBuild)' != 'true'">
-    <PropertyGroup>
-      <GitVersionCommand>dotnet gitversion --no-fetch --verbosity Quiet --format "{SemVer}/{AssemblySemVer}"</GitVersionCommand>
-    </PropertyGroup>
-    <Exec Command="$(GitVersionCommand)" WorkingDirectory="$(MSBuildThisFileDirectory).." EnvironmentVariables="DO_NOT_TRACK=1" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionOutput" />
-      <Output TaskParameter="ExitCode" PropertyName="GitVersionExitCode" />
-    </Exec>
-    <!-- The first build on a computer has to download the tool -->
-    <Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildThisFileDirectory).." Condition="'$(GitVersionExitCode)' != '0'" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" />
-    <Exec Command="$(GitVersionCommand)" WorkingDirectory="$(MSBuildThisFileDirectory).." Condition="'$(GitVersionExitCode)' != '0'" EnvironmentVariables="DO_NOT_TRACK=1" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionOutput" />
-      <Output TaskParameter="ExitCode" PropertyName="GitVersionExitCode" />
-    </Exec>
-    <PropertyGroup>
-      <HasGitVersion Condition="'$(GitVersionExitCode)' == '0' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(GitVersionOutput)', '^\d[^/;\s]*/[\d.]+$'))">true</HasGitVersion>
-    </PropertyGroup>
-    <Warning Condition="'$(HasGitVersion)' != 'true'" Text="GitVersion failed, so the version is $(Version). Run 'dotnet gitversion' to see why." />
-    <PropertyGroup Condition="'$(HasGitVersion)' == 'true'">
-      <Version>$(GitVersionOutput.Split('/')[0])</Version>
-      <AssemblyVersion>$(GitVersionOutput.Split('/')[1])</AssemblyVersion>
-      <FileVersion>$(AssemblyVersion)</FileVersion>
-      <InformationalVersion>$(Version)</InformationalVersion>
-      <PackageVersion>$(Version)</PackageVersion>
-    </PropertyGroup>
   </Target>
 
 </Project>

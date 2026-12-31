@@ -36,7 +36,7 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 Debug builds of a git branch other than `main` have their own settings file in `%AppData%`, such as `LeagueAutoAccept.feature-role-picks.settings.json`, so that branches don't overwrite each other's settings. It starts as a copy of `LeagueAutoAccept.settings.json`, which `main` and release builds use. The branch is read when building, so build again after switching to another one.
 
 ### Versions
-[GitVersion](https://gitversion.net) works out the version from git when building, so there is no version number to change by hand. It's a local .NET tool: the first build downloads it, and `dotnet gitversion` shows the version of the current commit. The last number of an alpha or beta goes up with every commit.
+[GitVersion](https://gitversion.net) works out the version from git when building, so there is no version number to change by hand. Building therefore needs a clone with the full history, not a zip of the source. Code can read the version, commit and branch from the generated class `GitVersionInformation`. To see the version of the current commit, run `dotnet tool restore` once and then `dotnet gitversion`. The last number of an alpha or beta goes up with every commit.
 
 | Branch | Version |
 | --- | --- |
