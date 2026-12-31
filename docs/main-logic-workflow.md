@@ -142,7 +142,7 @@ flowchart TD
     D -- "no" --> F
     E --> F{"Picked?"}
     F -- "yes" --> K
-    F -- "no" --> G["Hover the first pick of the role<br/>that isn't banned or taken"]
+    F -- "no" --> G["Hover the first pick of the role that isn't<br/>banned, taken or ignored by League"]
     G --> K{"Is it my turn?"}
     K -- "no" --> Z(["Done for this poll"])
     K -- "yes" --> L{"Arena with bravery on,<br/>and nothing picked?"}
@@ -152,6 +152,8 @@ flowchart TD
 ```
 
 It is time to hover when either of these is true: the champ select phase is no longer `PLANNING`, or `PickHoverDelaySeconds` has passed. If that is Instant, it is always time. If it is Never, nothing is hovered during `PLANNING`.
+
+League says that it hovers and locks in a champion that the player doesn't have, but does neither. So the next poll checks whether the champion is really there (`confirmPick`). If not, the pick counts as not picked, even if it was locked in, and it is tried once more. After that the next pick is used.
 
 If none can be hovered, the app leaves the pick to the player, and locks in whatever they hover.
 

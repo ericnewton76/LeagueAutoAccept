@@ -9,10 +9,17 @@ namespace LeagueAutoAccept.LCU
     {
         private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
 
+        // Each one can already take a few seconds. League usually needs less than half a minute to start.
+        private const int MaximumLoads = 10;
+
         private readonly LcuTransport transport;
         private readonly LcuEventListener events;
         private readonly MainLogic mainLogic;
         private readonly IAppUi ui;
+
+        // Whether the lists are there, and how often that was tried since League opened
+        private bool isLoaded;
+        private int loads;
 
         public ClientLifecycle(LcuTransport transport, LcuEventListener events, MainLogic mainLogic, IAppUi ui)
         {
@@ -26,6 +33,8 @@ namespace LeagueAutoAccept.LCU
         {
             transport.Connect(connection);
             ApplyLanguage();
+            isLoaded = false;
+            loads = 0;
             bool preloads = SettingsStore.Current.PreloadData.Value;
             if (preloads)
             {
@@ -36,6 +45,15 @@ namespace LeagueAutoAccept.LCU
             events.Connect(connection);
             ui.ClientOpened();
             if (preloads == false)
+            {
+                LoadForLater();
+            }
+        }
+
+        /// <summary>Tries again to load the lists, which League can't always answer right after it opened.</summary>
+        public void StillOpen()
+        {
+            if (isLoaded == false && loads < MaximumLoads)
             {
                 LoadForLater();
             }
@@ -68,12 +86,13 @@ namespace LeagueAutoAccept.LCU
         /// <summary>
         /// Loads the lists without bothering the user, so that there is something to choose from once League is closed.
         /// </summary>
-        private static void LoadForLater()
+        private void LoadForLater()
         {
+            loads++;
             try
             {
-                LeagueData.loadChampionsList(AppStatus.None);
-                LeagueData.loadSpellsList(AppStatus.None);
+                // Both, also if the first one fails
+                isLoaded = LeagueData.loadChampionsList(AppStatus.None) & LeagueData.loadSpellsList(AppStatus.None);
             }
             catch (Exception ex)
             {

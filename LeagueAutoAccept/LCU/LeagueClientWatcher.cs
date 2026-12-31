@@ -13,6 +13,7 @@ namespace LeagueAutoAccept.LCU
         private readonly Func<int?> findProcessId;
         private readonly Func<int, LcuConnection> readConnection;
         private readonly Action<LcuConnection> opened;
+        private readonly Action stillOpen;
         private readonly Action closed;
 
         // Null while League is closed
@@ -20,11 +21,13 @@ namespace LeagueAutoAccept.LCU
         private bool isClosedReported;
 
         /// <param name="readConnection">Returns null if League can't be reached yet.</param>
-        public LeagueClientWatcher(Func<int?> findProcessId, Func<int, LcuConnection> readConnection, Action<LcuConnection> opened, Action closed)
+        /// <param name="stillOpen">Called every time that nothing changed since League opened.</param>
+        public LeagueClientWatcher(Func<int?> findProcessId, Func<int, LcuConnection> readConnection, Action<LcuConnection> opened, Action stillOpen, Action closed)
         {
             this.findProcessId = findProcessId;
             this.readConnection = readConnection;
             this.opened = opened;
+            this.stillOpen = stillOpen;
             this.closed = closed;
         }
 
@@ -45,6 +48,7 @@ namespace LeagueAutoAccept.LCU
                 int? processId = findProcessId();
                 if (processId != null && processId == currentProcessId)
                 {
+                    stillOpen();
                     return;
                 }
 

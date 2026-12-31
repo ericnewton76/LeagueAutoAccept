@@ -115,6 +115,54 @@ namespace LeagueAutoAccept_Tests
             AssertHas(Viego, 2, 14, 11);
         }
 
+        [Theory]
+        [InlineData(true)] // hovered and locked in by the same poll
+        [InlineData(false)]
+        public void WhenThePlayerDoesNotHaveTheFirstPick_ThenTheSecondOneAndItsRunesAndSpellsAreUsed(bool isPickTurn)
+        {
+            settings.PickLockDelayStartSeconds.Choose("instant");
+            league.Position = "jungle";
+            league.Unavailable.Add(Briar);
+            league.IsPickTurn = isPickTurn;
+            Poll(3);
+            Assert.Equal(Viego, league.PickedChampion);
+
+            league.IsPickTurn = true;
+            Poll(3);
+            Assert.True(league.IsPickLocked);
+            AssertHas(Viego, 2, 14, 11);
+        }
+
+        [Fact]
+        public void WhenThePlayerHasNoneOfThePicks_ThenThePickIsLeftToThePlayer()
+        {
+            settings.PickLockDelayStartSeconds.Choose("instant");
+            league.Position = "jungle";
+            league.Unavailable.UnionWith(new[] { Briar, Viego });
+            league.IsPickTurn = true;
+            Poll(6);
+            int actions = league.Actions.Count;
+            Poll(3);
+            Assert.Equal(actions, league.Actions.Count);
+            Assert.False(league.IsPickLocked);
+
+            league.PickedChampion = Lux;
+            Poll(2);
+            Assert.True(league.IsPickLocked);
+            Assert.Equal(Lux, league.PickedChampion);
+        }
+
+        [Fact]
+        public void WhenLeagueIgnoresTheFirstPickOnce_ThenItIsTriedAgain()
+        {
+            league.Position = "jungle";
+            league.Unavailable.Add(Briar);
+            Poll();
+            league.Unavailable.Clear();
+            Poll(2);
+            Assert.Equal(Briar, league.PickedChampion);
+        }
+
         [Fact]
         public void WhenEveryPickIsBanned_ThenThePickIsLeftToThePlayer()
         {

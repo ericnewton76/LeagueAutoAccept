@@ -26,6 +26,9 @@ namespace LeagueAutoAccept_Tests
         /// <summary>The first words of the actions that League refuses.</summary>
         public HashSet<string> Refused { get; } = new();
 
+        /// <summary>Champions that the player doesn't have. League says that it hovers and locks them in, but doesn't.</summary>
+        public HashSet<int> Unavailable { get; } = new();
+
         /// <summary>Makes every query fail, as when League closes.</summary>
         public bool IsClosed { get; set; }
 
@@ -173,6 +176,10 @@ namespace LeagueAutoAccept_Tests
 
         public bool LockChampion(int actionId, int championId) => Act($"lock {actionId} {championId}", () =>
         {
+            if (actionId == PickAction && Unavailable.Contains(championId))
+            {
+                return;
+            }
             SetChampion(actionId, championId);
             IsPickLocked |= actionId == PickAction;
             IsBanLocked |= actionId == BanAction;
@@ -182,7 +189,7 @@ namespace LeagueAutoAccept_Tests
         {
             if (actionId == PickAction)
             {
-                PickedChampion = championId;
+                PickedChampion = Unavailable.Contains(championId) ? PickedChampion : championId;
             }
             else
             {

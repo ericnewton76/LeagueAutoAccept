@@ -77,7 +77,7 @@ namespace LeagueAutoAccept
             Updater.initialize(ui);
 
             var lifecycle = new ClientLifecycle(transport, new LcuEventListener(leagueChanged.Set), mainLogic, ui);
-            var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.Closed);
+            var watcher = new LeagueClientWatcher(LeagueProcessLocator.FindProcessId, LeagueProcessLocator.ReadConnection, lifecycle.Opened, lifecycle.StillOpen, lifecycle.Closed);
 
             // Start a bunch of task
             new Task(mainLogic.acceptQueue).Start();

@@ -20,6 +20,7 @@ namespace LeagueAutoAccept_Tests
         private int? processId;
         private bool canRead = true;
         private bool failsToOpen;
+        private int stillOpen;
         private readonly FakeUi ui = new();
 
         private readonly ILeagueClient originalClient = LeagueClients.Current;
@@ -75,6 +76,7 @@ namespace LeagueAutoAccept_Tests
                     throw new IOException();
                 }
             },
+            () => stillOpen++,
             () => events.Add("closed"));
 
         private ClientLifecycle CreateLifecycle(FakeEventServer events = null)
@@ -98,7 +100,9 @@ namespace LeagueAutoAccept_Tests
             Check(watcher);
             processId = 1;
             Check(watcher, "opened 1");
+            Assert.Equal(0, stillOpen);
             Check(watcher);
+            Assert.Equal(1, stillOpen);
             processId = 2;
             Check(watcher, "closed", "opened 2");
             processId = null;
@@ -172,6 +176,47 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal(new[] { "opened", "closed" }, ui.Events);
             Assert.Equal(new[] { "Ahri 103", "Briar 233", "Lux 99" }, LeagueCache.LoadChampions().Select(champion => $"{champion.name} {champion.id}"));
             Assert.Equal(new[] { "4", "11", "14", "32" }, LeagueCache.LoadSpells().Select(spell => spell.id));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenLeagueCannotListTheChampionsYet_ThenTheyAreLoadedLater(bool preloads)
+        {
+            SettingsStore.Current.PreloadData.Value = preloads;
+            var champions = league.Champions;
+            league.Champions = null;
+            var lifecycle = CreateLifecycle();
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            lifecycle.StillOpen();
+            Assert.Empty(LeagueData.champsSorted);
+
+            league.Champions = champions;
+            lifecycle.StillOpen();
+            Assert.Equal(3, LeagueData.champsSorted.Count);
+            Assert.Equal(3, LeagueCache.LoadChampions().Count);
+
+            int queries = 0;
+            league.DuringQuery = () => queries++;
+            lifecycle.StillOpen();
+            Assert.Equal(0, queries);
+        }
+
+        [Fact]
+        public void WhenLeagueNeverListsTheChampions_ThenTheAppStopsAsking()
+        {
+            league.Champions = null;
+            var lifecycle = CreateLifecycle();
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            for (int i = 0; i < 20; i++)
+            {
+                lifecycle.StillOpen();
+            }
+
+            int queries = 0;
+            league.DuringQuery = () => queries++;
+            lifecycle.StillOpen();
+            Assert.Equal(0, queries);
         }
 
         [Fact]

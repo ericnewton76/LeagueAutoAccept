@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Settings;
@@ -24,6 +25,13 @@ namespace LeagueAutoAccept.GameModes
 
         // Null until the first poll
         private Role? currentRole = null;
+
+        // How often League may ignore a pick before the next one is used. Not once, because its answer can be a bit behind.
+        private const int IgnoredHoversAllowed = 1;
+
+        // A pick that League said it hovered, until the next poll shows whether it did. 0 for none.
+        private int unconfirmedPick = 0;
+        private readonly Dictionary<int, int> ignoredHovers = new();
 
         private readonly long champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
         private readonly StaleTimer lockTimer = new StaleTimer();
@@ -72,6 +80,7 @@ namespace LeagueAutoAccept.GameModes
             }
 
             int championId = player?.ChampionId ?? 0;
+            confirmPick(currentChampSelect, player);
             if (isPickLocked(currentChampSelect, championId))
             {
                 // Also if the player locked it in
@@ -142,6 +151,40 @@ namespace LeagueAutoAccept.GameModes
         /// <summary>Whether there is anything to pick or ban, which isn't so in modes such as ARAM.</summary>
         protected static bool hasActions(LolChampSelectSessionV1 currentChampSelect) => currentChampSelect.Actions?.Count > 0;
 
+        /// <summary>
+        /// Checks whether League did what it said. For a champion that the player doesn't have, it reports success for
+        /// hovering and locking in, but does neither.
+        /// </summary>
+        private void confirmPick(LolChampSelectSessionV1 currentChampSelect, MyTeam player)
+        {
+            if (unconfirmedPick == 0)
+            {
+                return;
+            }
+
+            int pick = unconfirmedPick;
+            unconfirmedPick = 0;
+            var action = ownPicks(currentChampSelect).FirstOrDefault(act => (bool?)act["completed"] != true);
+            bool isIntended = currentChampSelect.Timer?.Phase == "PLANNING" && player?.ChampionPickIntent > 0;
+            if (action == null || ((int?)action["championId"] ?? 0) != 0 || player?.ChampionId > 0 || isIntended)
+            {
+                ignoredHovers.Remove(pick);
+                return;
+            }
+
+            ignoredHovers[pick] = ignoredHovers.GetValueOrDefault(pick) + 1;
+            Log.Info("League ignored champion {0}, {1} time(s). Maybe the player doesn't have it.", pick, ignoredHovers[pick]);
+            // Even if it said that it was locked in
+            champState = ChampState.NotPicked;
+        }
+
+        private static IEnumerable<JsonNode> ownPicks(LolChampSelectSessionV1 currentChampSelect)
+        {
+            return (currentChampSelect.Actions ?? [])
+                .SelectMany(list => list.AsArray())
+                .Where(act => (string)act["type"] == "pick" && (int?)act["actorCellId"] == currentChampSelect.LocalPlayerCellId);
+        }
+
         /// <summary>Whether the champion of the player is locked in, by the app or by the player.</summary>
         private static bool isPickLocked(LolChampSelectSessionV1 currentChampSelect, int championId)
         {
@@ -150,10 +193,7 @@ namespace LeagueAutoAccept.GameModes
                 return false;
             }
 
-            var picks = currentChampSelect.Actions
-                .SelectMany(list => list.AsArray())
-                .Where(act => (string)act["type"] == "pick" && (int?)act["actorCellId"] == currentChampSelect.LocalPlayerCellId)
-                .ToList();
+            var picks = ownPicks(currentChampSelect).ToList();
             bool isCompleted = picks.Count > 0 && picks.All(act => (bool?)act["completed"] == true);
             // Nobody can pick anymore in this phase, so also if the mode never completes the pick
             return isCompleted || currentChampSelect.Timer?.Phase == "FINALIZATION";
@@ -320,7 +360,7 @@ namespace LeagueAutoAccept.GameModes
             }
         }
 
-        /// <summary>Hovers the first pick that isn't banned or taken.</summary>
+        /// <summary>Hovers the first pick that isn't banned or taken, and that League doesn't ignore.</summary>
         /// <returns>The hovered champion, or the given one if nothing changed.</returns>
         protected virtual int hoverPick(int actId, int championId, LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
         {
@@ -338,10 +378,15 @@ namespace LeagueAutoAccept.GameModes
                     Log.Info("Champion {0} is banned or already picked, skipping", champId);
                     continue;
                 }
+                if (ignoredHovers.GetValueOrDefault(champId) > IgnoredHoversAllowed)
+                {
+                    continue;
+                }
 
                 hoverChampion(actId, champId, "pick");
                 if (champState == ChampState.NotLocked)
                 {
+                    unconfirmedPick = champId;
                     return champId;
                 }
             }
