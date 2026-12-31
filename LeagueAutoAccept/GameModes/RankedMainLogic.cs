@@ -116,7 +116,7 @@ namespace LeagueAutoAccept.GameModes
                 return;
             }
 
-            // Usually not loaded yet, unless preloading is on or the user opened a spell picker
+            // Usually loaded already, unless League was too slow when it opened
             if (LeagueData.loadSpellsList(AppStatus.None) == false)
             {
                 // Try again on the next poll

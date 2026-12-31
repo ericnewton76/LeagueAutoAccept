@@ -55,27 +55,53 @@ namespace LeagueAutoAccept.Screens
 
         /// <param name="otherSetting">The spell in the other slot, which is swapped if it's the same one.</param>
         /// <param name="needsSmite">Whether one of the two has to be Smite. It isn't offered otherwise.</param>
-        public static PickerScreen<SummonerSpell> Spells(Choice setting, Choice otherSetting, bool needsSmite) => new(new PickerSource<SummonerSpell>
+        public static PickerScreen<SummonerSpell> Spells(Choice setting, Choice otherSetting, bool needsSmite)
         {
-            Name = spell => spell.name,
-            IsLoaded = () => LeagueData.spellsSorted.Count > 0,
-            Load = LeagueData.loadSpellsList,
-            Items = () => LeagueData.uniqueSpells().Where(spell => needsSmite || spell.id != SummonerSpells.SmiteId).Prepend(new SummonerSpell { name = "Unselected", id = "0" }).ToList(),
-            FailedKey = "failed_load_spells"
-        }, spell => SettingsStore.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
+            // Null unless League doesn't answer
+            List<SummonerSpell> cached = null;
+            return new(new PickerSource<SummonerSpell>
+            {
+                Name = spell => spell.name,
+                IsLoaded = () => LeagueData.spellsSorted.Count > 0,
+                Load = status =>
+                {
+                    if (LeagueData.loadSpellsList(status))
+                    {
+                        return true;
+                    }
+                    cached = LeagueCache.LoadSpells();
+                    return cached.Count > 0;
+                },
+                Items = () => (cached ?? LeagueData.uniqueSpells()).Where(spell => needsSmite || spell.id != SummonerSpells.SmiteId).Prepend(new SummonerSpell { name = "Unselected", id = "0" }).ToList(),
+                FailedKey = "failed_load_spells"
+            }, spell => SettingsStore.selectSpell(setting, otherSetting, spell.name, spell.id, needsSmite));
+        }
 
         private static LeagueItem Unselected => new() { name = "Unselected", id = "0" };
 
-        private static PickerScreen<LeagueItem> Champions(bool isBan, Action<LeagueItem> choose) => new(new PickerSource<LeagueItem>
+        private static PickerScreen<LeagueItem> Champions(bool isBan, Action<LeagueItem> choose)
         {
-            Name = champion => champion.name,
-            IsLoaded = () => LeagueData.champsSorted.Count > 0,
-            Load = LeagueData.loadChampionsList,
-            Items = () => GetChampions(isBan),
-            FailedKey = "failed_load_champions"
-        }, choose);
+            // Null unless League doesn't answer
+            List<LeagueItem> cached = null;
+            return new(new PickerSource<LeagueItem>
+            {
+                Name = champion => champion.name,
+                IsLoaded = () => LeagueData.champsSorted.Count > 0,
+                Load = status =>
+                {
+                    if (LeagueData.loadChampionsList(status))
+                    {
+                        return true;
+                    }
+                    cached = LeagueCache.LoadChampions();
+                    return cached.Count > 0;
+                },
+                Items = () => GetChampions(cached ?? LeagueData.champsSorted, isBan, isAvailabilityKnown: cached == null),
+                FailedKey = "failed_load_champions"
+            }, choose);
+        }
 
-        private static List<LeagueItem> GetChampions(bool isBan)
+        private static List<LeagueItem> GetChampions(List<LeagueItem> all, bool isBan, bool isAvailabilityKnown)
         {
             var champions = new List<LeagueItem> { Unselected };
             if (isBan)
@@ -83,9 +109,10 @@ namespace LeagueAutoAccept.Screens
                 champions.Add(new LeagueItem { name = "None", id = "-1" });
             }
 
-            // Only available champions can be picked, but any normal one can be banned
-            champions.AddRange(LeagueData.champsSorted.Where(champion =>
-                champion.free || (isBan && int.Parse(champion.id) < FirstSpecialChampionId)));
+            // Only available champions can be picked, but any normal one can be banned. While League is closed, every
+            // normal one is offered, because the player may have got it or it may be free since the list was saved.
+            champions.AddRange(all.Where(champion =>
+                champion.free || ((isBan || isAvailabilityKnown == false) && int.Parse(champion.id) < FirstSpecialChampionId)));
             return champions;
         }
     }

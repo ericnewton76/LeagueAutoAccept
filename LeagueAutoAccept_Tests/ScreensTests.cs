@@ -29,7 +29,7 @@ namespace LeagueAutoAccept_Tests
             mainLogic.ClientOpened();
             screens = new RootScreens(mainLogic);
             host = new ScreenHost(screens.Initializing, () => new Size(120, 30));
-            ui = new UiThread(new SynchronizedAnsiConsole(grid), host, isOpen => screens.ClientChanged(host, isOpen));
+            ui = new UiThread(new SynchronizedAnsiConsole(grid), host, _ => screens.ClientChanged(host));
             ui.ProcessQueue(0);
         }
 
@@ -154,7 +154,16 @@ namespace LeagueAutoAccept_Tests
 
         private void ClientChanges(bool isOpen)
         {
-            ui.Post(() => screens.ClientChanged(host, isOpen));
+            if (isOpen)
+            {
+                mainLogic.ClientOpened();
+                ui.ClientOpened();
+            }
+            else
+            {
+                mainLogic.ClientClosed();
+                ui.ClientClosed();
+            }
             ui.ProcessQueue(0);
         }
 
@@ -464,7 +473,7 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
-        public void WhenTheClientClosesDuringTheExitPrompt_ThenThePromptStaysAndTheScreenBehindItChanges()
+        public void WhenTheClientClosesDuringTheExitPrompt_ThenThePromptStays()
         {
             Press(ConsoleKey.Escape);
             Assert.Contains("Initializing", Shown);
@@ -476,7 +485,31 @@ namespace LeagueAutoAccept_Tests
             Assert.Contains("Are you sure", Shown);
 
             Press(ConsoleKey.Enter);
-            Assert.Contains("League client cannot be found", Shown);
+            Assert.IsType<MainScreen>(host.Current);
+        }
+
+        [Fact]
+        public void WhenTheAppStartsWithoutLeague_ThenTheMainMenuShowsThatItIsClosed()
+        {
+            ClientChanges(false);
+            Assert.IsType<MainScreen>(host.Current);
+            Assert.Contains(Strings.Get("phase_league_closed"), Shown);
+
+            ClientChanges(true);
+            Assert.DoesNotContain(Strings.Get("phase_league_closed"), Shown);
+        }
+
+        [Fact]
+        public void WhenTheClientOpensOrCloses_ThenTheOpenScreenStays()
+        {
+            ClientChanges(false);
+            var settings = new SettingsScreen(SettingsStore.Current);
+            Open(settings);
+
+            ClientChanges(true);
+            Assert.Same(settings, host.Current);
+            ClientChanges(false);
+            Assert.Same(settings, host.Current);
         }
 
         [Fact]

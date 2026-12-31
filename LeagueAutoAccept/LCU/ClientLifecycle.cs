@@ -1,3 +1,4 @@
+using System;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 
@@ -6,6 +7,8 @@ namespace LeagueAutoAccept.LCU
     /// <summary>What the app does when League opens and closes.</summary>
     internal sealed class ClientLifecycle
     {
+        private static readonly NLog.ILogger Log = NLog.LogManager.GetCurrentClassLogger();
+
         private readonly LcuTransport transport;
         private readonly LcuEventListener events;
         private readonly MainLogic mainLogic;
@@ -23,7 +26,8 @@ namespace LeagueAutoAccept.LCU
         {
             transport.Connect(connection);
             ApplyLanguage();
-            if (SettingsStore.Current.PreloadData.Value)
+            bool preloads = SettingsStore.Current.PreloadData.Value;
+            if (preloads)
             {
                 Preload();
             }
@@ -31,6 +35,10 @@ namespace LeagueAutoAccept.LCU
             mainLogic.ClientOpened();
             events.Connect(connection);
             ui.ClientOpened();
+            if (preloads == false)
+            {
+                LoadForLater();
+            }
         }
 
         public void Closed()
@@ -54,6 +62,23 @@ namespace LeagueAutoAccept.LCU
             if (language != null)
             {
                 SettingsStore.selectLanguage(language);
+            }
+        }
+
+        /// <summary>
+        /// Loads the lists without bothering the user, so that there is something to choose from once League is closed.
+        /// </summary>
+        private static void LoadForLater()
+        {
+            try
+            {
+                LeagueData.loadChampionsList(AppStatus.None);
+                LeagueData.loadSpellsList(AppStatus.None);
+            }
+            catch (Exception ex)
+            {
+                // The rest works without it, so League still counts as opened
+                Log.Error(ex, "Loading the lists for later failed.");
             }
         }
 

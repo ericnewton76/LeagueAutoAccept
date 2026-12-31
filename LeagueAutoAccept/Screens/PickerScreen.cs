@@ -200,7 +200,7 @@ namespace LeagueAutoAccept.Screens
             if (host.Current == this)
             {
                 host.Back();
-                host.Push(new MessageScreen(() => new[] { Strings.Get(source.FailedKey) }, MessageBoxButtons.OK, (_, _) => host.Back())
+                host.Push(new MessageScreen(() => new[] { Strings.Get(source.FailedKey), Strings.Get("open_league_and_retry") }, MessageBoxButtons.OK, (_, _) => host.Back())
                 {
                     TextStyle = Theme.Error
                 });

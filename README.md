@@ -21,6 +21,7 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it
 - Can instalock
 - Press Space in the main menu to pause everything the app does in League, and again to resume. The window title shows when it's paused. A pause isn't saved, so the app always starts enabled
+- Change the settings while League is closed. Champions and summoner spells can be chosen once League was open with the app running, and then every champion is offered, also ones you don't own. Choosing runes needs League to be open
 - Send a chat message when entering lobby
 
 ## Planned

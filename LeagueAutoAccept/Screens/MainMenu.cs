@@ -151,7 +151,8 @@ namespace LeagueAutoAccept.Screens
 
             // Below the automation, which is what acts on the phase
             Style phaseStyle = mainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
-            grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), MainScreen.PhaseName(mainLogic.currentPhase), Style.Plain, phaseStyle);
+            string phase = mainLogic.isClientOpen ? MainScreen.PhaseName(mainLogic.currentPhase) : Strings.Get("phase_league_closed");
+            grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), phase, Style.Plain, phaseStyle);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = Items.Skip(FirstButton).Select(button => button.Label).ToArray();

@@ -3,15 +3,11 @@ using LeagueAutoAccept.Terminal;
 
 namespace LeagueAutoAccept.Screens
 {
-    /// <summary>The screens at the bottom of the back stack. Which one is there depends on League.</summary>
+    /// <summary>The screens at the bottom of the back stack.</summary>
     internal sealed class RootScreens
     {
         // Kept, so that the main menu remembers the selected item
         private readonly IScreen main;
-        private readonly IScreen clientClosed = new MessageScreen(() => new[] { Strings.Get("league_client_not_found") })
-        {
-            Escaped = host => host.Push(ExitPrompt())
-        };
 
         public RootScreens(MainLogic mainLogic)
         {
@@ -33,15 +29,15 @@ namespace LeagueAutoAccept.Screens
             }
         });
 
-        public void ClientChanged(ScreenHost host, bool isOpen)
+        /// <summary>
+        /// Shows the main menu once it's known whether League is open. After that the screens stay as they are when League
+        /// opens or closes, because the user may be changing something.
+        /// </summary>
+        public void ClientChanged(ScreenHost host)
         {
-            // Don't take the exit prompt away from someone about to answer it
-            var exitPrompt = host.Current is MessageScreen { Buttons: MessageBoxButtons.YesNo } ? host.Current : null;
-
-            host.Reset(isOpen ? main : clientClosed);
-            if (exitPrompt != null)
+            if (host.Current == Initializing)
             {
-                host.Push(exitPrompt);
+                host.Reset(main);
             }
         }
     }

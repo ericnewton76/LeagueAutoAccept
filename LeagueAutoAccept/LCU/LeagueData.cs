@@ -59,6 +59,17 @@ namespace LeagueAutoAccept.LCU
             }
         }
 
+        /// <summary>Keeps a list for while League is closed, unless League had nothing to list yet.</summary>
+        /// <returns>Always true, because the list can be used either way.</returns>
+        private static bool saveForLater<T>(List<T> items, Action<IEnumerable<T>> save)
+        {
+            if (items.Count > 0)
+            {
+                save(items);
+            }
+            return true;
+        }
+
         public static bool loadSummonerId(IStatusDisplay status)
         {
             int loadGeneration = currentGeneration();
@@ -133,7 +144,7 @@ namespace LeagueAutoAccept.LCU
                     .OrderBy(x => x.name)
                     .ToList();
 
-                return store(loadGeneration, () => champsSorted = champs);
+                return store(loadGeneration, () => champsSorted = champs) && saveForLater(champs, LeagueCache.SaveChampions);
             }
 
             return true;
@@ -233,7 +244,7 @@ namespace LeagueAutoAccept.LCU
                     if (spell.gameModes.Count == 0)
                         spellsTmp.Remove(spell);
                 }
-                return store(loadGeneration, () => spellsSorted = spellsTmp);
+                return store(loadGeneration, () => spellsSorted = spellsTmp) && saveForLater(uniqueSpells(spellsTmp), LeagueCache.SaveSpells);
             }
             return true;
         }
@@ -242,9 +253,11 @@ namespace LeagueAutoAccept.LCU
         /// The spells to choose from, with each name once. League lists some twice, with another id for modes like
         /// League Classic. The one for normal games is used if there is one.
         /// </summary>
-        public static List<SummonerSpell> uniqueSpells()
+        public static List<SummonerSpell> uniqueSpells() => uniqueSpells(spellsSorted);
+
+        private static List<SummonerSpell> uniqueSpells(IEnumerable<SummonerSpell> spells)
         {
-            return spellsSorted.GroupBy(spell => spell.name, StringComparer.OrdinalIgnoreCase).Select(normalVersion).ToList();
+            return spells.GroupBy(spell => spell.name, StringComparer.OrdinalIgnoreCase).Select(normalVersion).ToList();
         }
 
         /// <summary>The id of the same spell in normal games, or the given id if it isn't known.</summary>

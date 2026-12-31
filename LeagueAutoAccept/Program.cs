@@ -62,7 +62,7 @@ namespace LeagueAutoAccept
 
             var screens = new RootScreens(mainLogic);
             var host = new ScreenHost(screens.Initializing, () => AppWindow.MinimumSize);
-            var ui = new UiThread(console, host, isOpen => screens.ClientChanged(host, isOpen),
+            var ui = new UiThread(console, host, _ => screens.ClientChanged(host),
                 () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(mainLogic.currentPhase, mainLogic.isPaused)));
             mainLogic.PhaseChanged += ui.Redraw;
             SettingsStore.RolesChanged += ui.Redraw;

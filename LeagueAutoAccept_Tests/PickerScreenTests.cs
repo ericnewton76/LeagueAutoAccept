@@ -21,6 +21,7 @@ namespace LeagueAutoAccept_Tests
         private readonly ScreenHost host;
         private readonly UiThread ui;
         private readonly List<string> picked = new();
+        private readonly ILeagueClient originalClient = LeagueClients.Current;
 
         public PickerScreenTests()
         {
@@ -34,8 +35,9 @@ namespace LeagueAutoAccept_Tests
 
         public void Dispose()
         {
-            LeagueData.champsSorted = new List<LeagueItem>();
-            LeagueData.spellsSorted = new List<SummonerSpell>();
+            LeagueClients.Current = originalClient;
+            LeagueData.clear();
+            File.Delete(LeagueCache.FilePath);
             SettingsStore.saveSettings = false;
             File.Delete(TestSettingsFile.Path);
         }
@@ -373,6 +375,74 @@ namespace LeagueAutoAccept_Tests
             Assert.StartsWith("   Jinx", grid.Lines[1]);
             Assert.DoesNotContain("Ahri", Shown);
             Assert.DoesNotContain("None", Shown);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenLeagueIsClosed_ThenEveryNormalChampionOfTheCacheIsOffered(bool isBan)
+        {
+            CloseLeague();
+            LeagueCache.SaveChampions(new List<LeagueItem>
+            {
+                new() { name = "Ahri", id = "103", free = true },
+                new() { name = "Jinx", id = "222" },
+                new() { name = "Special Jinx", id = "10222" }
+            });
+            var choice = new Choice();
+
+            ui.Post(() => (isBan ? Pickers.Bans(choice) : Pickers.Champions(choice)).Open(host));
+            WaitUntilShown("Ahri");
+            Assert.DoesNotContain("Special", Shown);
+            Type("jinx");
+            Press(ConsoleKey.Enter);
+
+            Assert.Equal(("Jinx", "222"), (choice.Name, choice.Id));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenLeagueIsClosed_ThenTheSpellsOfTheCacheAreOffered(bool isJungle)
+        {
+            CloseLeague();
+            LeagueCache.SaveSpells(new List<SummonerSpell> { new() { name = "Flash", id = "4" }, new() { name = "Smite", id = "11" } });
+            var spell = new Choice();
+
+            ui.Post(() => Pickers.Spells(spell, new Choice(), isJungle).Open(host));
+            WaitUntilShown("Flash");
+            Assert.Equal(isJungle, Shown.Contains("Smite"));
+            Type("flash");
+            Press(ConsoleKey.Enter);
+
+            Assert.Equal(("Flash", "4"), (spell.Name, spell.Id));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("not json")]
+        [InlineData("null")]
+        [InlineData("""{ "champions": null }""")]
+        [InlineData("""{ "champions": [null, { "name": "Ahri" }, { "name": "Jinx", "id": "x" }] }""")]
+        public void WhenLeagueIsClosedWithoutAUsableCache_ThenAMessageReplacesThePicker(string cache)
+        {
+            CloseLeague();
+            if (cache != null)
+            {
+                File.WriteAllText(LeagueCache.FilePath, cache);
+            }
+
+            ui.Post(() => Pickers.Champions(new Choice()).Open(host));
+            WaitUntilShown(Strings.Get("open_league_and_retry"));
+            Press(ConsoleKey.Enter);
+
+            Assert.Contains("root", Shown);
+        }
+
+        private static void CloseLeague()
+        {
+            LeagueClients.Current = new FakeLeagueClient { IsClosed = true };
+            LeagueData.clear();
         }
 
         [Fact]

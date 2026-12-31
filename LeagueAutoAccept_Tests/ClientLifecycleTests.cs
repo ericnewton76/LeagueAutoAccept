@@ -61,6 +61,7 @@ namespace LeagueAutoAccept_Tests
             Strings.CurrentLanguage = "en";
             SettingsStore.Current.PreloadData.Value = false;
             LeagueData.clear();
+            File.Delete(LeagueCache.FilePath);
         }
 
         private LeagueClientWatcher CreateWatcher() => new(
@@ -155,6 +156,33 @@ namespace LeagueAutoAccept_Tests
             Assert.Empty(LeagueData.runesList);
             Assert.Empty(LeagueData.spellsSorted);
             Assert.Equal(0, LeagueData.currentSummonerId);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void WhenLeagueCloses_ThenItsChampionsAndSpellsAreStillInTheCache(bool preloads)
+        {
+            SettingsStore.Current.PreloadData.Value = preloads;
+            var lifecycle = CreateLifecycle();
+
+            lifecycle.Opened(new LcuConnection(1, 1, ""));
+            lifecycle.Closed();
+
+            Assert.Equal(new[] { "opened", "closed" }, ui.Events);
+            Assert.Equal(new[] { "Ahri 103", "Briar 233", "Lux 99" }, LeagueCache.LoadChampions().Select(champion => $"{champion.name} {champion.id}"));
+            Assert.Equal(new[] { "4", "11", "14", "32" }, LeagueCache.LoadSpells().Select(spell => spell.id));
+        }
+
+        [Fact]
+        public void WhenLeagueDoesNotListAnyChampions_ThenTheCacheKeepsTheOldOnes()
+        {
+            LeagueCache.SaveChampions(new[] { new LeagueItem { name = "Ahri", id = "103" } });
+            league.Champions = Array.Empty<LolChampionsInventoriesChampionsMinimalV1>();
+
+            CreateLifecycle().Opened(new LcuConnection(1, 1, ""));
+
+            Assert.Equal("Ahri", Assert.Single(LeagueCache.LoadChampions()).name);
         }
 
         [Fact]
