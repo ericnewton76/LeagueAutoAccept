@@ -16,9 +16,6 @@ namespace LeagueAutoAccept.GameModes
         // Lobbies of 16 players
         public const int LargeLobbyQueueId = 1710;
 
-        // What League calls picking a random champion
-        private const int Bravery = -3;
-
         private int[] crowdFavourites = Array.Empty<int>();
 
         public ArenaMainLogic(ILeagueClient league, Action<int> sleep)
@@ -50,10 +47,20 @@ namespace LeagueAutoAccept.GameModes
             base.handlePickAction(actId, championId, ActIsInProgress, currentChampSelect, picks);
         }
 
+        private IEnumerable<int> usableFavourites => SettingsStore.Current.CrowdFavourites.Select(choice => ParseId(choice.Id)).Where(crowdFavourites.Contains);
+
+        protected override int lastResort => SettingsStore.Current.Bravery.Value ? NextAction.Bravery : 0;
+
+        protected override int nextPick(LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
+        {
+            int favourite = usableFavourites.FirstOrDefault();
+            return favourite != 0 ? favourite : base.nextPick(currentChampSelect, picks);
+        }
+
         /// <summary>Hovers the first favourite of the user that is a crowd favourite, or else a pick of the role.</summary>
         protected override int hoverPick(int actId, int championId, LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
         {
-            foreach (int favourite in SettingsStore.Current.CrowdFavourites.Select(choice => ParseId(choice.Id)).Where(crowdFavourites.Contains))
+            foreach (int favourite in usableFavourites)
             {
                 hoverChampion(actId, favourite, "pick");
                 if (champState == ChampState.NotLocked)
@@ -61,16 +68,16 @@ namespace LeagueAutoAccept.GameModes
                     return favourite;
                 }
             }
-            return championId == Bravery ? championId : base.hoverPick(actId, championId, currentChampSelect, picks);
+            return championId == NextAction.Bravery ? championId : base.hoverPick(actId, championId, currentChampSelect, picks);
         }
 
         protected override int hoverLastResort(int actId, int championId)
         {
             if (SettingsStore.Current.Bravery.Value)
             {
-                hoverChampion(actId, Bravery, "pick");
+                hoverChampion(actId, NextAction.Bravery, "pick");
             }
-            return champState == ChampState.NotLocked ? Bravery : championId;
+            return champState == ChampState.NotLocked ? NextAction.Bravery : championId;
         }
 
         /// <summary>Crowd favourites, if the setting is on. Its name suggests the opposite.</summary>

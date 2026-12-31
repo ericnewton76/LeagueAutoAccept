@@ -112,7 +112,7 @@ namespace LeagueAutoAccept.Terminal
             }
         }
 
-        /// <summary>Runs everything queued so far, then draws if something may have changed.</summary>
+        /// <summary>Runs everything queued so far, then draws if something may have changed or a time is running.</summary>
         /// <param name="waitMilliseconds">How long to wait for the first action.</param>
         internal void ProcessQueue(int waitMilliseconds)
         {
@@ -131,7 +131,7 @@ namespace LeagueAutoAccept.Terminal
                 }
             }
 
-            if (changed || drawnSize.Equals(CurrentSize) == false)
+            if (changed || host.IsCountingDown || drawnSize.Equals(CurrentSize) == false)
             {
                 Draw();
             }

@@ -65,6 +65,7 @@ namespace LeagueAutoAccept
             var ui = new UiThread(console, host, _ => screens.ClientChanged(host),
                 () => ConsoleWindow.SetTitle(MainScreen.WindowTitle(mainLogic.currentPhase, mainLogic.isPaused)));
             mainLogic.PhaseChanged += ui.Redraw;
+            mainLogic.NextActionChanged += ui.Redraw;
             SettingsStore.RolesChanged += ui.Redraw;
             Thread uiThread = ui.Start();
 

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using LeagueAutoAccept.LCU;
 using LeagueAutoAccept;
+using LeagueAutoAccept.GameModes;
 using LeagueAutoAccept.Screens;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
@@ -51,6 +53,41 @@ namespace LeagueAutoAccept_Tests
 
             int row = Array.FindIndex(grid.Lines, line => line.Contains("Automation (Space)"));
             Assert.Matches(@"^\s+Phase \.+ " + expected + "$", grid.Lines[row + 1]);
+        }
+
+        [Fact]
+        public void WhenTheNextActionHasATime_ThenItCountsDownBelowTheAutomation()
+        {
+            string Row() => grid.Lines[Array.FindIndex(grid.Lines, line => line.Contains(Strings.Get("automation"))) + 1];
+
+            var league = new FakeLeagueClient { Phase = "ReadyCheck" };
+            MainLogic logic = league.CreateLogic();
+            logic.ClientOpened();
+            Open(new MainScreen(logic));
+            string phaseRow = Row();
+
+            SettingsStore.Current.AcceptDelaySeconds.Value = 10;
+            logic.NextActionChanged += ui.Redraw;
+            logic.poll();
+            ui.ProcessQueue(0);
+            string before = Row();
+            Assert.NotEqual(phaseRow, before);
+
+            // Without another poll or key
+            Thread.Sleep(1100);
+            ui.ProcessQueue(0);
+            Assert.NotEqual(before, Row());
+        }
+
+        [Fact]
+        public void WhenTheNextActionIsTooLong_ThenTheChampionIsCutAndNotTheTime()
+        {
+            var action = new NextAction(NextActionKind.LockBan, 1, new string('x', 30), Environment.TickCount64 + 20500);
+            string full = NextActionText.For(action, 200);
+            string cut = NextActionText.For(action, full.Length - 10);
+
+            Assert.Equal(full.Length - 10, cut.Length);
+            Assert.Equal(full.Replace(new string('x', 30), new string('x', 19) + "~"), cut);
         }
 
         [Theory]

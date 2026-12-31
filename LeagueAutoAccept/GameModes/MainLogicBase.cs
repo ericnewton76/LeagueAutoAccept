@@ -37,11 +37,17 @@ namespace LeagueAutoAccept.GameModes
         private readonly StaleTimer lockTimer = new StaleTimer();
         private string lastLoggedProgress = "";
 
+        // Everything that is still to do, as this poll found it
+        private readonly List<NextAction> upcoming = new();
+
         protected MainLogicBase(ILeagueClient league, Action<int> sleep)
         {
             this.league = league;
             this.sleep = sleep;
         }
+
+        /// <summary>What the last poll left to do first, or null for nothing.</summary>
+        public NextAction NextAction => upcoming.OrderBy(rank).ThenBy(action => action.DueAt ?? long.MaxValue).FirstOrDefault();
 
         /// <summary>What is done, for the log.</summary>
         protected virtual string Progress => $"champState={champState} banState={banState} sentChatMessages={sentChatMessages}";
@@ -64,6 +70,9 @@ namespace LeagueAutoAccept.GameModes
         /// <returns>The hovered champion, or the given one if nothing changed.</returns>
         protected virtual int hoverLastResort(int actId, int championId) => championId;
 
+        /// <summary>The champion that <see cref="hoverLastResort"/> would hover, or 0 for none.</summary>
+        protected virtual int lastResort => 0;
+
         /// <summary>Whether to ban no one instead of this champion.</summary>
         protected virtual bool skipsBan(Choice ban) => false;
 
@@ -71,6 +80,7 @@ namespace LeagueAutoAccept.GameModes
         public bool handleChampSelect(LolChampSelectSessionV1 currentChampSelect, string gameMode)
         {
             logProgress();
+            upcoming.Clear();
 
             var player = currentChampSelect.MyTeam?.FirstOrDefault(member => member.CellId == currentChampSelect.LocalPlayerCellId);
             Role role = RolePicks.ParseRole(player?.AssignedPosition);
@@ -108,6 +118,45 @@ namespace LeagueAutoAccept.GameModes
             }
             handleLoadout(role, gameMode, player);
             return false;
+        }
+
+        /// <summary>What is the player's turn comes first, then what happens before a turn, and then the turns to come.</summary>
+        private static int rank(NextAction action) => action.Kind switch
+        {
+            NextActionKind.HoverPick => 1,
+            NextActionKind.BanOnTurn => 2,
+            NextActionKind.PickOnTurn => 3,
+            _ => 0
+        };
+
+        /// <param name="dueIn">In how many milliseconds, or null if that isn't known. 0 or less if it was tried and has to be repeated.</param>
+        private void addUpcoming(NextActionKind kind, int championId = 0, long? dueIn = null)
+        {
+            upcoming.Add(new NextAction(kind, championId, championName(championId), dueIn > 0 ? Environment.TickCount64 + dueIn : null));
+        }
+
+        /// <returns>Null if it isn't known.</returns>
+        private string championName(int championId)
+        {
+            if (championId <= 0)
+            {
+                return null;
+            }
+
+            AppSettings settings = SettingsStore.Current;
+            Role role = currentRole ?? Role.Any;
+            Choice chosen = RolePicks.For(settings, role).Select(pick => pick.Champion)
+                .Concat(RolePicks.BansFor(settings, role))
+                .Concat(settings.CrowdFavourites)
+                .FirstOrDefault(choice => ParseId(choice.Id) == championId);
+            if (chosen != null)
+            {
+                return chosen.Name;
+            }
+
+            // Something that the player hovers
+            LeagueData.loadChampionsList(AppStatus.None);
+            return LeagueData.champsSorted.FirstOrDefault(champion => ParseId(champion.id) == championId)?.name;
         }
 
         /// <summary>Logs what is done in this champ select, but only when that changed since the last poll.</summary>
@@ -282,15 +331,22 @@ namespace LeagueAutoAccept.GameModes
             }
         }
 
-        private bool ShouldHoverChampion(LolChampSelectSessionV1 currentChampSelect)
+        /// <summary>How long until a delay is over that starts with champ select. 0 or less if it is over.</summary>
+        private long millisecondsUntilOver(IntSetting delay)
         {
-            // Hover champion when champ select starts
-            string champSelectPhase = currentChampSelect.Timer.Phase;
-            long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            return champSelectStart + delay.Value * 1000L - DateTimeOffset.Now.ToUnixTimeMilliseconds();
+        }
+
+        /// <returns>0 or less if it is time to hover the pick, or null if that is only after the planning phase.</returns>
+        private long? millisecondsUntilPickHover(LolChampSelectSessionV1 currentChampSelect)
+        {
+            if (currentChampSelect.Timer.Phase != "PLANNING")
+            {
+                return 0;
+            }
+
             IntSetting delay = SettingsStore.Current.PickHoverDelaySeconds;
-            bool isDelayOver = delay.Is("never") == false && currentTime - delay.Value * 1000L >= champSelectStart;
-            return isDelayOver
-                   || champSelectPhase != "PLANNING";
+            return delay.Is("never") ? null : millisecondsUntilOver(delay);
         }
 
         private static bool isTeammateOnChampion(LolChampSelectSessionV1 currentChampSelect, string champIdStr)
@@ -337,7 +393,7 @@ namespace LeagueAutoAccept.GameModes
                 champState = ChampState.NotPicked;
             }
 
-            if (champState == ChampState.NotPicked && ShouldHoverChampion(currentChampSelect))
+            if (champState == ChampState.NotPicked && millisecondsUntilPickHover(currentChampSelect) <= 0)
             {
                 championId = hoverPick(actId, championId, currentChampSelect, picks);
             }
@@ -357,8 +413,50 @@ namespace LeagueAutoAccept.GameModes
                 {
                     checkLockDelay(actId, championId, currentChampSelect, "pick");
                 }
+                else if (champState != ChampState.Picked)
+                {
+                    int refusedPick = nextPick(currentChampSelect, picks);
+                    addUpcoming(refusedPick != 0 ? NextActionKind.HoverPick : NextActionKind.PlayerPicks, refusedPick);
+                }
+            }
+            else if (champState != ChampState.Picked)
+            {
+                addUpcomingPick(championId, currentChampSelect, picks);
             }
         }
+
+        /// <summary>Works out what happens with the pick before it is the player's turn, or else on that turn.</summary>
+        /// <param name="championId">The champion that is hovered, or 0.</param>
+        private void addUpcomingPick(int championId, LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
+        {
+            if (champState == ChampState.NotPicked)
+            {
+                int pick = nextPick(currentChampSelect, picks);
+                long? untilHover = millisecondsUntilPickHover(currentChampSelect);
+                if (pick != 0 && untilHover != null)
+                {
+                    addUpcoming(NextActionKind.HoverPick, pick, untilHover);
+                    return;
+                }
+
+                // These replace what the player hovers
+                championId = pick != 0 ? pick : lastResort != 0 ? lastResort : championId;
+            }
+
+            if (championId != 0)
+            {
+                addUpcoming(NextActionKind.PickOnTurn, championId);
+            }
+        }
+
+        /// <summary>The champion that <see cref="hoverPick"/> would try first, or 0 for none. Changes nothing in League.</summary>
+        protected virtual int nextPick(LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<ChampionPick> picks)
+        {
+            return picks.Select(pick => ParseId(pick.Champion.Id))
+                .FirstOrDefault(champId => champId > 0 && isChampionTaken(currentChampSelect, champId) == false && isIgnoredByLeague(champId) == false);
+        }
+
+        private bool isIgnoredByLeague(int champId) => ignoredHovers.GetValueOrDefault(champId) > IgnoredHoversAllowed;
 
         /// <summary>Hovers the first pick that isn't banned or taken, and that League doesn't ignore.</summary>
         /// <returns>The hovered champion, or the given one if nothing changed.</returns>
@@ -378,7 +476,7 @@ namespace LeagueAutoAccept.GameModes
                     Log.Info("Champion {0} is banned or already picked, skipping", champId);
                     continue;
                 }
-                if (ignoredHovers.GetValueOrDefault(champId) > IgnoredHoversAllowed)
+                if (isIgnoredByLeague(champId))
                 {
                     continue;
                 }
@@ -410,9 +508,25 @@ namespace LeagueAutoAccept.GameModes
 
         private void handleBanAction(int actId, int championId, bool ActIsInProgress, LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
         {
-            // make sure it's my turn to ban and that it is not the planning phase anymore
-            if (banState == BanState.Picked || isBanLeftToPlayer() || ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
+            if (banState == BanState.Picked || isBanLeftToPlayer())
             {
+                return;
+            }
+
+            // Without a usable one, the ban is left to the player
+            Choice nextBan = chooseBan(currentChampSelect, bans);
+
+            // The only time that no champion, which is id 0, is locked in
+            bool bansNoOne = nextBan != null && skipsBan(nextBan);
+            int banTargetId = nextBan == null || bansNoOne ? 0 : ParseId(nextBan.Id);
+
+            // make sure it's my turn to ban and that it is not the planning phase anymore
+            if (ActIsInProgress == false || currentChampSelect.Timer.Phase == "PLANNING")
+            {
+                if (nextBan != null)
+                {
+                    addUpcoming(NextActionKind.BanOnTurn, banTargetId);
+                }
                 return;
             }
 
@@ -423,20 +537,13 @@ namespace LeagueAutoAccept.GameModes
                 championId = 0;
             }
 
-            // Without a usable one, the ban is left to the player
-            Choice nextBan = chooseBan(currentChampSelect, bans);
-
-            // The only time that no champion, which is id 0, is locked in
-            bool bansNoOne = nextBan != null && skipsBan(nextBan);
-
             // Check if the hover got cleared
             if (championId == 0 && bansNoOne == false) banState = BanState.NotPicked;
 
             // Check if enough time has passed since planning phase has started
-            long currentTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (banState == BanState.NotPicked && nextBan != null && currentTime - SettingsStore.Current.BanHoverDelaySeconds.Value * 1000L >= champSelectStart)
+            long untilHover = millisecondsUntilOver(SettingsStore.Current.BanHoverDelaySeconds);
+            if (banState == BanState.NotPicked && nextBan != null && untilHover <= 0)
             {
-                int banTargetId = bansNoOne ? 0 : ParseId(nextBan.Id);
                 hoverChampion(actId, banTargetId, "ban");
                 if (banState == BanState.NotLocked)
                 {
@@ -445,9 +552,18 @@ namespace LeagueAutoAccept.GameModes
                 }
             }
 
+            if (banState == BanState.NotPicked && nextBan != null)
+            {
+                addUpcoming(NextActionKind.HoverBan, banTargetId, untilHover);
+            }
+
             bool isHovered = championId != 0 || (bansNoOne && banState == BanState.NotLocked);
             if (isHovered == false)
             {
+                if (nextBan == null)
+                {
+                    addUpcoming(NextActionKind.PlayerBans);
+                }
                 return;
             }
 
@@ -485,13 +601,30 @@ namespace LeagueAutoAccept.GameModes
             }
         }
 
+        /// <summary>Locks in once the lock delay is over.</summary>
         private void checkLockDelay(int actId, int championId, LolChampSelectSessionV1 currentChampSelect, string actType)
+        {
+            long untilLock = millisecondsUntilLock(actId, currentChampSelect, actType);
+            if (untilLock <= 0)
+            {
+                lockChampion(actId, championId, actType);
+            }
+
+            bool isPick = actType == "pick";
+            bool isLocked = isPick ? champState == ChampState.Picked : banState == BanState.Picked;
+            if (isLocked == false)
+            {
+                addUpcoming(isPick ? NextActionKind.LockPick : NextActionKind.LockBan, championId, untilLock);
+            }
+        }
+
+        /// <returns>0 or less if it is time to lock in.</returns>
+        private long millisecondsUntilLock(int actId, LolChampSelectSessionV1 currentChampSelect, string actType)
         {
             IntSetting startDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayStartSeconds : SettingsStore.Current.BanLockDelayStartSeconds;
             if (startDelay.Is("instant"))
             {
-                lockChampion(actId, championId, actType);
-                return;
+                return 0;
             }
 
             var timer = currentChampSelect.Timer;
@@ -505,13 +638,15 @@ namespace LeagueAutoAccept.GameModes
             long elapsed = timer.TotalTimeInPhase - remaining;
 
             IntSetting endDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayEndSeconds : SettingsStore.Current.BanLockDelayEndSeconds;
-            bool isStartDelayOver = startDelay.Is("never") == false && elapsed >= startDelay.Value * 1000L;
+            long untilEndDelay = remaining - endDelay.Value * 1000L;
+            long untilStartDelay = startDelay.Is("never") ? long.MaxValue : startDelay.Value * 1000L - elapsed;
 
-            if (remaining <= endDelay.Value * 1000L || isStartDelayOver)
+            long untilLock = Math.Min(untilEndDelay, untilStartDelay);
+            if (untilLock <= 0)
             {
                 Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2} sinceUpdate={3}", actType, elapsed, remaining, sinceUpdate);
-                lockChampion(actId, championId, actType);
             }
+            return untilLock;
         }
 
         /// <summary>Accepts a pick order swap that another player started.</summary>

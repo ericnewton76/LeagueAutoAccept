@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using LeagueAutoAccept;
+using LeagueAutoAccept.GameModes;
 using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.LCU.Types;
 using LeagueAutoAccept.Settings;
@@ -652,6 +653,197 @@ namespace LeagueAutoAccept_Tests
             mainLogic.ClientOpened();
             Poll();
             Assert.Equal("ReadyCheck", mainLogic.currentPhase);
+        }
+
+        private (NextActionKind Kind, int ChampionId)? Next => mainLogic.nextAction == null ? null : (mainLogic.nextAction.Kind, mainLogic.nextAction.ChampionId);
+
+        private void AssertDueIn(int minimum, int maximum) => Assert.InRange(mainLogic.nextAction.MillisecondsLeft.Value, minimum, maximum);
+
+        [Fact]
+        public void WhenAGameIsFound_ThenTheNextActionIsToAcceptItUntilThatIsDone()
+        {
+            settings.AcceptDelaySeconds.Value = 5;
+            league.Phase = "ReadyCheck";
+            Poll();
+            Assert.Equal((NextActionKind.Accept, 0), Next);
+            AssertDueIn(4000, 5000);
+
+            settings.AcceptDelaySeconds.Value = 0;
+            Poll();
+            Assert.Null(Next);
+        }
+
+        [Fact]
+        public void WhenChampSelectGoesOn_ThenTheNextActionFollowsThePickAndTheBan()
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.TopBans[0] = Chosen(Lux);
+            settings.PickHoverDelaySeconds.Value = 8;
+            league.ChampSelectPhase = "PLANNING";
+            Poll();
+            Assert.Equal((NextActionKind.HoverPick, Briar), Next);
+            Assert.Equal("Name" + Briar, mainLogic.nextAction.ChampionName);
+            AssertDueIn(7000, 8000);
+            // Looking ahead changes nothing in League
+            Assert.Empty(league.Actions);
+
+            settings.PickHoverDelaySeconds.Choose("instant");
+            Poll();
+            Assert.Equal((NextActionKind.BanOnTurn, Lux), Next);
+
+            league.ChampSelectPhase = "BAN_PICK";
+            league.IsBanTurn = true;
+            Poll();
+            Assert.Equal((NextActionKind.LockBan, Lux), Next);
+            // 20 seconds are left, and it locks in 1 second before the end
+            AssertDueIn(18000, 19000);
+
+            league.TimeLeft = 900;
+            Poll();
+            Assert.True(league.IsBanLocked);
+            Assert.Equal((NextActionKind.PickOnTurn, Briar), Next);
+
+            league.TimeLeft = 20000;
+            league.IsPickTurn = true;
+            Poll();
+            Assert.Equal((NextActionKind.LockPick, Briar), Next);
+            AssertDueIn(18000, 19000);
+
+            league.TimeLeft = 900;
+            Poll();
+            Assert.True(league.IsPickLocked);
+            Assert.Null(Next);
+        }
+
+        [Fact]
+        public void WhenTheBanHoverDelayIsNotOver_ThenHoveringTheBanIsNext()
+        {
+            settings.TopBans[0] = Chosen(Lux);
+            settings.BanHoverDelaySeconds.Value = 5;
+            league.IsBanTurn = true;
+            Poll();
+            Assert.Equal((NextActionKind.HoverBan, Lux), Next);
+            AssertDueIn(4000, 5000);
+            Assert.Empty(league.Actions);
+        }
+
+        [Fact]
+        public void WhenTheNextActionIsAlmostDue_ThenTheNextPollIsWhenItHappens()
+        {
+            settings.TopBans[0] = Chosen(Lux);
+            league.IsBanTurn = true;
+            league.TimeLeft = 1500;
+            Assert.InRange(mainLogic.poll(), 1, 500);
+            Assert.False(league.IsBanLocked);
+        }
+
+        [Fact]
+        public void WhenLeagueRefusesTheNextAction_ThenItIsNotRepeatedAtOnce()
+        {
+            settings.TopBans[0] = Chosen(Lux);
+            league.Refused.Add("hover");
+            league.IsBanTurn = true;
+            Assert.Equal(1000, mainLogic.poll());
+            Assert.Equal((NextActionKind.HoverBan, Lux), Next);
+        }
+
+        [Fact]
+        public void WhenTheNextBanIsNoLongerUsable_ThenTheSecondOneIsNextAndThenThePlayer()
+        {
+            settings.TopBans[0] = Chosen(Lux);
+            settings.TopBans[1] = Chosen(Ahri);
+            Poll();
+            Assert.Equal((NextActionKind.BanOnTurn, Lux), Next);
+
+            league.TeammateChampion = Lux;
+            Poll();
+            Assert.Equal((NextActionKind.BanOnTurn, Ahri), Next);
+
+            league.OtherBans.Add(Ahri);
+            Poll();
+            Assert.Null(Next);
+            league.IsBanTurn = true;
+            Poll();
+            Assert.Equal((NextActionKind.PlayerBans, 0), Next);
+        }
+
+        [Fact]
+        public void WhenNoPickIsUsable_ThenThePlayerPicksOrTheirHoverIsLockedIn()
+        {
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            league.OtherBans.Add(Briar);
+            league.IsPickTurn = true;
+            Poll();
+            Assert.Equal((NextActionKind.PlayerPicks, 0), Next);
+
+            league.PickedChampion = Viego;
+            Poll();
+            Assert.Equal((NextActionKind.LockPick, Viego), Next);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WhenPausedOrLeagueCloses_ThenThereIsNoNextAction(bool isPaused)
+        {
+            settings.TopBans[0] = Chosen(Lux);
+            league.IsBanTurn = true;
+            Poll();
+            Assert.NotNull(Next);
+
+            if (isPaused)
+            {
+                mainLogic.isPaused = true;
+            }
+            else
+            {
+                mainLogic.ClientClosed();
+            }
+            Assert.Null(Next);
+        }
+
+        [Fact]
+        public void WhenOnlyTheTimeOfTheNextActionChanges_ThenNothingIsRaised()
+        {
+            int raised = 0;
+            mainLogic.NextActionChanged += () => raised++;
+            settings.TopBans[0] = Chosen(Lux);
+            league.IsBanTurn = true;
+            Poll();
+            league.TimeLeft = 15000;
+            Poll();
+            Assert.Equal(1, raised);
+
+            league.Phase = "Lobby";
+            Poll();
+            Assert.Equal((2, null), (raised, Next));
+        }
+
+        [Fact]
+        public void WhenItIsArena_ThenTheNextActionKnowsFavouritesBraveryAndBanningNoOne()
+        {
+            StartArena();
+            settings.Bravery.Value = true;
+            settings.BanCrowdFavourite.Value = true;
+            settings.CrowdFavourites[0] = Chosen(Lux);
+            settings.TopPicks[0].Champion = Chosen(Briar);
+            settings.TopBans[0] = Chosen(Lux);
+            settings.PickHoverDelaySeconds.Value = 8;
+            league.CrowdFavourites = new[] { Lux };
+            league.ChampSelectPhase = "PLANNING";
+            league.IsPickTurn = false;
+            Poll();
+            Assert.Equal((NextActionKind.HoverPick, Lux), Next);
+
+            settings.PickHoverDelaySeconds.Choose("never");
+            Poll();
+            Assert.Equal((NextActionKind.BanOnTurn, 0), Next);
+
+            settings.TopBans[0] = new Choice();
+            settings.CrowdFavourites[0] = new Choice();
+            settings.TopPicks[0].Champion = new Choice();
+            Poll();
+            Assert.Equal((NextActionKind.PickOnTurn, NextAction.Bravery), Next);
         }
 
         [Fact]

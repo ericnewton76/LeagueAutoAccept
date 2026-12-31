@@ -46,7 +46,7 @@ The longest time between polls, not including request time. An event ends the wa
 | `Lobby` | None | 6 s |
 | `Matchmaking` | Cancel the queue after a dodge, if enabled | 3 s |
 | `ReadyCheck` | Accept after `AcceptDelaySeconds`, or decline | 1 s, or until the delay ends |
-| `ChampSelect` | Champ select handling, then pick order swap | 1 s, or 2 s once everything is done |
+| `ChampSelect` | Champ select handling, then pick order swap | 1 s, or until the next action is due, or 2 s once everything is done |
 | `InProgress`, `WaitingForStats`, `PreEndOfGame` | None | 10 s |
 | `EndOfGame` | None | 6 s |
 | Any other phase | None | 2 s |
@@ -59,7 +59,7 @@ The longest time between polls, not including request time. An event ends the wa
 - It listens to the phase, the champ select session and the pick order swap. The ready check isn't included: it changes about twice a second, partly because of the app accepting it, and the phase changes at the same moment.
 - After connecting it polls once, because League doesn't send the current state. A lost connection is tried again every 2 seconds.
 - Changes within 250 ms share one poll, because they come in bursts and the app causes some itself.
-- Champ select is still polled every second. The hover and lock delays depend on time, and League can go 26 seconds without an event.
+- Champ select is still polled at least every second. The hover and lock delays depend on time, and League can go 26 seconds without an event.
 
 `todo/websocket-events-dec2026.md` has what was measured with a real client.
 
@@ -184,6 +184,18 @@ The client only updates that timer when something happens in champ select, so `S
 
 With the defaults (start Never, end 1 s), it locks in during the last second.
 
+### Next action
+
+The main menu shows what the app does next in place of the phase, with a countdown if the time is known (`NextAction`, `MainLogic.nextAction`). That is accepting a game, or hovering, picking or banning in champ select. Without anything to do, or while paused, it shows the phase.
+
+- `handlePickAction` and `handleBanAction` add what they left to do on each poll (`addUpcoming`), so it follows the same rules as the automation. Looking ahead (`nextPick`, `chooseBan`) sends nothing to League that changes anything.
+- What is the player's turn comes first, then a hover before the turn, then the ban and the pick on a later turn.
+- The lock and its countdown use the same calculation (`millisecondsUntilLock`).
+- The next poll is when the action is due, if that is in less than a second. An action that League refused has no time, and is tried again after a second.
+- The screen is drawn about 5 times a second while a countdown is shown (`IsCountingDown`), without polling League more often.
+
+Runes, spells, chat messages and pick order swaps aren't shown.
+
 ### Chat messages
 
 Once `ChatMessagesDelaySeconds` has passed and the champ select chat room exists, each message is sent in order. Each gets up to 3 attempts, with short pauses between them.
@@ -226,7 +238,7 @@ Found while tracing the code. None has been reproduced in a live client.
 
 1. **Fixed: saved spells were silently skipped.** They were marked as done when `LeagueData.spellsSorted` hadn't been loaded. Champ select now loads the list when it needs it.
 2. **Fixed: instant ban could lock before the target registered.** `handleBanAction` locked with the champion id read before the hover, which was 0 on the first pass. It now locks the champion that it hovered.
-3. **The default lock window is about as long as the poll interval.** A 1000 ms end delay with polls just over 1 second apart means the window can be missed.
+3. **Fixed: the default lock window was about as long as the poll interval.** With a 1000 ms end delay and polls just over 1 second apart, the window could be missed. The next poll is now when the lock is due.
 4. **An empty chat room id resets everything on each poll.** `champSelectStart` then never ages, so the hover delays never pass.
 5. **Fixed: secondary champions depended on the primary being set.** Picks are now per role, and any of them can be empty.
 6. **Failed chat messages can be lost.** One successful message marks them all as sent.

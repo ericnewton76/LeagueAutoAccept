@@ -34,6 +34,9 @@ namespace LeagueAutoAccept.Terminal
         /// <summary>The message covering the current screen, or null for none.</summary>
         public MessageScreen Status => statuses.Count == 0 ? null : statuses[^1];
 
+        /// <summary>Whether what the user sees has to be drawn again as time passes.</summary>
+        public bool IsCountingDown => (Status ?? Current).IsCountingDown;
+
         /// <summary>Covers the current screen, and any earlier message until this one is hidden.</summary>
         public void ShowStatus(MessageScreen message)
         {

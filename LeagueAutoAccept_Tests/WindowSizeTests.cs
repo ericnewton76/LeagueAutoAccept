@@ -72,6 +72,21 @@ namespace LeagueAutoAccept_Tests
         }
 
         [Fact]
+        public void WhenThereIsANextAction_ThenTheMainMenuStillFitsTheMinimumSize()
+        {
+            var league = new FakeLeagueClient { Phase = "ReadyCheck" };
+            MainLogic mainLogic = league.CreateLogic();
+            mainLogic.ClientOpened();
+            mainLogic.poll();
+            Assert.NotNull(mainLogic.nextAction);
+
+            string[] withoutAction = Draw(CreateMainScreen(), Minimum.Width, Minimum.Height);
+            string[] lines = Draw(new MainScreen(mainLogic), Minimum.Width, Minimum.Height);
+            // Only one line is different
+            Assert.Single(lines.Zip(withoutAction), pair => pair.First != pair.Second);
+        }
+
+        [Fact]
         public void WhenTheWindowIsLargerThanTheMinimum_ThenThereIsAnEmptyLineAboveTheButtons()
         {
             for (int height = Minimum.Height; height <= 40; height++)

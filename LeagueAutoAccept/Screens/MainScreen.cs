@@ -20,6 +20,8 @@ namespace LeagueAutoAccept.Screens
 
         private MainMenu MainMenu => (MainMenu)Menu;
 
+        public override bool IsCountingDown => mainLogic.nextAction?.DueAt != null;
+
         private void InitializeComponent()
         {
             MainMenu.AddRow(new MenuItem("show_every_role"));

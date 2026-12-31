@@ -24,6 +24,8 @@ namespace LeagueAutoAccept.Screens
 
         internal MenuHandler Menu { get; }
 
+        public virtual bool IsCountingDown => false;
+
         public IRenderable Render(Size size)
         {
             Menu.TranslateLabels();

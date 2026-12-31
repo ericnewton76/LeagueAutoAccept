@@ -17,10 +17,16 @@ namespace LeagueAutoAccept
         /// <summary>Raised on the thread that noticed it, which is never the UI thread.</summary>
         internal event Action PhaseChanged;
 
+        /// <summary>Raised when the app is about to do something else, but not if only the time changed. Never on the UI thread.</summary>
+        internal event Action NextActionChanged;
+
         internal bool isClientOpen => phase != null;
 
         /// <summary>The game phase as League names it, or empty while it isn't known or League is closed.</summary>
         internal string currentPhase => phase ?? "";
+
+        /// <summary>What the app does next in League, or null if there is nothing. While it is paused, that is nothing.</summary>
+        internal NextAction nextAction => isPaused || isClientOpen == false ? null : upcomingAction;
 
         private readonly ILeagueClient league;
         // Set when something changed in League, to poll now instead of later
@@ -30,6 +36,9 @@ namespace LeagueAutoAccept
         private readonly object phaseLock = new();
         // Empty while it isn't known, and null while League is closed
         private string phase = null;
+
+        // Set by the poll, and read by the UI thread
+        private volatile NextAction upcomingAction = null;
 
         // The current or last champ select, by the rules of its game mode. Null before the first one.
         private MainLogicBase modeLogic = null;
@@ -62,6 +71,7 @@ namespace LeagueAutoAccept
                 {
                     // Without this, one unexpected answer would stop the app while the UI still says it's on
                     Log.Error(ex, "Handling the game phase failed.");
+                    setUpcomingAction(null);
                 }
                 leagueChanged.Wait(wait);
             }
@@ -78,12 +88,14 @@ namespace LeagueAutoAccept
                     getGameflowSession();
                 }
                 forgetQueue();
+                setUpcomingAction(null);
                 return 2000;
             }
 
             var gameSessionResp = getGameflowSession();
             if (gameSessionResp.IsSuccess == false)
             {
+                setUpcomingAction(null);
                 return 1000;
             }
 
@@ -111,7 +123,7 @@ namespace LeagueAutoAccept
                     bool isDone = handleChampSelect(gameMode);
                     modeLogic?.handlePickOrderSwap();
                     // Not longer, because the hover and lock delays pass without any change in League
-                    wait = isDone ? 2000 : 1000;
+                    wait = isDone ? 2000 : (int)Math.Min(nextAction?.MillisecondsLeft ?? 1000, 1000);
                     break;
                 case "InProgress":
                 // Waiting for stats screen (nice game riot)
@@ -137,6 +149,10 @@ namespace LeagueAutoAccept
             if (gameSession.Phase != "ReadyCheck")
             {
                 readyCheckStart = null;
+            }
+            if (gameSession.Phase is not ("ChampSelect" or "ReadyCheck"))
+            {
+                setUpcomingAction(null);
             }
             return wait;
         }
@@ -216,6 +232,16 @@ namespace LeagueAutoAccept
             PhaseChanged?.Invoke();
         }
 
+        private void setUpcomingAction(NextAction action)
+        {
+            NextAction before = upcomingAction;
+            upcomingAction = action;
+            if (action == null ? before != null : action.IsSameAs(before) == false)
+            {
+                NextActionChanged?.Invoke();
+            }
+        }
+
         private void handleMatchmakingCancel()
         {
             if (SettingsStore.Current.CancelQueueAfterDodge.Value == false)
@@ -237,6 +263,7 @@ namespace LeagueAutoAccept
             {
                 league.DeclineReadyCheck();
                 lastChatRoom = "";
+                setUpcomingAction(null);
                 return longestWait;
             }
 
@@ -246,9 +273,11 @@ namespace LeagueAutoAccept
             long remaining = readyCheckStart.Value + SettingsStore.Current.AcceptDelaySeconds.Value * 1000L - currentTime;
             if (remaining > 0)
             {
+                setUpcomingAction(new NextAction(NextActionKind.Accept, DueAt: Environment.TickCount64 + remaining));
                 return (int)Math.Min(remaining, longestWait);
             }
             league.AcceptReadyCheck();
+            setUpcomingAction(null);
             return longestWait;
         }
 
@@ -278,6 +307,7 @@ namespace LeagueAutoAccept
             var currentChampSelect = league.GetChampSelectSession();
             if (currentChampSelect.IsSuccess == false)
             {
+                setUpcomingAction(null);
                 return false;
             }
 
@@ -291,7 +321,9 @@ namespace LeagueAutoAccept
                 loadQueuedRoles();
             }
             lastChatRoom = currentChatRoom;
-            return modeLogic.handleChampSelect(currentChampSelect.Value, gameMode);
+            bool isDone = modeLogic.handleChampSelect(currentChampSelect.Value, gameMode);
+            setUpcomingAction(modeLogic.NextAction);
+            return isDone;
         }
 
         private MainLogicBase createModeLogic(int queueId) => queueId switch

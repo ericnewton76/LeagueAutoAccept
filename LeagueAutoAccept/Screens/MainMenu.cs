@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LeagueAutoAccept.GameModes;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept.Terminal;
 using Spectre.Console;
@@ -150,9 +151,7 @@ namespace LeagueAutoAccept.Screens
             var (left, width) = DrawRows(grid, gridItems.Length, rowCount, row);
 
             // Below the automation, which is what acts on the phase
-            Style phaseStyle = mainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
-            string phase = mainLogic.isClientOpen ? MainScreen.PhaseName(mainLogic.currentPhase) : Strings.Get("phase_league_closed");
-            grid.WriteDotted(left, row + rowCount, width, Strings.Get("phase"), phase, Style.Plain, phaseStyle);
+            DrawPhase(grid, left, row + rowCount, width);
 
             // The buttons share one line: at the left edge of the rows, in the middle and at the right edge
             string[] labels = Items.Skip(FirstButton).Select(button => button.Label).ToArray();
@@ -163,6 +162,25 @@ namespace LeagueAutoAccept.Screens
             }
 
             grid.Write(0, size.Height - 1, "v" + Updater.appVersion, Theme.Muted);
+        }
+
+        /// <summary>Shows what the app does next, or else the phase. There is no room for both in the smallest window.</summary>
+        private void DrawPhase(TextGrid grid, int left, int row, int width)
+        {
+            // Only once, because another thread changes it
+            NextAction next = mainLogic.nextAction;
+            if (next != null)
+            {
+                string label = Strings.Get("next");
+                bool isLeftToPlayer = next.Kind is NextActionKind.PlayerPicks or NextActionKind.PlayerBans;
+                string text = NextActionText.For(next, width - label.Length - TextGrid.DotsWidth);
+                grid.WriteDotted(left, row, width, label, text, Style.Plain, isLeftToPlayer ? Theme.Notice : Theme.Value);
+                return;
+            }
+
+            Style phaseStyle = mainLogic.currentPhase is "" or "None" ? Theme.Muted : Theme.Value;
+            string phase = mainLogic.isClientOpen ? MainScreen.PhaseName(mainLogic.currentPhase) : Strings.Get("phase_league_closed");
+            grid.WriteDotted(left, row, width, Strings.Get("phase"), phase, Style.Plain, phaseStyle);
         }
 
         /// <returns>The row below the bans and picks.</returns>
