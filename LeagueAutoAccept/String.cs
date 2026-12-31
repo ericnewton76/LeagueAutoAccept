@@ -6,6 +6,12 @@ using System.Text.Json;
 
 namespace LeagueAutoAccept
 {
+
+/// <summary>
+/// Provides localized strings and language metadata.
+/// </summary>
+/// <remarks>Loads translations from JSON files and falls back to the English translation or the requested
+/// key.</remarks>
     internal static class Strings
     {
         public static readonly List<(string Code, string Name)> AvailableLanguages = new();
