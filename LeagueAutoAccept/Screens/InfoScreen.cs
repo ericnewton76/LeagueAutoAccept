@@ -17,7 +17,9 @@ namespace LeagueAutoAccept.Screens
             "mrcyclo",
             "considerate-mouth",
             "DanielBiondi",
-            "ericnewton76"
+            "ericnewton76",
+            "GabrielBruno7",
+            "Elektrikar"
         };
 
         public InfoScreen()
