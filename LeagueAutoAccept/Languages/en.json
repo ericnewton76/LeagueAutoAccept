@@ -126,6 +126,8 @@
     "keys_select_all": "Ctrl+A select all",
     "keys_undo": "Ctrl+Z undo",
     "keys_redo": "Ctrl+Y redo",
+    "keys_save": "Ctrl+S save",
+    "keys_delete": "Ctrl+D delete",
     "keys_buttons": "<TAB> buttons",
     "selected": "Selected",
     "initializing": "Initializing...",

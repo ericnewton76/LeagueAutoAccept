@@ -58,6 +58,12 @@ namespace LeagueAutoAccept_Tests
             ui.ProcessQueue(0);
         }
 
+        private void PressControl(ConsoleKey key, char character, bool alt = false)
+        {
+            ui.Post(() => host.HandleKey(new ConsoleKeyInfo(character, key, false, alt, true)));
+            ui.ProcessQueue(0);
+        }
+
         private void Type(string text)
         {
             foreach (char character in text)
@@ -260,6 +266,42 @@ namespace LeagueAutoAccept_Tests
             Assert.True(grid.CursorVisible);
             Press(ConsoleKey.Enter);
             Assert.Equal(new[] { "ab" }, SettingsStore.Current.ChatMessages);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(2)]
+        public void WhenCtrlSIsPressed_ThenTheMessageIsSavedWhicheverButtonIsChosen(int tabs)
+        {
+            Open("a", "c");
+            Press(ConsoleKey.Enter);
+            Type("b");
+            Press(ConsoleKey.Tab, tabs, '\t');
+            PressControl(ConsoleKey.S, '\x13');
+            Assert.Equal(new[] { "ab", "c" }, SettingsStore.Current.ChatMessages);
+            Assert.Equal("ab", PointedAt);
+        }
+
+        [Fact]
+        public void WhenCtrlDIsPressed_ThenTheMessageIsDeleted()
+        {
+            Open("a", "c");
+            Press(ConsoleKey.Enter);
+            Type("b");
+            PressControl(ConsoleKey.D, '\x04');
+            Assert.Equal(new[] { "c" }, SettingsStore.Current.ChatMessages);
+            Assert.Equal("c", PointedAt);
+        }
+
+        [Fact]
+        public void WhenAltGrTypesACharacterWithSOrD_ThenItIsNotTakenForAShortcut()
+        {
+            Open("a");
+            Press(ConsoleKey.Enter);
+            PressControl(ConsoleKey.S, 'ś', alt: true);
+            PressControl(ConsoleKey.D, 'đ', alt: true);
+            Press(ConsoleKey.Enter);
+            Assert.Equal(new[] { "aśđ" }, SettingsStore.Current.ChatMessages);
         }
 
         [Fact]

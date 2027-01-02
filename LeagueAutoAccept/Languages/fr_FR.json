@@ -126,6 +126,8 @@
     "keys_select_all": "Ctrl+A tout sélectionner",
     "keys_undo": "Ctrl+Z annuler",
     "keys_redo": "Ctrl+Y rétablir",
+    "keys_save": "Ctrl+S enregistrer",
+    "keys_delete": "Ctrl+D supprimer",
     "keys_buttons": "<TAB> boutons",
     "selected": "Sélectionné",
     "initializing": "Initialisation...",

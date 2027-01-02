@@ -42,12 +42,17 @@ namespace LeagueAutoAccept.Terminal
 
         private int SelectionEnd => Math.Max(anchor, Caret);
 
+        /// <summary>Whether Ctrl is held. Not for AltGr, which arrives as Ctrl+Alt and types characters such as @.</summary>
+        public static bool IsControl(ConsoleKeyInfo key)
+        {
+            return key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Modifiers.HasFlag(ConsoleModifiers.Alt) == false;
+        }
+
         /// <returns>False if the key has nothing to do with editing text.</returns>
         public bool HandleKey(ConsoleKeyInfo key)
         {
             bool isShift = key.Modifiers.HasFlag(ConsoleModifiers.Shift);
-            // AltGr arrives as Ctrl+Alt, and types characters such as @
-            bool isControl = key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Modifiers.HasFlag(ConsoleModifiers.Alt) == false;
+            bool isControl = IsControl(key);
 
             switch (key.Key)
             {

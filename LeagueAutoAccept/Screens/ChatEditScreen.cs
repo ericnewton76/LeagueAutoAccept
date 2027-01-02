@@ -16,6 +16,8 @@ namespace LeagueAutoAccept.Screens
         private const int MaximumLength = 200;
         private const int LongestLine = 100;
         private const int PointerWidth = 3;
+        private const int SaveButton = 0;
+        private const int DeleteButton = 1;
         private const string KeysSeparator = " · ";
 
         // Start of each button, counted from the start of the first
@@ -27,6 +29,7 @@ namespace LeagueAutoAccept.Screens
         {
             new[] { "keys_move", "keys_move_by_word", "keys_select" },
             new[] { "keys_select_all", "keys_undo", "keys_redo" },
+            new[] { "keys_save", "keys_delete" },
             new[] { "keys_buttons", "keys_go_back" }
         };
 
@@ -88,10 +91,19 @@ namespace LeagueAutoAccept.Screens
         public void HandleKey(ConsoleKeyInfo key, ScreenHost host)
         {
             bool isShift = key.Modifiers.HasFlag(ConsoleModifiers.Shift);
+            bool isControl = TextEditor.IsControl(key);
             switch (key.Key)
             {
                 case ConsoleKey.Enter:
-                    PressButton();
+                    PressButton(selected);
+                    host.Back();
+                    break;
+                case ConsoleKey.S when isControl:
+                    PressButton(SaveButton);
+                    host.Back();
+                    break;
+                case ConsoleKey.D when isControl:
+                    PressButton(DeleteButton);
                     host.Back();
                     break;
                 case ConsoleKey.Escape:
@@ -144,18 +156,18 @@ namespace LeagueAutoAccept.Screens
         {
             isOnButtons = false;
             // What Enter does from the text
-            selected = 0;
+            selected = SaveButton;
         }
 
-        private void PressButton()
+        private void PressButton(int button)
         {
-            switch (selected)
+            switch (button)
             {
-                case 0 when editor.Text.Length > 0:
+                case SaveButton when editor.Text.Length > 0:
                     Config.saveChatMessage(index, editor.Text);
                     break;
-                case 0:
-                case 1:
+                case SaveButton:
+                case DeleteButton:
                     Config.deleteChatMessage(index);
                     break;
             }
