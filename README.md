@@ -18,7 +18,7 @@ Ever wanted to go pee or grab something but you're already 10 minutes into the q
 - Pick a champion for the two roles you queue for, with two alternates for when it's banned or taken. If you get another role, or queue as Fill, the picks of the role you get are used, or you ban and pick yourself if there are none
 - Or choose picks for every role ("Show every role" in the main menu)
 - Choose one of your own rune pages, or one that League recommends for the champion, and summoner spells for each champion (junglers always get Smite)
-- Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it
+- Choose two bans for each role, in order of priority. The second is for when the first is banned already or a teammate wants it. If a teammate wants it, the app first waits until 20 seconds into the ban phase, so that you can ban something yourself
 - Can instalock
 - See what the app does next in the main menu, such as accepting, picking or banning, with a countdown
 - Press Space in the main menu to pause everything the app does in League, and again to resume. The window title shows when it's paused. A pause isn't saved, so the app always starts enabled

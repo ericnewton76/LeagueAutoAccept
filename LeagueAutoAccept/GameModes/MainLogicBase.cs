@@ -33,6 +33,12 @@ namespace LeagueAutoAccept.GameModes
         private int unconfirmedPick = 0;
         private readonly Dictionary<int, int> ignoredHovers = new();
 
+        // How much of the ban phase the player gets to react when a teammate shows the champion to ban
+        private const long TeammateBanWaitMilliseconds = 20000;
+
+        // The ban that the app hovered last, or 0 if the player has hovered another one since
+        private int appHoveredBan = 0;
+
         private readonly long champSelectStart = DateTimeOffset.Now.ToUnixTimeMilliseconds();
         private readonly StaleTimer lockTimer = new StaleTimer();
         private string lastLoggedProgress = "";
@@ -501,9 +507,28 @@ namespace LeagueAutoAccept.GameModes
         private static bool isBanUsable(LolChampSelectSessionV1 currentChampSelect, Choice ban)
         {
             // Banning no one, which is id -1, is always possible
+            return isBanTaken(currentChampSelect, ban) == false && isTeammateOnChampion(currentChampSelect, ban.Id) == false;
+        }
+
+        private static bool isBanTaken(LolChampSelectSessionV1 currentChampSelect, Choice ban)
+        {
             int champId = ParseId(ban.Id);
-            return champId <= 0
-                || (isTeammateOnChampion(currentChampSelect, ban.Id) == false && isChampionTaken(currentChampSelect, champId) == false);
+            return champId > 0 && isChampionTaken(currentChampSelect, champId);
+        }
+
+        /// <summary>Whether a teammate picked or shows the ban that would be used otherwise.</summary>
+        private static bool isTeammateOnBan(LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
+        {
+            Choice wantedBan = bans.FirstOrDefault(ban => ban.IsSelected && isBanTaken(currentChampSelect, ban) == false);
+            return wantedBan != null && isTeammateOnChampion(currentChampSelect, wantedBan.Id);
+        }
+
+        /// <returns>0 or less if the player had enough time to react, or the ban has to be locked in now.</returns>
+        private long millisecondsUntilTeammateWaitOver(int actId, LolChampSelectSessionV1 currentChampSelect)
+        {
+            var (elapsed, remaining) = phaseTimes(actId, currentChampSelect);
+            long untilEndDelay = remaining - SettingsStore.Current.BanLockDelayEndSeconds.Value * 1000L;
+            return Math.Min(TeammateBanWaitMilliseconds - elapsed, untilEndDelay);
         }
 
         private void handleBanAction(int actId, int championId, bool ActIsInProgress, LolChampSelectSessionV1 currentChampSelect, IReadOnlyList<Choice> bans)
@@ -530,9 +555,16 @@ namespace LeagueAutoAccept.GameModes
                 return;
             }
 
-            // The hovered ban got banned, or a teammate wants it now. One that isn't in the list is the player's choice.
+            bool isPlayersChoice = championId > 0 && championId != appHoveredBan;
+            if (isPlayersChoice)
+            {
+                appHoveredBan = 0;
+            }
+
+            // The hovered ban got banned, or a teammate wants it now. The player may choose one that a teammate wants, and
+            // one that isn't in the list is always the player's choice.
             Choice hoveredBan = bans.FirstOrDefault(ban => championId > 0 && ParseId(ban.Id) == championId);
-            if (hoveredBan != null && isBanUsable(currentChampSelect, hoveredBan) == false)
+            if (hoveredBan != null && (isPlayersChoice ? isBanTaken(currentChampSelect, hoveredBan) : isBanUsable(currentChampSelect, hoveredBan) == false))
             {
                 championId = 0;
             }
@@ -542,6 +574,15 @@ namespace LeagueAutoAccept.GameModes
 
             // Check if enough time has passed since planning phase has started
             long untilHover = millisecondsUntilOver(SettingsStore.Current.BanHoverDelaySeconds);
+
+            // Before using the next ban, give the player time to choose one, or the teammate time to show something else
+            long untilWaitOver = nextBan != null && isTeammateOnBan(currentChampSelect, bans) ? millisecondsUntilTeammateWaitOver(actId, currentChampSelect) : 0;
+            if (untilWaitOver > 0)
+            {
+                waitForPlayer(actId, championId, currentChampSelect, banTargetId, untilHover, untilWaitOver);
+                return;
+            }
+
             if (banState == BanState.NotPicked && nextBan != null && untilHover <= 0)
             {
                 hoverChampion(actId, banTargetId, "ban");
@@ -570,6 +611,21 @@ namespace LeagueAutoAccept.GameModes
             checkLockDelay(actId, championId, currentChampSelect, "ban");
         }
 
+        /// <summary>Leaves the ban alone for now. What the player hovers is only locked in after the wait.</summary>
+        private void waitForPlayer(int actId, int championId, LolChampSelectSessionV1 currentChampSelect, int banTargetId, long untilHover, long untilWaitOver)
+        {
+            if (championId != 0)
+            {
+                // So that it isn't replaced after the wait
+                banState = BanState.NotLocked;
+                addUpcoming(NextActionKind.LockBan, championId, Math.Max(untilWaitOver, millisecondsUntilLock(actId, currentChampSelect, "ban")));
+                return;
+            }
+
+            banState = BanState.NotPicked;
+            addUpcoming(NextActionKind.HoverBan, banTargetId, Math.Max(untilWaitOver, untilHover));
+        }
+
         protected void hoverChampion(int actId, int currentChampId, string actType)
         {
             if (league.HoverChampion(actId, currentChampId))
@@ -581,6 +637,7 @@ namespace LeagueAutoAccept.GameModes
                 else if (actType == "ban")
                 {
                     banState = BanState.NotLocked;
+                    appHoveredBan = currentChampId;
                 }
             }
         }
@@ -627,15 +684,7 @@ namespace LeagueAutoAccept.GameModes
                 return 0;
             }
 
-            var timer = currentChampSelect.Timer;
-
-            // The client only updates its timer when something happens in champ select,
-            // so add the time that has passed since we first saw the current values
-            string snapshot = $"{currentChampSelect.ChatDetails?.MultiUserChatId}|{actId}|{timer.Phase}|{timer.TotalTimeInPhase}|{timer.AdjustedTimeLeftInPhase}";
-            long sinceUpdate = lockTimer.MillisecondsSinceChange(snapshot, Environment.TickCount64);
-
-            long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
-            long elapsed = timer.TotalTimeInPhase - remaining;
+            var (elapsed, remaining) = phaseTimes(actId, currentChampSelect);
 
             IntSetting endDelay = actType == "pick" ? SettingsStore.Current.PickLockDelayEndSeconds : SettingsStore.Current.BanLockDelayEndSeconds;
             long untilEndDelay = remaining - endDelay.Value * 1000L;
@@ -644,9 +693,23 @@ namespace LeagueAutoAccept.GameModes
             long untilLock = Math.Min(untilEndDelay, untilStartDelay);
             if (untilLock <= 0)
             {
-                Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2} sinceUpdate={3}", actType, elapsed, remaining, sinceUpdate);
+                Log.Debug("Lock delay reached: actType={0} elapsed={1} remaining={2}", actType, elapsed, remaining);
             }
             return untilLock;
+        }
+
+        /// <returns>The milliseconds since the phase started and until it ends.</returns>
+        private (long Elapsed, long Remaining) phaseTimes(int actId, LolChampSelectSessionV1 currentChampSelect)
+        {
+            var timer = currentChampSelect.Timer;
+
+            // The client only updates its timer when something happens in champ select,
+            // so add the time that has passed since we first saw the current values
+            string snapshot = $"{currentChampSelect.ChatDetails?.MultiUserChatId}|{actId}|{timer.Phase}|{timer.TotalTimeInPhase}|{timer.AdjustedTimeLeftInPhase}";
+            long sinceUpdate = lockTimer.MillisecondsSinceChange(snapshot, Environment.TickCount64);
+
+            long remaining = timer.AdjustedTimeLeftInPhase - sinceUpdate;
+            return (timer.TotalTimeInPhase - remaining, remaining);
         }
 
         /// <summary>Accepts a pick order swap that another player started.</summary>

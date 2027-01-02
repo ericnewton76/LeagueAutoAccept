@@ -166,7 +166,8 @@ Bans only happen on the player's turn and never in the `PLANNING` phase. Each ro
 1. Once `BanHoverDelaySeconds` has passed since champ select started, choose the target and hover it:
    - In Arena with `BanCrowdFavourite` on, and the ban is a crowd favourite: no ban (id 0). The setting's name suggests the opposite.
    - Otherwise: the first ban of the role that isn't banned already, and that no teammate has picked or is showing. If there is none, the ban is left to the player.
-   - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays.
+   - If a teammate has picked or is showing the ban that would be used, and there is another one to use instead, nothing is hovered or locked in until 20 seconds into the phase, or `BanLockDelayEndSeconds` before its end if that is sooner (`millisecondsUntilTeammateWaitOver`). If the teammate moves off it in that time, it is used after all. Otherwise the next ban is.
+   - If the hovered ban stops being usable before it is locked in, the next one is hovered. A ban that the player chose instead stays, even if a teammate wants it. League may still refuse that.
 2. Lock in the hovered champion when the lock delay allows. Nothing is locked while nothing is hovered, except for the Arena case above.
 
 If the hover gets cleared, the target is hovered again.

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using LeagueAutoAccept.LCU;
 using LeagueAutoAccept.Settings;
 using LeagueAutoAccept;
@@ -395,9 +397,76 @@ namespace LeagueAutoAccept_Tests
             ChooseBans();
             league.OtherBans.Add(banned);
             league.TeammateChampion = teammate;
+            league.TimeLeft = 5000;
             league.Position = position;
             Poll(2);
             Assert.Equal(expected, league.BannedChampion);
+        }
+
+        /// <summary>A teammate shows the first ban, 10 of the 30 seconds into the phase.</summary>
+        private void StartWaiting()
+        {
+            ChooseBans();
+            settings.BanLockDelayStartSeconds.Choose("instant");
+            league.TeammateChampion = Viego;
+            league.Position = "jungle";
+            Poll(2);
+            Assert.Empty(BanActions);
+        }
+
+        private IEnumerable<string> BanActions => league.Actions.Where(action =>
+            action.StartsWith($"hover {FakeLeagueClient.BanAction} ") || action.StartsWith($"lock {FakeLeagueClient.BanAction} "));
+
+        [Theory]
+        [InlineData(30000, 9000)]
+        [InlineData(15000, 900)] // a phase that is shorter than the wait
+        public void WhenATeammateWantsTheFirstBan_ThenTheSecondOneIsOnlyUsedAfterTheWait(int totalTime, int timeLeft)
+        {
+            StartWaiting();
+            league.TotalTime = totalTime;
+            league.TimeLeft = timeLeft;
+            Poll();
+            Assert.Equal((Wukong, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenTheTeammateMovesOffTheFirstBanDuringTheWait_ThenItIsUsed()
+        {
+            StartWaiting();
+            league.TeammateChampion = Lux;
+            Poll();
+            Assert.Equal((Viego, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Theory]
+        [InlineData(Viego)] // the one that the teammate wants
+        [InlineData(Ahri)]
+        public void WhenThePlayerHoversABanDuringTheWait_ThenItIsLockedInAfterTheWait(int champion)
+        {
+            StartWaiting();
+            league.BannedChampion = champion;
+            Poll(2);
+            Assert.Empty(BanActions);
+
+            league.TimeLeft = 9000;
+            Poll();
+            Assert.Equal((champion, true), (league.BannedChampion, league.IsBanLocked));
+        }
+
+        [Fact]
+        public void WhenATeammateWantsTheBanThatTheAppHovered_ThenItWaitsAndUsesTheNextOne()
+        {
+            ChooseBans();
+            league.Position = "jungle";
+            Poll(2);
+            league.TeammateChampion = Viego;
+            settings.BanLockDelayStartSeconds.Choose("instant");
+            Poll(2);
+            Assert.Equal((Viego, false), (league.BannedChampion, league.IsBanLocked));
+
+            league.TimeLeft = 9000;
+            Poll();
+            Assert.Equal((Wukong, true), (league.BannedChampion, league.IsBanLocked));
         }
 
         [Fact]
