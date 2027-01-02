@@ -114,6 +114,7 @@ namespace LeagueAutoAccept_Tests
             OpenMany(30);
             Press(ConsoleKey.DownArrow, 27);
             Press(ConsoleKey.Enter);
+            Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Enter);
 
@@ -174,6 +175,7 @@ namespace LeagueAutoAccept_Tests
             Open("a");
             Press(ConsoleKey.Enter);
             Press(ConsoleKey.DownArrow);
+            Press(ConsoleKey.RightArrow);
             Press(ConsoleKey.Enter);
             Assert.Empty(SettingsStore.Current.ChatMessages);
             Assert.False(SettingsStore.chatMessagesEnabled);
@@ -194,6 +196,7 @@ namespace LeagueAutoAccept_Tests
             }
             else
             {
+                Press(ConsoleKey.DownArrow);
                 Press(ConsoleKey.RightArrow, 5);
                 Press(ConsoleKey.Enter);
             }
@@ -237,11 +240,65 @@ namespace LeagueAutoAccept_Tests
             Open("a");
             Press(ConsoleKey.Enter);
             Type("bc");
+            Press(ConsoleKey.DownArrow);
             Press(ConsoleKey.RightArrow);
             Resize(140, 40);
             Assert.Contains("abc", Shown);
             Assert.Contains("-> Delete", Shown);
+        }
+
+        [Fact]
+        public void WhenTheButtonsAreChosen_ThenTheCaretIsHiddenUntilTypingGoesBackToTheText()
+        {
+            Open("a");
+            Press(ConsoleKey.Enter);
             Assert.True(grid.CursorVisible);
+            Press(ConsoleKey.Tab, 2, '\t');
+            Assert.False(grid.CursorVisible);
+
+            Type("b");
+            Assert.True(grid.CursorVisible);
+            Press(ConsoleKey.Enter);
+            Assert.Equal(new[] { "ab" }, SettingsStore.Current.ChatMessages);
+        }
+
+        [Fact]
+        public void WhenTabGoesPastTheLastButton_ThenTheTextIsEditedAgain()
+        {
+            Open("a");
+            Press(ConsoleKey.Enter);
+            Press(ConsoleKey.Tab, 4, '\t');
+            Press(ConsoleKey.LeftArrow);
+            Type("b");
+            Press(ConsoleKey.Enter);
+            Assert.Equal(new[] { "ba" }, SettingsStore.Current.ChatMessages);
+        }
+
+        [Fact]
+        public void WhenTheCaretMovesInAMessageOfTwoLines_ThenItIsShownWhereTextIsInserted()
+        {
+            Open(new string('a', 100) + new string('b', 50));
+            Press(ConsoleKey.Enter);
+            (int column, int row) = grid.CursorPosition;
+
+            Press(ConsoleKey.UpArrow);
+            Assert.Equal((column, row - 1), grid.CursorPosition);
+            Type("X");
+            Assert.Equal('X', grid.Lines[row - 1][column]);
+            Press(ConsoleKey.DownArrow);
+            Assert.Equal((column + 1, row), grid.CursorPosition);
+        }
+
+        [Fact]
+        public void WhenTheLastLineIsFull_ThenTheCaretStaysAtItsEnd()
+        {
+            Open(new string('a', 200));
+            Press(ConsoleKey.Enter);
+            (int column, int row) = grid.CursorPosition;
+            Assert.EndsWith("a", grid.Lines[row].Substring(0, column));
+
+            Press(ConsoleKey.UpArrow);
+            Assert.Equal((column - 1, row - 1), grid.CursorPosition);
         }
 
         [Fact]

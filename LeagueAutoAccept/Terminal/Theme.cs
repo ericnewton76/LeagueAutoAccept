@@ -13,6 +13,9 @@ namespace LeagueAutoAccept.Terminal
         public static readonly Style Pointer = new(Color.Aqua);
         public static readonly Style Selected = new(Color.White);
         public static readonly Style Value = new(Color.Aqua);
+        /// <summary>For the part of a text that is selected while editing it.</summary>
+        public static readonly Style SelectedText = new(Color.Black, Color.Aqua);
+
         public static readonly Style On = new(Color.Lime);
 
         /// <summary>For what is off, not chosen, or only there to guide the eye.</summary>
