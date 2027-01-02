@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LeagueAutoAccept/LeagueAutoAccept.csproj" />
+  <Project Path="LeagueAutoAccept_Tests/LeagueAutoAccept_Tests.csproj" />
+</Solution>
