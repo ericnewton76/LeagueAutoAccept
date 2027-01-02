@@ -566,6 +566,27 @@ namespace LeagueAutoAccept_Tests
             Assert.Equal((Lux, true), (league.BannedChampion, league.IsBanLocked));
         }
 
+        [Theory]
+        [InlineData(11, 4, false)] // the chosen spells are there already, until the rune page replaces them
+        [InlineData(4, 14, false)]
+        [InlineData(4, 14, true)]
+        public void WhenTheRunePageReplacesTheSpells_ThenTheChosenOnesAreSetAfterIt(ulong spell1, ulong spell2, bool isRefusedAtFirst)
+        {
+            league.Position = "jungle";
+            (league.Spell1, league.Spell2) = (spell1, spell2);
+            league.RunePageSpells = (11, 14);
+            if (isRefusedAtFirst)
+            {
+                league.Refused.Add("runes");
+            }
+            Poll(2);
+            league.IsPickLocked = true;
+            Poll();
+            league.Refused.Clear();
+            Poll(2);
+            AssertHas(Briar, 1, 11, 4);
+        }
+
         [Fact]
         public void WhenTheSpellsAreSet_ThenNoRequestAsksForTheSameSpellTwice()
         {

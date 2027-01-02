@@ -68,9 +68,20 @@ namespace LeagueAutoAccept.GameModes
             return pick;
         }
 
+        /// <summary>
+        /// Sets the runes and then the spells, because League can replace the spells when a rune page is selected.
+        /// </summary>
         protected override void handleLoadout(Role role, string gameMode, MyTeam player)
         {
-            handleRunes();
+            if (runeState == RuneState.NotSet)
+            {
+                handleRunes();
+                if (runeState != RuneState.Done || loadout.Runes.IsSelected)
+                {
+                    // The player's spells are from before the rune page, so leave them to the next poll
+                    return;
+                }
+            }
             handleSpells(role, gameMode, player);
         }
 

@@ -203,6 +203,8 @@ Once `ChatMessagesDelaySeconds` has passed and the champ select chat room exists
 
 ### Summoner spells
 
+The spells are set after the runes, because League can replace them when a rune page is selected. They wait for the poll after that, so that the session shows the spells that the player has now, and until the runes are done if League refuses them at first.
+
 Both spells are set with one request, because League refuses the same spell twice. It is retried on the next poll if that fails. The spell list is loaded first if needed, and a failed load is also retried on the next poll. A spell that isn't configured or isn't available in the game mode leaves the current one alone.
 
 League lists some spells more than once under the same name, with other ids for other game modes: Flash is 4 in most modes and 74 in `JADE` (League Classic). The picker shows each name once and saves the id for normal games. Champ select finds the spell by its saved id, and then the one with the same name for the current mode (`LeagueData.spellIdForMode`). The saved name is only used if the id isn't known, because names are in the language of the client.

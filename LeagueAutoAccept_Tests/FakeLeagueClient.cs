@@ -69,6 +69,9 @@ namespace LeagueAutoAccept_Tests
         public ulong Spell2 { get; set; }
         public int RunePage { get; private set; }
 
+        /// <summary>The spells that League changes to when a rune page is selected, or null if it leaves them alone.</summary>
+        public (ulong Spell1, ulong Spell2)? RunePageSpells { get; set; }
+
         public LolChampionsInventoriesChampionsMinimalV1[] Champions { get; set; }
         public LolPerksPagesV1[] RunePages { get; set; }
 
@@ -197,7 +200,11 @@ namespace LeagueAutoAccept_Tests
             }
         }
 
-        public bool SelectRunePage(int pageId) => Act($"runes {pageId}", () => RunePage = pageId);
+        public bool SelectRunePage(int pageId) => Act($"runes {pageId}", () =>
+        {
+            RunePage = pageId;
+            (Spell1, Spell2) = RunePageSpells ?? (Spell1, Spell2);
+        });
 
         public bool CreateRunePage(RunePageContent content) => Act("create " + content.Name, () => RunePages = RunePages.Append(Page(900 + RunePages.Length, content)).ToArray());
 

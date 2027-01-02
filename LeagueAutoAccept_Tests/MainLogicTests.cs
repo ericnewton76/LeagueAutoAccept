@@ -352,7 +352,7 @@ namespace LeagueAutoAccept_Tests
             league.Refused.Remove("hover");
             Poll();
             league.IsPickLocked = true;
-            Poll(2);
+            Poll(3);
             Assert.Equal(new[] { "hover 7 233", "runes 42", "spells 4 ", "spells 4 " }, league.Actions);
 
             league.Refused.Clear();
